@@ -463,7 +463,11 @@ $(document).off('click', '.js-view-action-detail').on('click', '.js-view-action-
             Swal.fire({
                 icon: 'error',
                 title: 'Error al cargar detalle',
-                html: `<pre style="white-space: pre-wrap; text-align: left; max-height: 260px; overflow: auto;">${String(err.message || 'Error desconocido').replace(/[<>&]/g, character => ({'<': '&lt;', '>': '&gt;', '&': '&amp;'}[character]))}</pre>`,
+                html: `<pre style="white-space: pre-wrap; text-align: left; max-height: 260px; overflow: auto;">${String(err.message || 'Error desconocido').replace(/[<>&]/g, character => ({
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '&': '&amp;'
+                }[character]))}</pre>`,
                 width: 700
             });
         });
@@ -496,3 +500,59 @@ window.onPersonUpdatedSuccess = function (data) {
         bannerBadges[0].innerHTML = `<i class="fa-solid fa-id-card me-1"></i> ${data.document_number}`;
     }
 };
+/**
+ * 6. Gestión Dinámica de Cargas Familiares (Hijos) en Modal de Configuración de Nómina
+ */
+document.addEventListener('click', (e) => {
+    // 1. Botón "+ Agregar Hijo/a"
+    const addBtn = e.target.closest('#btnAddDependentRow');
+    if (addBtn) {
+        const modal = addBtn.closest('.modal-overlay') || document;
+        const tbody = modal.querySelector('#dependentsTbody');
+        const tpl = modal.querySelector('#emptyDependentRowTpl');
+        const totalFormsInput = modal.querySelector('input[name$="-TOTAL_FORMS"]');
+
+        if (!tbody || !tpl || !totalFormsInput) return;
+
+        const idx = parseInt(totalFormsInput.value, 10) || 0;
+        const html = tpl.innerHTML.replace(/__prefix__/g, idx);
+        tbody.insertAdjacentHTML('beforeend', html);
+        totalFormsInput.value = idx + 1;
+
+        const newRow = tbody.lastElementChild;
+        const chk = newRow?.querySelector('.js-dep-disability');
+        const dateInput = newRow?.querySelector('.js-dep-birthdate');
+        if (chk && dateInput) {
+            dateInput.required = !chk.checked;
+        }
+        return;
+    }
+
+    // 2. Botón Eliminar fila
+    const removeBtn = e.target.closest('.js-remove-dependent');
+    if (removeBtn) {
+        const row = removeBtn.closest('.dependent-row');
+        if (!row) return;
+
+        const delCheckbox = row.querySelector('input[type="checkbox"][name$="-DELETE"]');
+        if (delCheckbox) {
+            delCheckbox.checked = true;
+            row.style.display = 'none';
+            const dateInput = row.querySelector('.js-dep-birthdate');
+            if (dateInput) dateInput.required = false;
+        } else {
+            row.remove();
+        }
+    }
+});
+
+// Al marcar/desmarcar "Discapacidad", la fecha de nacimiento deja de ser obligatoria
+document.addEventListener('change', (e) => {
+    if (e.target.classList.contains('js-dep-disability')) {
+        const row = e.target.closest('.dependent-row');
+        const dateInput = row?.querySelector('.js-dep-birthdate');
+        if (dateInput) {
+            dateInput.required = !e.target.checked;
+        }
+    }
+});

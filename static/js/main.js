@@ -1770,7 +1770,6 @@ document.addEventListener('click', (event) => {
     }
 });
 
-// Retrocompatibility wrappers
 window.openModal = (...args) => window.App.Modal.openModal(...args);
 window.openAjaxModal = (...args) => window.App.Modal.openAjaxModal(...args);
 window.closeModal = (...args) => window.App.Modal.closeModal(...args);

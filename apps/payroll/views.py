@@ -37,7 +37,10 @@ from contract.models import ManagementPeriod
 from core.models import CatalogItem
 from employee.models import Employee
 from institution.models import AdministrativeUnit
-from .forms import PayrollPeriodForm, PayrollConstantForm, PayrollRubricForm
+from .forms import (
+    PayrollPeriodForm, PayrollConstantForm, PayrollRubricForm,
+    PayrollRubricRegimeRuleFormSet
+)
 from .models import PayrollPeriod, Payslip, PayrollConstant, PayslipItem, PayrollNovelty, PayrollRubric
 from .models import PendingDebt
 from .services import PayrollCalculatorService
@@ -452,6 +455,9 @@ class RubricListView(ListView):
             'debit_account', 'credit_account', 'income_account',
             'debit_account_prod', 'credit_account_prod',
             'debit_account_inv', 'credit_account_inv'
+        ).prefetch_related(
+            'regime_rules__labor_regime',
+            'regime_rules__constant'
         ).order_by('order', 'name')
 
         # 1. Filtro por texto de búsqueda (nombre, código o abreviación)
@@ -492,8 +498,27 @@ class RubricCreateView(CreateView):
     form_class = PayrollRubricForm
     template_name = 'payroll/modals/modal_rubric_form.html'
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        if self.request.POST:
+            context['rule_formset'] = PayrollRubricRegimeRuleFormSet(
+                self.request.POST, prefix='rules'
+            )
+        else:
+            context['rule_formset'] = PayrollRubricRegimeRuleFormSet(prefix='rules')
+        return context
+
     def form_valid(self, form):
-        self.object = form.save()
+        context = self.get_context_data()
+        rule_formset = context['rule_formset']
+        if not rule_formset.is_valid():
+            return self._formset_error_response(rule_formset)
+
+        with transaction.atomic():
+            self.object = form.save()
+            rule_formset.instance = self.object
+            rule_formset.save()
+
         return JsonResponse({
             'success': True,
             'status': 'success',
@@ -507,14 +532,45 @@ class RubricCreateView(CreateView):
             'errors': form.errors
         }, status=400)
 
+    @staticmethod
+    def _formset_error_response(rule_formset):
+        errors = {}
+        for idx, f_err in enumerate(rule_formset.errors, start=1):
+            if f_err:
+                errors[f'Regla #{idx}'] = [str(v[0]) for v in f_err.values()]
+        if rule_formset.non_form_errors():
+            errors['Reglas'] = [str(e) for e in rule_formset.non_form_errors()]
+        return JsonResponse({'success': False, 'status': 'error', 'errors': errors}, status=400)
+
 
 class RubricUpdateView(UpdateView):
     model = PayrollRubric
     form_class = PayrollRubricForm
     template_name = 'payroll/modals/modal_rubric_form.html'
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        if self.request.POST:
+            context['rule_formset'] = PayrollRubricRegimeRuleFormSet(
+                self.request.POST, instance=self.object, prefix='rules'
+            )
+        else:
+            context['rule_formset'] = PayrollRubricRegimeRuleFormSet(
+                instance=self.object, prefix='rules'
+            )
+        return context
+
     def form_valid(self, form):
-        self.object = form.save()
+        context = self.get_context_data()
+        rule_formset = context['rule_formset']
+        if not rule_formset.is_valid():
+            return RubricCreateView._formset_error_response(rule_formset)
+
+        with transaction.atomic():
+            self.object = form.save()
+            rule_formset.instance = self.object
+            rule_formset.save()
+
         return JsonResponse({
             'success': True,
             'status': 'success',
@@ -1193,10 +1249,10 @@ class GroupedPayrollReportView(LoginRequiredMixin, View):
             'rubric__debit_account', 'rubric__credit_account',
             'rubric__debit_account_prod', 'rubric__credit_account_prod',
             'rubric__debit_account_inv', 'rubric__credit_account_inv',
-            'rubric__income_account'
+            'rubric__income_account', 'rubric__income_account_prod', 'rubric__income_account_inv'
         ).prefetch_related(
             'payslip__employee__person__economic_data__bank_account__bank',
-            'payslip__employee__person__economic_data__bank_account__account_type'
+            'payslip__employee__person__economic_data__bank_account__account_type', 'rubric__regime_rules',
         ).distinct()
 
         report_data = {}
@@ -1263,6 +1319,7 @@ class GroupedPayrollReportView(LoginRequiredMixin, View):
             is_salary_rubric = getattr(rubric_ref, 'is_salary', False) if rubric_ref else False
             if is_salary_rubric or 'main_spending_type' not in employee_dict:
                 employee_dict['main_spending_type'] = spending_type
+
             # A. Distribución estructural en el Rol de Pagos (Sábana)
             if item.item_type == 'INCOME':
                 header_key = f"INC_{rubric_ref.id}"
@@ -1271,40 +1328,45 @@ class GroupedPayrollReportView(LoginRequiredMixin, View):
                     'key': header_key, 'name': rubric_ref.name, 'abbreviation': rubric_ref.abbreviation,
                     'order': order_val
                 }
-                employee_dict['ingresos_dict'][header_key] = employee_dict['ingresos_dict'].get(header_key,
-                                                                                                Decimal(0)) + val
+                employee_dict['ingresos_dict'][header_key] = employee_dict['ingresos_dict'].get(
+                    header_key, Decimal(0)
+                ) + val
                 employee_dict['ingresos'] += val
                 employee_dict['liquido'] += val
                 employee_dict['net_pay_by_spending_type'][spending_type] = employee_dict[
-                                                                               'net_pay_by_spending_type'].get(
-                    spending_type, Decimal(0)) + val
+                                                                               'net_pay_by_spending_type'
+                                                                           ].get(spending_type, Decimal(0)) + val
 
             elif item.item_type == 'DEDUCTION':
                 header_key = f"DED_{rubric_ref.id}"
                 order_val = rubric_ref.order if rubric_ref.order is not None else 999
                 code_upper = (rubric_ref.code or '').upper()
 
-                if 'IESS_PER' in code_upper or ('APORTE' in code_upper and 'PATRONAL' not in code_upper):
+                has_regime_rules = bool(rubric_ref.regime_rules.all())
+                if has_regime_rules or 'IESS_PER' in code_upper or (
+                        'APORTE' in code_upper and 'PATRONAL' not in code_upper
+                ):
                     group_data['aportes_headers'][header_key] = {
                         'key': header_key, 'name': rubric_ref.name, 'order': order_val,
                         'abbreviation': rubric_ref.abbreviation
                     }
-                    employee_dict['aportes_dict'][header_key] = employee_dict['aportes_dict'].get(header_key,
-                                                                                                  Decimal(0)) + val
+                    employee_dict['aportes_dict'][header_key] = employee_dict['aportes_dict'].get(
+                        header_key, Decimal(0)
+                    ) + val
                 else:
                     group_data['descuentos_headers'][header_key] = {
                         'key': header_key, 'name': rubric_ref.name, 'order': order_val,
                         'abbreviation': rubric_ref.abbreviation
                     }
-                    employee_dict['descuentos_dict'][header_key] = employee_dict['descuentos_dict'].get(header_key,
-                                                                                                        Decimal(
-                                                                                                            0)) + val
+                    employee_dict['descuentos_dict'][header_key] = employee_dict['descuentos_dict'].get(
+                        header_key, Decimal(0)
+                    ) + val
 
                 employee_dict['descuentos'] += val
                 employee_dict['liquido'] -= val
                 employee_dict['net_pay_by_spending_type'][spending_type] = employee_dict[
-                                                                               'net_pay_by_spending_type'].get(
-                    spending_type, Decimal(0)) - val
+                                                                               'net_pay_by_spending_type'
+                                                                           ].get(spending_type, Decimal(0)) - val
 
             elif item.item_type == 'CONTRIBUTION':
                 header_key = f"CON_{rubric_ref.id}"
@@ -1313,14 +1375,16 @@ class GroupedPayrollReportView(LoginRequiredMixin, View):
                     'key': header_key, 'name': rubric_ref.name, 'order': order_val,
                     'abbreviation': rubric_ref.abbreviation
                 }
-                employee_dict['aportes_dict'][header_key] = employee_dict['aportes_dict'].get(header_key,
-                                                                                              Decimal(0)) + val
+                employee_dict['aportes_dict'][header_key] = employee_dict['aportes_dict'].get(
+                    header_key, Decimal(0)
+                ) + val
 
             # B. Distribución de Partidas Presupuestarias
             budget_code = getattr(item, 'budget_line_code', None)
             if budget_code and str(budget_code).strip():
                 if rubric_ref.has_mapping or (
-                        item.item_type == 'INCOME' and 'REMUNERACION' in (rubric_ref.code or '').upper()):
+                        item.item_type == 'INCOME' and 'REMUNERACION' in (rubric_ref.code or '').upper()
+                ):
                     budget_key = f"{budget_code}_{rubric_ref.name}"
                     if budget_key not in group_data['presupuesto']:
                         group_data['presupuesto'][budget_key] = {
@@ -1333,13 +1397,16 @@ class GroupedPayrollReportView(LoginRequiredMixin, View):
             if spending_type.startswith('7'):
                 debit_account = rubric_ref.debit_account_inv or rubric_ref.debit_account
                 credit_account = rubric_ref.credit_account_inv or rubric_ref.credit_account
+                income_account = rubric_ref.income_account_inv or rubric_ref.income_account
                 group_data['es_inversion'] = True
             elif spending_type.startswith('6'):
                 debit_account = rubric_ref.debit_account_prod or rubric_ref.debit_account
                 credit_account = rubric_ref.credit_account_prod or rubric_ref.credit_account
+                income_account = rubric_ref.income_account_prod or rubric_ref.income_account
             else:
                 debit_account = rubric_ref.debit_account
                 credit_account = rubric_ref.credit_account
+                income_account = rubric_ref.income_account
 
             # Resolución dinámica de la cuenta puente contable (Pasivo)
             current_salary_rubric = _find_salary_rubric(spending_type)
@@ -1353,7 +1420,6 @@ class GroupedPayrollReportView(LoginRequiredMixin, View):
             else:
                 bridge_account = None
 
-            # 🛡️ ALERTAS DE CONFIGURACIÓN: Si falta una cuenta, creamos un indicador para mantener el balance
             if not debit_account:
                 class DummyDebit:
                     code = f"FALTA_DEBE_{rubric_ref.code}"
@@ -1380,58 +1446,65 @@ class GroupedPayrollReportView(LoginRequiredMixin, View):
 
             # Distribución por tipo de movimiento (Garantiza partida doble limpia)
             if item.item_type == 'INCOME':
-                group_data['contabilidad'].setdefault(debit_account.code,
-                                                      {'debe': Decimal(0), 'haber': Decimal(0),
-                                                       'nombre': debit_account.name,
-                                                       'order': debit_account.order or 99999})
+                group_data['contabilidad'].setdefault(
+                    debit_account.code,
+                    {'debe': Decimal(0), 'haber': Decimal(0), 'nombre': debit_account.name,
+                     'order': debit_account.order or 99999}
+                )
                 group_data['contabilidad'][debit_account.code]['debe'] += val
 
-                group_data['contabilidad'].setdefault(bridge_account.code,
-                                                      {'debe': Decimal(0), 'haber': Decimal(0),
-                                                       'nombre': bridge_account.name,
-                                                       'order': bridge_account.order or 99999})
+                group_data['contabilidad'].setdefault(
+                    bridge_account.code,
+                    {'debe': Decimal(0), 'haber': Decimal(0), 'nombre': bridge_account.name,
+                     'order': bridge_account.order or 99999}
+                )
                 group_data['contabilidad'][bridge_account.code]['haber'] += val
 
             elif item.item_type == 'DEDUCTION':
-                group_data['contabilidad'].setdefault(bridge_account.code,
-                                                      {'debe': Decimal(0), 'haber': Decimal(0),
-                                                       'nombre': bridge_account.name,
-                                                       'order': bridge_account.order or 99999})
+                group_data['contabilidad'].setdefault(
+                    bridge_account.code,
+                    {'debe': Decimal(0), 'haber': Decimal(0), 'nombre': bridge_account.name,
+                     'order': bridge_account.order or 99999}
+                )
                 group_data['contabilidad'][bridge_account.code]['debe'] += val
 
-                group_data['contabilidad'].setdefault(credit_account.code,
-                                                      {'debe': Decimal(0), 'haber': Decimal(0),
-                                                       'nombre': credit_account.name,
-                                                       'order': credit_account.order or 99999})
+                group_data['contabilidad'].setdefault(
+                    credit_account.code,
+                    {'debe': Decimal(0), 'haber': Decimal(0), 'nombre': credit_account.name,
+                     'order': credit_account.order or 99999}
+                )
                 group_data['contabilidad'][credit_account.code]['haber'] += val
 
                 # Gestión del asiento de devengado simultáneo opcional (Asiento Espejo de Ingresos)
-                if rubric_ref.income_account:
+                if income_account:
                     group_data['contabilidad'][credit_account.code]['debe'] += val
-                    group_data['contabilidad'].setdefault(rubric_ref.income_account.code,
-                                                          {'debe': Decimal(0), 'haber': Decimal(0),
-                                                           'nombre': rubric_ref.income_account.name,
-                                                           'order': rubric_ref.income_account.order or 99999})
-                    group_data['contabilidad'][rubric_ref.income_account.code]['haber'] += val
-
+                    group_data['contabilidad'].setdefault(
+                        income_account.code,
+                        {'debe': Decimal(0), 'haber': Decimal(0), 'nombre': income_account.name,
+                         'order': income_account.order or 99999}
+                    )
+                    group_data['contabilidad'][income_account.code]['haber'] += val
 
             elif item.item_type == 'CONTRIBUTION':
-                group_data['contabilidad'].setdefault(debit_account.code,
-                                                      {'debe': Decimal(0), 'haber': Decimal(0),
-                                                       'nombre': debit_account.name,
-                                                       'order': debit_account.order or 99999})
+                group_data['contabilidad'].setdefault(
+                    debit_account.code,
+                    {'debe': Decimal(0), 'haber': Decimal(0), 'nombre': debit_account.name,
+                     'order': debit_account.order or 99999}
+                )
                 group_data['contabilidad'][debit_account.code]['debe'] += val
                 if bridge_account:
-                    group_data['contabilidad'].setdefault(bridge_account.code,
-                                                          {'debe': Decimal(0), 'haber': Decimal(0),
-                                                           'nombre': bridge_account.name,
-                                                           'order': bridge_account.order or 99999})
+                    group_data['contabilidad'].setdefault(
+                        bridge_account.code,
+                        {'debe': Decimal(0), 'haber': Decimal(0), 'nombre': bridge_account.name,
+                         'order': bridge_account.order or 99999}
+                    )
                     group_data['contabilidad'][bridge_account.code]['haber'] += val
                     group_data['contabilidad'][bridge_account.code]['debe'] += val
-                group_data['contabilidad'].setdefault(credit_account.code,
-                                                      {'debe': Decimal(0), 'haber': Decimal(0),
-                                                       'nombre': credit_account.name,
-                                                       'order': credit_account.order or 99999})
+                group_data['contabilidad'].setdefault(
+                    credit_account.code,
+                    {'debe': Decimal(0), 'haber': Decimal(0), 'nombre': credit_account.name,
+                     'order': credit_account.order or 99999}
+                )
                 group_data['contabilidad'][credit_account.code]['haber'] += val
 
         # ==============================================================
@@ -1447,15 +1520,17 @@ class GroupedPayrollReportView(LoginRequiredMixin, View):
                     salary_rubric_ref = _find_salary_rubric(spending_code)
 
                     bridge_account_bank = None
+                    bank_account_obj = None
                     if salary_rubric_ref:
                         if spending_code.startswith('7'):
                             bridge_account_bank = salary_rubric_ref.credit_account_inv or salary_rubric_ref.credit_account
+                            bank_account_obj = salary_rubric_ref.income_account_inv or salary_rubric_ref.income_account
                         elif spending_code.startswith('6'):
                             bridge_account_bank = salary_rubric_ref.credit_account_prod or salary_rubric_ref.credit_account
+                            bank_account_obj = salary_rubric_ref.income_account_prod or salary_rubric_ref.income_account
                         else:
                             bridge_account_bank = salary_rubric_ref.credit_account
-
-                    bank_account_obj = salary_rubric_ref.income_account if salary_rubric_ref else None
+                            bank_account_obj = salary_rubric_ref.income_account
 
                     # 🛡️ Control de errores en asignación de Banco/Pasivo general
                     if not bridge_account_bank:
@@ -1474,59 +1549,76 @@ class GroupedPayrollReportView(LoginRequiredMixin, View):
 
                         bank_account_obj = DummyBankAccount()
 
-                    group_data['contabilidad'].setdefault(bridge_account_bank.code,
-                                                          {'debe': Decimal(0), 'haber': Decimal(0),
-                                                           'nombre': bridge_account_bank.name,
-                                                           'order': bridge_account_bank.order or 99999})
+                    group_data['contabilidad'].setdefault(
+                        bridge_account_bank.code,
+                        {'debe': Decimal(0), 'haber': Decimal(0), 'nombre': bridge_account_bank.name,
+                         'order': bridge_account_bank.order or 99999}
+                    )
                     group_data['contabilidad'][bridge_account_bank.code]['debe'] += net_value
 
-                    group_data['contabilidad'].setdefault(bank_account_obj.code,
-                                                          {'debe': Decimal(0), 'haber': Decimal(0),
-                                                           'nombre': bank_account_obj.name,
-                                                           'order': bank_account_obj.order or 99999})
+                    group_data['contabilidad'].setdefault(
+                        bank_account_obj.code,
+                        {'debe': Decimal(0), 'haber': Decimal(0), 'nombre': bank_account_obj.name,
+                         'order': bank_account_obj.order or 99999}
+                    )
                     group_data['contabilidad'][bank_account_obj.code]['haber'] += net_value
 
             # Limpieza y ordenamiento final de las cabeceras de columnas del reporte
-            group_data['ingresos_headers'] = {k: v for k, v in group_data['ingresos_headers'].items() if sum(
-                emp['ingresos_dict'].get(k, Decimal(0)) for emp in group_data['empleados'].values()) > 0}
-            group_data['descuentos_headers'] = {k: v for k, v in group_data['descuentos_headers'].items() if
-                                                sum(emp['descuentos_dict'].get(k, Decimal(0)) for emp in
-                                                    group_data['empleados'].values()) > 0}
-            group_data['aportes_headers'] = {k: v for k, v in group_data['aportes_headers'].items() if sum(
-                emp['aportes_dict'].get(k, Decimal(0)) for emp in group_data['empleados'].values()) > 0}
+            group_data['ingresos_headers'] = {
+                k: v for k, v in group_data['ingresos_headers'].items()
+                if sum(emp['ingresos_dict'].get(k, Decimal(0)) for emp in group_data['empleados'].values()) > 0
+            }
+            group_data['descuentos_headers'] = {
+                k: v for k, v in group_data['descuentos_headers'].items()
+                if sum(emp['descuentos_dict'].get(k, Decimal(0)) for emp in group_data['empleados'].values()) > 0
+            }
+            group_data['aportes_headers'] = {
+                k: v for k, v in group_data['aportes_headers'].items()
+                if sum(emp['aportes_dict'].get(k, Decimal(0)) for emp in group_data['empleados'].values()) > 0
+            }
 
-            group_data['ingresos_headers'] = sorted(group_data['ingresos_headers'].values(),
-                                                    key=lambda x: (x['order'], x['name']))
-            group_data['descuentos_headers'] = sorted(group_data['descuentos_headers'].values(),
-                                                      key=lambda x: (x['order'], x['name']))
-            group_data['aportes_headers'] = sorted(group_data['aportes_headers'].values(),
-                                                   key=lambda x: (x['order'], x['name']))
+            group_data['ingresos_headers'] = sorted(
+                group_data['ingresos_headers'].values(), key=lambda x: (x['order'], x['name'])
+            )
+            group_data['descuentos_headers'] = sorted(
+                group_data['descuentos_headers'].values(), key=lambda x: (x['order'], x['name'])
+            )
+            group_data['aportes_headers'] = sorted(
+                group_data['aportes_headers'].values(), key=lambda x: (x['order'], x['name'])
+            )
 
             for emp in group_data['empleados'].values():
-                emp['ingresos_list'] = [emp['ingresos_dict'].get(h['key'], Decimal(0)) for h in
-                                        group_data['ingresos_headers']]
-                emp['descuentos_list'] = [emp['descuentos_dict'].get(h['key'], Decimal(0)) for h in
-                                          group_data['descuentos_headers']]
-                emp['aportes_list'] = [emp['aportes_dict'].get(h['key'], Decimal(0)) for h in
-                                       group_data['aportes_headers']]
+                emp['ingresos_list'] = [
+                    emp['ingresos_dict'].get(h['key'], Decimal(0)) for h in group_data['ingresos_headers']
+                ]
+                emp['descuentos_list'] = [
+                    emp['descuentos_dict'].get(h['key'], Decimal(0)) for h in group_data['descuentos_headers']
+                ]
+                emp['aportes_list'] = [
+                    emp['aportes_dict'].get(h['key'], Decimal(0)) for h in group_data['aportes_headers']
+                ]
                 emp['total_aportes'] = sum(emp['aportes_dict'].values())
 
             totals_sabana = {
                 'total_ingresos': sum((e['ingresos'] for e in group_data['empleados'].values()), Decimal(0)),
-                'total_descuentos': sum((e['descuentos'] for e in group_data['empleados'].values()),
-                                        Decimal(0)),
-                'total_aportes': sum((e['total_aportes'] for e in group_data['empleados'].values()),
-                                     Decimal(0)),
+                'total_descuentos': sum((e['descuentos'] for e in group_data['empleados'].values()), Decimal(0)),
+                'total_aportes': sum((e['total_aportes'] for e in group_data['empleados'].values()), Decimal(0)),
                 'liquido': sum((e['liquido'] for e in group_data['empleados'].values()), Decimal(0)),
-                'ingresos_list': [sum((e['ingresos_dict'].get(h['key'], Decimal(0)) for e in
-                                       group_data['empleados'].values()), Decimal(0)) for h in
-                                  group_data['ingresos_headers']],
-                'descuentos_list': [sum((e['descuentos_dict'].get(h['key'], Decimal(0)) for e in
-                                         group_data['empleados'].values()), Decimal(0)) for h in
-                                    group_data['descuentos_headers']],
+                'ingresos_list': [
+                    sum((e['ingresos_dict'].get(h['key'], Decimal(0)) for e in group_data['empleados'].values()),
+                        Decimal(0))
+                    for h in group_data['ingresos_headers']
+                ],
+                'descuentos_list': [
+                    sum((e['descuentos_dict'].get(h['key'], Decimal(0)) for e in group_data['empleados'].values()),
+                        Decimal(0))
+                    for h in group_data['descuentos_headers']
+                ],
                 'aportes_list': [
                     sum((e['aportes_dict'].get(h['key'], Decimal(0)) for e in group_data['empleados'].values()),
-                        Decimal(0)) for h in group_data['aportes_headers']],
+                        Decimal(0))
+                    for h in group_data['aportes_headers']
+                ],
             }
             group_data['totales_sabana'] = totals_sabana
 
@@ -1545,12 +1637,15 @@ class GroupedPayrollReportView(LoginRequiredMixin, View):
                         'order': account_data.get('order', 99999)
                     })
 
-            group_data['contabilidad_ordenada'] = sorted(sorted_accounts_list,
-                                                         key=lambda x: (x['order'], x['codigo']))
+            group_data['contabilidad_ordenada'] = sorted(
+                sorted_accounts_list, key=lambda x: (x['order'], x['codigo'])
+            )
             group_data['total_contabilidad_debe'] = sum(
-                (c['debe'] for c in group_data['contabilidad_ordenada']), Decimal(0))
+                (c['debe'] for c in group_data['contabilidad_ordenada']), Decimal(0)
+            )
             group_data['total_contabilidad_haber'] = sum(
-                (c['haber'] for c in group_data['contabilidad_ordenada']), Decimal(0))
+                (c['haber'] for c in group_data['contabilidad_ordenada']), Decimal(0)
+            )
 
             # 🛠️ SALVACAÍDAS DE CUADRE: Corrige discrepancias infinitesimales de redondeo de centavos
             if group_data['total_contabilidad_debe'] != group_data['total_contabilidad_haber']:
@@ -1576,20 +1671,31 @@ class GroupedPayrollReportView(LoginRequiredMixin, View):
                         'order': 99999
                     })
 
-                group_data['contabilidad_ordenada'] = sorted(sorted_accounts_list,
-                                                             key=lambda x: (x['order'], x['codigo']))
+                group_data['contabilidad_ordenada'] = sorted(
+                    sorted_accounts_list, key=lambda x: (x['order'], x['codigo'])
+                )
                 group_data['total_contabilidad_debe'] = sum(
-                    (c['debe'] for c in group_data['contabilidad_ordenada']), Decimal(0))
+                    (c['debe'] for c in group_data['contabilidad_ordenada']), Decimal(0)
+                )
                 group_data['total_contabilidad_haber'] = sum(
-                    (c['haber'] for c in group_data['contabilidad_ordenada']), Decimal(0))
+                    (c['haber'] for c in group_data['contabilidad_ordenada']), Decimal(0)
+                )
 
-            group_data['total_presupuesto'] = sum((p['monto'] for p in group_data['presupuesto'].values()),
-                                                  Decimal(0))
-            group_data['presupuesto'] = dict(sorted(group_data['presupuesto'].items(),
-                                                    key=lambda item: (int(item[1].get('order', 99999)),
-                                                                      str(item[1].get('concepto', '')))))
-            group_data['empleados'] = dict(sorted(group_data['empleados'].items(), key=lambda item: (
-                    item[1]['persona'].last_name or "").lower()))
+            group_data['total_presupuesto'] = sum(
+                (p['monto'] for p in group_data['presupuesto'].values()), Decimal(0)
+            )
+            group_data['presupuesto'] = dict(
+                sorted(
+                    group_data['presupuesto'].items(),
+                    key=lambda item: (int(item[1].get('order', 99999)), str(item[1].get('concepto', '')))
+                )
+            )
+            group_data['empleados'] = dict(
+                sorted(
+                    group_data['empleados'].items(),
+                    key=lambda item: (item[1]['persona'].last_name or "").lower()
+                )
+            )
 
         sorted_reports = dict(sorted(report_data.items()))
         context = {

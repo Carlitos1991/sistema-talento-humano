@@ -85,13 +85,99 @@
                     </div>
                 </div>
 
-                <!-- Matriz Contable -->
+                <!-- Reglas de Cálculo por Régimen Laboral -->
+                <div class="form-section-card mb-3" id="divRegimeRulesSection">
+                    <div class="section-title d-flex justify-content-between align-items-center">
+        <span>
+            <i class="fa-solid fa-scale-balanced"></i> Reglas de Porcentaje y Partida por Régimen Laboral
+        </span>
+                        <button type="button" class="btn-blue-rectangle" id="btnAddRegimeRule">
+                            <i class="fas fa-plus me-1"></i> Agregar Regla
+                        </button>
+                    </div>
+
+                    <p class="text-muted small mb-2">
+                        Opcional. Configure aquí las tasas por régimen (LOSEP, Código de Trabajo, etc.) y, si varía por
+                        régimen, su sufijo presupuestario.
+                    </p>
+
+                    {{ rule_formset.management_form }}
+
+                    <div class="table-container">
+                        <table class="managed-table" id="regimeRulesTable">
+                            <thead>
+                            <tr>
+                                <th style="width: 26%;">Régimen Laboral</th>
+                                <th style="width: 24%;">Base de Cálculo</th>
+                                <th style="width: 24%;">Constante (%)</th>
+                                <th style="width: 14%;">Sufijo Partida</th>
+                                <th style="width: 6%; text-align: center;">Fija</th>
+                                <th style="width: 6%; text-align: center;">Quitar</th>
+                            </tr>
+                            </thead>
+                            <tbody id="regimeRulesBody">
+                            {% for r_form in rule_formset %}
+                                <tr class="regime-rule-row">
+                                    {{ r_form.id }}
+                                    <td>{{ r_form.labor_regime }}</td>
+                                    <td>{{ r_form.calculation_base }}</td>
+                                    <td>{{ r_form.constant }}</td>
+                                    <td>{{ r_form.dynamic_suffix }}</td>
+                                    <td class="text-center">
+                                        <div class="d-flex justify-content-center">
+                                            {{ r_form.is_fixed }}
+                                            <label class="switch-wrapper" for="{{ r_form.is_fixed.id_for_label }}">
+                                                <div class="switch-circle"></div>
+                                            </label>
+                                        </div>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="hidden">{{ r_form.DELETE }}</span>
+                                        <button type="button" class="btn-red-circle btn-remove-rule"
+                                                title="Eliminar regla">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <template id="emptyRegimeRuleTemplate">
+                        <tr class="regime-rule-row">
+                            {{ rule_formset.empty_form.id }}
+                            <td>{{ rule_formset.empty_form.labor_regime }}</td>
+                            <td>{{ rule_formset.empty_form.calculation_base }}</td>
+                            <td>{{ rule_formset.empty_form.constant }}</td>
+                            <td>{{ rule_formset.empty_form.dynamic_suffix }}</td>
+                            <td class="text-center">
+                                <div class="d-flex justify-content-center">
+                                    {{ rule_formset.empty_form.is_fixed }}
+                                    <label class="switch-wrapper"
+                                           for="{{ rule_formset.empty_form.is_fixed.id_for_label }}">
+                                        <div class="switch-circle"></div>
+                                    </label>
+                                </div>
+                            </td>
+                            <td class="text-center">
+                                <span class="hidden">{{ rule_formset.empty_form.DELETE }}</span>
+                                <button type="button" class="btn-red-circle btn-remove-rule" title="Eliminar regla">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    </template>
+                </div>
+
+                <!-- Matriz Contable (Cada contexto tiene su propia Contrapartida / Banco) -->
                 <div class="form-section-card mb-3">
                     <div class="section-title">
                         <i class="fa-solid fa-table"></i> Matriz de Enrutamiento Contable
                     </div>
 
                     <div class="row g-3">
+                        <!-- 5.1 Corriente -->
                         <div class="col-md-4">
                             <div class="section-card-standard">
                                 <span class="label-muted bold text-blue">5.1 — Corriente</span>
@@ -99,13 +185,18 @@
                                     <label class="form-label">Cuenta DEBE</label>
                                     {{ form.debit_account }}
                                 </div>
-                                <div class="form-group mb-0">
+                                <div class="form-group mb-2">
                                     <label class="form-label">Cuenta HABER</label>
                                     {{ form.credit_account }}
+                                </div>
+                                <div class="form-group mb-0">
+                                    <label class="form-label text-blue">Contrapartida / Banco</label>
+                                    {{ form.income_account }}
                                 </div>
                             </div>
                         </div>
 
+                        <!-- 6.1 Producción -->
                         <div class="col-md-4">
                             <div class="section-card-standard">
                                 <span class="label-muted bold text-blue">6.1 — Producción</span>
@@ -113,13 +204,18 @@
                                     <label class="form-label">Cuenta DEBE</label>
                                     {{ form.debit_account_prod }}
                                 </div>
-                                <div class="form-group mb-0">
+                                <div class="form-group mb-2">
                                     <label class="form-label">Cuenta HABER</label>
                                     {{ form.credit_account_prod }}
+                                </div>
+                                <div class="form-group mb-0">
+                                    <label class="form-label text-blue">Contrapartida / Banco</label>
+                                    {{ form.income_account_prod }}
                                 </div>
                             </div>
                         </div>
 
+                        <!-- 7.1 Inversión -->
                         <div class="col-md-4">
                             <div class="section-card-standard">
                                 <span class="label-muted bold text-blue">7.1 — Inversión</span>
@@ -127,19 +223,16 @@
                                     <label class="form-label">Cuenta DEBE</label>
                                     {{ form.debit_account_inv }}
                                 </div>
-                                <div class="form-group mb-0">
+                                <div class="form-group mb-2">
                                     <label class="form-label">Cuenta HABER</label>
                                     {{ form.credit_account_inv }}
                                 </div>
+                                <div class="form-group mb-0">
+                                    <label class="form-label text-blue">Contrapartida / Banco</label>
+                                    {{ form.income_account_inv }}
+                                </div>
                             </div>
                         </div>
-                    </div>
-
-                    <div class="form-group mt-3">
-                        <label class="form-label bold">
-                            <i class="fa-solid fa-landmark text-blue me-1"></i> Contrapartida / Banco (Devengado Espejo)
-                        </label>
-                        {{ form.income_account }}
                     </div>
                 </div>
 
@@ -148,7 +241,7 @@
                     <div class="section-title">
                         <i class="fa-solid fa-coins"></i> Configuración Presupuestaria y Operativa
                     </div>
-                    <div class="row g-3">
+                    <div class="row g-3 align-items-center">
                         <div class="col-md-4 form-group">
                             <div class="d-flex justify-content-center">
                                 {{ form.has_mapping }}
@@ -174,6 +267,28 @@
                                     <div class="switch-circle"></div>
                                     <span class="switch-text">Carga Masiva</span>
                                 </label>
+                            </div>
+                        </div>
+
+                        <!-- Campos presupuestarios que aparecen al activar "Afecta Presupuesto" -->
+                        <div id="divBudgetMappingFields"
+                             class="col-md-12 {% if not form.instance.has_mapping %}hidden{% endif %} mt-2 pt-2 border-top">
+                            <div class="row g-3 align-items-center">
+                                <div class="col-md-8 form-group">
+                                    <label class="form-label">Sufijo / Partida Presupuestaria General</label>
+                                    {{ form.dynamic_suffix }}
+                                    <small class="text-muted">Ej: <code>01.06</code> (reemplaza los últimos dígitos de
+                                        la partida del empleado) o partida completa si marca "Es Partida Fija".</small>
+                                </div>
+                                <div class="col-md-4 form-group">
+                                    <div class="d-flex justify-content-center mt-3">
+                                        {{ form.is_fixed }}
+                                        <label class="switch-wrapper" for="{{ form.is_fixed.id_for_label }}">
+                                            <div class="switch-circle"></div>
+                                            <span class="switch-text">¿Es Partida Fija?</span>
+                                        </label>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>

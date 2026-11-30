@@ -71,14 +71,77 @@
                     <hr class="modal-section-divider">
 
                     <!-- SECCIÓN 2: HIJOS DEPENDIENTES -->
-                    <div class="modal-section-heading">
-                        <i class="fa-solid fa-users text-dark"></i>
-                        <span>Hijos dependientes</span>
+                    <div class="modal-section-heading"
+                         style="display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <i class="fa-solid fa-users text-dark"></i>
+                            <span>Hijos dependientes (Art. 23 - Subsidio Familiar)</span>
+                        </div>
+                        <button type="button" id="btnAddDependentRow" class="btn-white-rectangle"
+                                style="padding: 4px 10px; font-size: 0.8rem;">
+                            <i class="fa-solid fa-plus"></i> Agregar Hijo/a
+                        </button>
                     </div>
 
-                    <div class="grid-2-cols grid-compact">
+                    {{ dependent_formset.management_form }}
+
+                    <div class="table-responsive mb-2">
+                        <table class="custom-table" id="dependentsTable" style="width:100%; border-collapse:collapse;">
+                            <thead>
+                            <tr>
+                                <th style="text-align:left; padding:6px;">Nombres (Opcional)</th>
+                                <th style="text-align:left; padding:6px; width:165px;">Fecha Nacimiento</th>
+                                <th style="text-align:center; padding:6px; width:120px;">Discapacidad</th>
+                                <th style="text-align:center; padding:6px; width:60px;">Quitar</th>
+                            </tr>
+                            </thead>
+                            <tbody id="dependentsTbody">
+                            {% for d_form in dependent_formset %}
+                                <tr class="dependent-row">
+                                    {{ d_form.id }}
+                                    <td style="padding:4px;">{{ d_form.full_name }}</td>
+                                    <td style="padding:4px;">
+                                        {{ d_form.birth_date }}
+                                        {% if d_form.birth_date.errors %}
+                                            <span class="text-red small">{{ d_form.birth_date.errors.0 }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td style="padding:4px; text-align:center;">
+                                        {{ d_form.has_disability }}
+                                    </td>
+                                    <td style="padding:4px; text-align:center;">
+                                        <span style="display:none;">{{ d_form.DELETE }}</span>
+                                        <button type="button" class="btn-close-circle js-remove-dependent"
+                                                title="Eliminar">
+                                            <i class="fa-solid fa-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Plantilla oculta para nuevas filas -->
+                    <template id="emptyDependentRowTpl">
+                        <tr class="dependent-row">
+                            {{ dependent_formset.empty_form.id }}
+                            <td style="padding:4px;">{{ dependent_formset.empty_form.full_name }}</td>
+                            <td style="padding:4px;">{{ dependent_formset.empty_form.birth_date }}</td>
+                            <td style="padding:4px; text-align:center;">{{ dependent_formset.empty_form.has_disability }}</td>
+                            <td style="padding:4px; text-align:center;">
+                                <span style="display:none;">{{ dependent_formset.empty_form.DELETE }}</span>
+                                <button type="button" class="btn-close-circle js-remove-dependent" title="Eliminar">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    </template>
+
+                    <!-- Respaldo histórico (se sincroniza automáticamente si hay filas arriba) -->
+                    <div class="grid-2-cols grid-compact" id="legacyDependentsWrapper">
                         <div class="form-group">
-                            <label class="form-label">Hijos Dependientes</label>
+                            <label class="form-label">Hijos Dependientes (&lt; 18 años)</label>
                             {{ form.family_dependents }}
                             {% if form.family_dependents.errors %}
                                 <span class="text-red small">{{ form.family_dependents.errors.0 }}</span>
@@ -93,9 +156,6 @@
                             {% endif %}
                         </div>
                     </div>
-
-                    <hr class="modal-section-divider">
-
                     <!-- SECCIÓN 3: INFORMACIÓN DE ROLES -->
                     <div class="modal-section-heading">
                         <i class="fa-solid fa-file-invoice text-dark"></i>

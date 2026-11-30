@@ -35,14 +35,23 @@
                             {% endif %}
                             <br><small class="text-muted">{{ r.get_spending_context_display }}</small>
                         </td>
-
                         <td>
                             <div class="bold">{{ r.name }}</div>
                             {% if r.abbreviation %}
                                 <small class="text-muted">({{ r.abbreviation }})</small>
                             {% endif %}
+                            {% if r.regime_rules.all %}
+                                <div class="mt-1">
+                                    {% for rule in r.regime_rules.all %}
+                                        <span class="badge badge-blue" title="{{ rule.get_calculation_base_display }}">
+                                            {% if rule.labor_regime %}{{ rule.labor_regime.name }}{% else %}
+                                                Todos{% endif %}:
+                                            {{ rule.constant.value|floatformat:2 }}%
+                                        </span>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
                         </td>
-
                         <td>
                             <div class="small">
                                 {% if r.debit_account %}

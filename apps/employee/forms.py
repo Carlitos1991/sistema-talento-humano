@@ -1,11 +1,12 @@
 from django import forms
+from django.forms import inlineformset_factory
 
 from budget.models import BudgetLine
-from .models import InstitutionalData, BankAccount, Training, WorkExperience, PayrollInfo
-from institution.models import AdministrativeUnit
-from django import forms
 from core.models import CatalogItem
+from institution.models import AdministrativeUnit
 from .models import AcademicTitle
+from .models import InstitutionalData, BankAccount, Training, WorkExperience
+from .models import PayrollInfo, FamilyDependent
 
 
 class AcademicTitleForm(forms.ModelForm):
@@ -162,3 +163,31 @@ class PayrollInfoForm(forms.ModelForm):
             'education_dependents': forms.NumberInput(attrs={'class': 'input-field', 'min': '0', 'max': '20'}),
             'roles_count': forms.NumberInput(attrs={'class': 'input-field', 'min': '0'}),
         }
+
+
+class FamilyDependentForm(forms.ModelForm):
+    class Meta:
+        model = FamilyDependent
+        fields = ['full_name', 'birth_date', 'has_disability']
+        widgets = {
+            'full_name': forms.TextInput(attrs={
+                'class': 'form-input',
+                'placeholder': 'Nombres y apellidos (opcional)'
+            }),
+            'birth_date': forms.DateInput(
+                format='%Y-%m-%d',
+                attrs={'type': 'date', 'class': 'form-input js-dep-birthdate'}
+            ),
+            'has_disability': forms.CheckboxInput(attrs={
+                'class': 'js-dep-disability'
+            }),
+        }
+
+
+FamilyDependentFormSet = inlineformset_factory(
+    PayrollInfo,
+    FamilyDependent,
+    form=FamilyDependentForm,
+    extra=0,
+    can_delete=True
+)

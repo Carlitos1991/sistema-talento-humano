@@ -65,8 +65,18 @@ class PayrollRubric(models.Model):
     credit_account_inv = models.ForeignKey('accounting.Account', related_name='rubric_credits_inv',
                                            on_delete=models.SET_NULL, null=True, blank=True)
 
-    income_account = models.ForeignKey('accounting.Account', related_name='rubric_incomes', on_delete=models.SET_NULL,
-                                       null=True, blank=True)
+    income_account = models.ForeignKey(
+        'accounting.Account', related_name='rubric_incomes',
+        on_delete=models.SET_NULL, null=True, blank=True
+    )
+    income_account_prod = models.ForeignKey(
+        'accounting.Account', related_name='rubric_incomes_prod',
+        on_delete=models.SET_NULL, null=True, blank=True
+    )
+    income_account_inv = models.ForeignKey(
+        'accounting.Account', related_name='rubric_incomes_inv',
+        on_delete=models.SET_NULL, null=True, blank=True
+    )
 
     # --- MAPEO PRESUPUESTARIO INTEGRADO ---
     has_mapping = models.BooleanField(default=False, verbose_name="¿Afecta al Presupuesto?")
@@ -89,6 +99,59 @@ class PayrollRubric(models.Model):
 
     def __str__(self):
         return f"[{self.get_rubric_type_display()}] {self.name}"
+
+
+class PayrollRubricRegimeRule(models.Model):
+    CALCULATION_BASES = (
+        ('TAXABLE_BASE', 'Porcentaje (%) sobre Base Imponible'),
+        ('SBU', 'Porcentaje (%) sobre SBU'),
+    )
+
+    rubric = models.ForeignKey(
+        PayrollRubric,
+        on_delete=models.CASCADE,
+        related_name='regime_rules',
+        verbose_name="Rubro"
+    )
+    labor_regime = models.ForeignKey(
+        'core.CatalogItem',
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        limit_choices_to={'catalog__code': 'LABOR_REGIMES', 'is_active': True},
+        verbose_name="Régimen Laboral"
+    )
+    calculation_base = models.CharField(
+        max_length=20,
+        choices=CALCULATION_BASES,
+        default='TAXABLE_BASE',
+        verbose_name="Base de Cálculo"
+    )
+    constant = models.ForeignKey(
+        PayrollConstant,
+        on_delete=models.PROTECT,
+        verbose_name="Constante / Porcentaje"
+    )
+    dynamic_suffix = models.CharField(
+        max_length=50,
+        null=True,
+        blank=True,
+        verbose_name="Sufijo / Partida Presupuestaria (Opcional)"
+    )
+    is_fixed = models.BooleanField(
+        default=False,
+        verbose_name="¿Es Partida Fija?"
+    )
+
+    class Meta:
+        verbose_name = "Regla por Régimen de Rubro"
+        verbose_name_plural = "Reglas por Régimen de Rubros"
+        unique_together = ('rubric', 'labor_regime')
+        ordering = ['id']
+
+    def __str__(self):
+        regime_name = self.labor_regime.name if self.labor_regime else "Todos los regímenes"
+        return f"{self.rubric.name} | {regime_name} -> {self.constant}"
 
 
 class PayrollPeriod(models.Model):

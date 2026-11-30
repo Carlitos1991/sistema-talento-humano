@@ -21,7 +21,11 @@ from django.views import View
 from django.views.decorators.http import require_POST
 from django.views.generic import DetailView, ListView, CreateView, UpdateView
 from xhtml2pdf import pisa
-
+from .forms import (
+    AcademicTitleForm, WorkExperienceForm, TrainingForm,
+    BankAccountForm, PayrollInfoForm, InstitutionalDataForm,
+    FamilyDependentFormSet
+)
 from biometric.models import OfflineAttendanceRegistry
 from contract.models import ManagementPeriod
 from core.models import CatalogItem, Location, SystemConfiguration
@@ -977,21 +981,50 @@ class PayrollInfoUpdateView(LoginRequiredMixin, PermissionRequiredMixin, View):
         economic_data, _ = EconomicData.objects.get_or_create(person=person)
         instance = getattr(economic_data, 'payroll_info', None)
         form = PayrollInfoForm(instance=instance)
-        return render(request, self.template_name, {'form': form, 'person': person})
+        dependent_formset = FamilyDependentFormSet(instance=instance, prefix='dependents')
+        return render(request, self.template_name, {
+            'form': form,
+            'dependent_formset': dependent_formset,
+            'person': person
+        })
 
     def post(self, request, person_id):
         person = get_object_or_404(Person, pk=person_id)
         economic_data, _ = EconomicData.objects.get_or_create(person=person)
         instance = getattr(economic_data, 'payroll_info', None)
+
         form = PayrollInfoForm(request.POST, instance=instance)
-        if form.is_valid():
-            payroll = form.save(commit=False)
-            payroll.economic_data = economic_data
-            payroll.save()
-            log_person_audit(request, person, PersonAuditLog.Action.UPDATE, PERSON_AUDIT_SECTIONS['economic'],
-                             'Actualizó información de nómina')
-            return JsonResponse({'success': True, 'message': 'Información de nómina actualizada correctamente.'})
-        return render(request, self.template_name, {'form': form, 'person': person}, status=400)
+        dependent_formset = FamilyDependentFormSet(
+            request.POST, instance=instance, prefix='dependents'
+        )
+
+        if form.is_valid() and dependent_formset.is_valid():
+            with transaction.atomic():
+                payroll = form.save(commit=False)
+                payroll.economic_data = economic_data
+                payroll.save()
+
+                dependent_formset.instance = payroll
+                dependent_formset.save()
+                payroll.sync_dependents_counts()
+
+            log_person_audit(
+                request,
+                person,
+                PersonAuditLog.Action.UPDATE,
+                PERSON_AUDIT_SECTIONS['economic'],
+                'Actualizó información de nómina y cargas familiares'
+            )
+            return JsonResponse({
+                'success': True,
+                'message': 'Información de nómina actualizada correctamente.'
+            })
+
+        return render(request, self.template_name, {
+            'form': form,
+            'dependent_formset': dependent_formset,
+            'person': person
+        }, status=400)
 
 
 class ContractDetailModalView(LoginRequiredMixin, PermissionRequiredMixin, DetailView):

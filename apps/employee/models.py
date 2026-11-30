@@ -242,6 +242,16 @@ class PayrollInfo(BaseModel):
         help_text="Marcar si el empleado certifica continuidad en el sector público (no requiere esperar 1 año)"
     )
 
+    def sync_dependents_counts(self, reference_date: date = None):
+        ref = reference_date or date.today()
+        active_deps = list(self.dependents.filter(is_active=True))
+        if active_deps:
+            self.education_dependents = sum(1 for d in active_deps if d.has_disability)
+            self.family_dependents = sum(
+                1 for d in active_deps if not d.has_disability and d.is_eligible_at(ref)
+            )
+            self.save(update_fields=['family_dependents', 'education_dependents'])
+
     def clean(self):
         if self.family_dependents < 0 or self.family_dependents > 20:
             raise ValidationError({'family_dependents': 'Debe estar entre 0 y 20'})
@@ -249,6 +259,69 @@ class PayrollInfo(BaseModel):
     class Meta:
         verbose_name = 'Información de Nómina'
         verbose_name_plural = 'Información de Nómina'
+
+
+class FamilyDependent(BaseModel):
+    """Registro individual de cargas familiares (hijos) para validación de edad en Subsidio Familiar."""
+    payroll_info = models.ForeignKey(
+        PayrollInfo,
+        on_delete=models.CASCADE,
+        related_name='dependents',
+        verbose_name='Información de Nómina'
+    )
+    full_name = models.CharField(
+        max_length=150,
+        blank=True,
+        null=True,
+        verbose_name='Nombres del Hijo/a'
+    )
+    birth_date = models.DateField(
+        blank=True,
+        null=True,
+        verbose_name='Fecha de Nacimiento'
+    )
+    has_disability = models.BooleanField(
+        default=False,
+        verbose_name='Tiene Discapacidad'
+    )
+    is_active = models.BooleanField(
+        default=True,
+        verbose_name='Activo'
+    )
+
+    class Meta:
+        verbose_name = 'Carga Familiar (Hijo/a)'
+        verbose_name_plural = 'Cargas Familiares (Hijos)'
+        ordering = ['birth_date', 'id']
+
+    def clean(self):
+        if not self.has_disability and not self.birth_date:
+            raise ValidationError({
+                'birth_date': 'La fecha de nacimiento es obligatoria cuando el hijo no tiene discapacidad.'
+            })
+        if self.birth_date and self.birth_date > date.today():
+            raise ValidationError({
+                'birth_date': 'La fecha de nacimiento no puede ser futura.'
+            })
+
+    def is_eligible_at(self, reference_date: date) -> bool:
+        """Evalúa si la carga aplica para subsidio familiar en la fecha del rol."""
+        if not self.is_active:
+            return False
+        if self.has_disability:
+            return True
+        if not self.birth_date:
+            return False
+
+        # Cumple 18 años en el aniversario N° 18: elegible mientras tenga < 18 años
+        age = (
+                reference_date.year - self.birth_date.year
+                - ((reference_date.month, reference_date.day) < (self.birth_date.month, self.birth_date.day))
+        )
+        return age < 18
+
+    def __str__(self):
+        return f"{self.full_name or 'Hijo/a'} ({'Discapacidad' if self.has_disability else self.birth_date})"
 
 
 class EmployeeProfileVisibility(BaseModel):

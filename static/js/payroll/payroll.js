@@ -169,8 +169,31 @@ window.initializePeriodModal = function (modalOrRoot) {
 /* =================================================================================
    2. INICIALIZADOR DE MODAL DE RUBROS
    ================================================================================= */
+window.initRubricRuleSelect2 = function (scopeEl) {
+    if (!window.jQuery || !$.fn.select2) return;
+    const modalContainer = $('#rubricModalOverlay .modal-container-large');
+    $(scopeEl || '#rubricModalOverlay').find('select.rule-select2').each(function () {
+        if ($(this).hasClass('select2-hidden-accessible')) {
+            $(this).select2('destroy');
+        }
+        $(this).select2({
+            width: '100%',
+            dropdownParent: modalContainer.length ? modalContainer : $(document.body)
+        });
+    });
+};
+
+window.toggleRubricBudgetFields = function () {
+    const chk = document.querySelector('#rubricForm input[name="has_mapping"]');
+    const box = document.getElementById('divBudgetMappingFields');
+    if (chk && box) {
+        if (chk.checked) box.classList.remove('hidden');
+        else box.classList.add('hidden');
+    }
+};
+
 window.initializeRubricModal = function (root) {
-    const context = root || document;
+    const context = root || document.getElementById('rubricModalOverlay') || document;
     const $typeSelect = $(context).find('select[name="rubric_type"]');
     const divPriority = context.querySelector('#divPriority');
     const divIncomeSwitches = context.querySelector('#divIncomeSwitches');
@@ -197,11 +220,63 @@ window.initializeRubricModal = function (root) {
     }
 
     if ($typeSelect.length) {
-        $typeSelect.on('change.select2 change', toggleRubricFields);
-        setTimeout(toggleRubricFields, 100);
+        $typeSelect.off('change.rubricType').on('change.rubricType change.select2', toggleRubricFields);
+        toggleRubricFields();
     }
+
+    window.toggleRubricBudgetFields();
+    window.initRubricRuleSelect2(context);
 };
 
+// Delegación global de eventos para el Modal de Rubros (funciona siempre tras carga AJAX)
+document.addEventListener('click', function (e) {
+    // 1. Botón "+ Agregar Regla"
+    const btnAddRule = e.target.closest('#btnAddRegimeRule');
+    if (btnAddRule) {
+        e.preventDefault();
+        const rulesBody = document.getElementById('regimeRulesBody');
+        const emptyTemplate = document.getElementById('emptyRegimeRuleTemplate');
+        const totalFormsInput = document.getElementById('id_rules-TOTAL_FORMS');
+
+        if (!rulesBody || !emptyTemplate || !totalFormsInput) return;
+
+        const formIdx = parseInt(totalFormsInput.value || '0', 10);
+        const html = emptyTemplate.innerHTML.replace(/__prefix__/g, formIdx);
+        const temp = document.createElement('tbody');
+        temp.innerHTML = html.trim();
+        const newRow = temp.firstElementChild;
+
+        rulesBody.appendChild(newRow);
+        totalFormsInput.value = formIdx + 1;
+        window.initRubricRuleSelect2(newRow);
+        return;
+    }
+
+    // 2. Botón Eliminar Regla (papelera)
+    const btnRemove = e.target.closest('.btn-remove-rule');
+    if (btnRemove) {
+        e.preventDefault();
+        const row = btnRemove.closest('tr.regime-rule-row');
+        if (!row) return;
+
+        const deleteCheckbox = row.querySelector('input[type="checkbox"][name$="-DELETE"]');
+        const idInput = row.querySelector('input[type="hidden"][name$="-id"]');
+
+        if (idInput && idInput.value && deleteCheckbox) {
+            deleteCheckbox.checked = true;
+            row.classList.add('hidden');
+        } else {
+            row.remove();
+        }
+    }
+});
+
+// Delegación para el switch "Afecta Presupuesto"
+document.addEventListener('change', function (e) {
+    if (e.target && e.target.matches('#rubricForm input[name="has_mapping"]')) {
+        window.toggleRubricBudgetFields();
+    }
+});
 /* =================================================================================
    3. MODALES ESTÁTICOS DE NÓMINA (Generar y Sellar)
    ================================================================================= */

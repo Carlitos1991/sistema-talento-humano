@@ -32,14 +32,17 @@ def _resolve_accounts_for_rubric(rubric: PayrollRubric, spending_type: str) -> d
     if spending_type.startswith('7'):  # INVERSIÓN
         debit = rubric.debit_account_inv_id or rubric.debit_account_id
         credit = rubric.credit_account_inv_id or rubric.credit_account_id
+        income = rubric.income_account_inv_id or rubric.income_account_id
     elif spending_type.startswith('6'):  # PRODUCCIÓN
         debit = rubric.debit_account_prod_id or rubric.debit_account_id
         credit = rubric.credit_account_prod_id or rubric.credit_account_id
+        income = rubric.income_account_prod_id or rubric.income_account_id
     else:  # CORRIENTE (5.1)
         debit = rubric.debit_account_id
         credit = rubric.credit_account_id
+        income = rubric.income_account_id
 
-    return {'debit': debit, 'credit': credit}
+    return {'debit': debit, 'credit': credit, 'income': income}
 
 
 def _resolve_bridge_account_id(salary_rubric: PayrollRubric, spending_type: str) -> int | None:
@@ -65,6 +68,59 @@ def _filter_rubrics_by_context(rubrics: list, spending_type: str) -> list:
         r for r in rubrics
         if r.spending_context == 'TODOS' or r.spending_context == spending_type
     ]
+
+
+# Códigos de beneficios de ley mensualizados protegidos contra saldos negativos
+PROTECTED_BENEFIT_CODES = frozenset({'DECIMO_TERCERO', 'DECIMO_CUARTO', 'FONDOS_RESERVA'})
+
+
+# ---------------------------------------------------------------------------
+# Resolución de reglas por régimen laboral (contrato vs. partida presupuestaria)
+# ---------------------------------------------------------------------------
+
+def _build_candidate_regime_ids(budget_line, contract_regime_id) -> list:
+    """
+    Devuelve los IDs de régimen candidatos en orden de prioridad:
+      1. BudgetLine.regime_item_id  (ej. 54 CODIGO DE TRABAJO, 55 LOSEP CONTRATO, 56 LOSEP PLANTA)
+      2. ManagementPeriod.contract_type.labor_regime_id (catálogo macro, ej. 3 LOSEP)
+    La regla universal (labor_regime_id is None) se evalúa después, en _pick_regime_rule.
+    """
+    candidates = []
+    for rid in (getattr(budget_line, 'regime_item_id', None) if budget_line else None,
+                contract_regime_id):
+        if rid is not None and rid not in candidates:
+            candidates.append(rid)
+    return candidates
+
+
+def _pick_regime_rule(rules: list, candidate_regime_ids: list, predicate=None):
+    """
+    Selecciona la regla aplicable: primero por régimen candidato (en orden de prioridad)
+    y como respaldo la regla universal (labor_regime_id is None).
+    `predicate` filtra reglas elegibles (ej. que tengan dynamic_suffix).
+    """
+    eligible = [r for r in rules if predicate is None or predicate(r)]
+    for rid in candidate_regime_ids:
+        matched = next((r for r in eligible if r.labor_regime_id == rid), None)
+        if matched:
+            return matched
+    return next((r for r in eligible if r.labor_regime_id is None), None)
+
+
+def _resolve_rule_value(rubric: PayrollRubric, candidate_regime_ids: list,
+                        taxable_base: Decimal, sbu_val: Decimal) -> Decimal:
+    rules = list(rubric.regime_rules.all())
+    if not rules:
+        return Decimal('0.00')
+
+    matched_rule = _pick_regime_rule(rules, candidate_regime_ids)
+
+    if not matched_rule or not matched_rule.constant or not matched_rule.constant.is_active:
+        return Decimal('0.00')
+
+    rate = Decimal(str(matched_rule.constant.value)) / Decimal('100.0')
+    base_amount = sbu_val if matched_rule.calculation_base == 'SBU' else taxable_base
+    return (base_amount * rate).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
 
 
 # ---------------------------------------------------------------------------
@@ -387,7 +443,9 @@ class PayrollCalculatorService:
             )
             _lap("prepare mass data")
 
-            all_rubrics = list(PayrollRubric.objects.filter(is_active=True).order_by('order'))
+            all_rubrics = list(
+                PayrollRubric.objects.filter(is_active=True).prefetch_related('regime_rules__constant').order_by(
+                    'order'))
             all_incomes = [r for r in all_rubrics if r.rubric_type == 'INCOME']
             all_deductions = [r for r in all_rubrics if r.rubric_type == 'DEDUCTION']
             all_contributions = [r for r in all_rubrics if r.rubric_type == 'CONTRIBUTION']
@@ -409,7 +467,12 @@ class PayrollCalculatorService:
             mp_map = {}
             service_days_map = {}
 
-            management_periods = ManagementPeriod.objects.filter(employee_id__in=emp_ids).select_related(
+            management_periods = ManagementPeriod.objects.filter(
+                employee_id__in=emp_ids,
+                start_date__lte=self.period.end_date
+            ).filter(
+                Q(end_date__isnull=True) | Q(end_date__gte=self.period.start_date)
+            ).select_related(
                 'contract_type__labor_regime', 'status'
             ).order_by('employee_id', 'start_date')
 
@@ -498,9 +561,6 @@ class PayrollCalculatorService:
                     emp_deductions = _filter_rubrics_by_context(all_deductions, emp_spending_type)
                     emp_contributions = _filter_rubrics_by_context(all_contributions, emp_spending_type)
 
-                    emp_ded_map = {d.code.strip().upper(): d for d in emp_deductions if d.code}
-                    emp_contrib_map = {c.code.strip().upper(): c for c in emp_contributions if c.code}
-
                     effective_days = self._count_valid_benefit_days(
                         slip.employee_id,
                         holiday_dates,
@@ -533,10 +593,17 @@ class PayrollCalculatorService:
                         if payroll_info:
                             monthly_bonuses = bool(payroll_info.monthly_payment)
                             monthly_reserve_funds = bool(payroll_info.reserve_funds)
-                            valid_dependents_count = (
-                                    payroll_info.family_dependents + payroll_info.education_dependents
-                            )
                             has_prior_funds_right = getattr(payroll_info, 'immediate_reserve_funds', False)
+
+                            detailed_deps = [d for d in payroll_info.dependents.all() if d.is_active]
+                            if detailed_deps:
+                                valid_dependents_count = sum(
+                                    1 for d in detailed_deps if d.is_eligible_at(self.period.start_date)
+                                )
+                            else:
+                                valid_dependents_count = (
+                                        payroll_info.family_dependents + payroll_info.education_dependents
+                                )
                     except Exception:
                         pass
 
@@ -718,42 +785,6 @@ class PayrollCalculatorService:
                                 PayslipItem(payslip=slip, rubric=inc, item_type='INCOME', value=val)
                             )
                             total_income += val
-                    # ── 9.10 IESS Y APORTE PATRONAL ─────────────────────────
-                    if regime_code == 'LOSEP':
-                        target_iess_code = 'IESS_PER_EMP'
-                        target_patronal_code = 'APORTE_PATRONAL_EMP'
-                    elif regime_code == 'CT':
-                        target_iess_code = 'IESS_PER_TRA'
-                        target_patronal_code = 'APORTE_PATRONAL_TRA'
-                    else:
-                        target_iess_code = 'IESS_PER'
-                        target_patronal_code = 'APORTE_PATRONAL'
-
-                    iess_ded = emp_ded_map.get(target_iess_code) or emp_ded_map.get('IESS_PER')
-                    if iess_ded:
-                        iess_rate = Decimal(str(
-                            self.config.get(target_iess_code, self.config.get('IESS_PER', '9.45'))
-                        )) / Decimal('100.0')
-                        val = taxable_base * iess_rate
-                        if val > 0:
-                            items_buffer.append(
-                                PayslipItem(payslip=slip, rubric=iess_ded, item_type='DEDUCTION', value=val)
-                            )
-                            total_deduction += val
-
-                    contrib_ref = emp_contrib_map.get(target_patronal_code) or emp_contrib_map.get('APORTE_PATRONAL')
-                    if contrib_ref:
-                        patronal_rate = Decimal(str(
-                            self.config.get(target_patronal_code, self.config.get('APORTE_PATRONAL', '11.15'))
-                        )) / Decimal('100.0')
-                        employer_val = taxable_base * patronal_rate
-                        if employer_val > 0:
-                            items_buffer.append(
-                                PayslipItem(
-                                    payslip=slip, rubric=contrib_ref,
-                                    item_type='CONTRIBUTION', value=employer_val,
-                                )
-                            )
 
                     # ── 9.11 NOVEDADES DE INGRESO ───────────────────────────
                     for nov, nov_val in prepared_income_novelties:
@@ -762,10 +793,41 @@ class PayrollCalculatorService:
                         )
                         total_income += nov_val
 
-                    # ── 9.12 POCKET LOGIC (descuentos y deudas protegidas) ─────────────────
+                    # ── 9.10 IESS Y APORTE PATRONAL ─────────────────────────
+                    # Se ejecuta UNA sola vez por empleado (fuera del bucle de ingresos) y
+                    # después de 9.11, de modo que taxable_base ya incluye todas las
+                    # novedades imponibles del periodo.
+                    contract_regime_id = (
+                        mp.contract_type.labor_regime_id if mp and mp.contract_type else None
+                    )
+                    bl_first = segments[0].get('budget_line') if segments else None
+                    candidate_regime_ids = _build_candidate_regime_ids(bl_first, contract_regime_id)
+                    sbu_val = Decimal(str(self.config.get('SBU', '0')))
 
-                    # Códigos de beneficios de ley mensualizados protegidos contra saldos negativos
-                    PROTECTED_BENEFIT_CODES = {'DECIMO_TERCERO', 'DECIMO_CUARTO', 'FONDOS_RESERVA'}
+                    # Deducciones automáticas configuradas por régimen (ej. Aporte Personal)
+                    for ded in emp_deductions:
+                        ded_val = _resolve_rule_value(ded, candidate_regime_ids, taxable_base, sbu_val)
+                        if ded_val > 0:
+                            items_buffer.append(
+                                PayslipItem(payslip=slip, rubric=ded, item_type='DEDUCTION', value=ded_val)
+                            )
+                            total_deduction += ded_val
+
+                    # Aportes institucionales configurados por régimen (ej. Aporte Patronal, IECE, SECAP).
+                    # Son tipo CONTRIBUTION: NO modifican total_income, total_deduction ni net_pay.
+                    for contrib in emp_contributions:
+                        employer_val = _resolve_rule_value(contrib, candidate_regime_ids, taxable_base, sbu_val)
+                        if employer_val > 0:
+                            items_buffer.append(
+                                PayslipItem(
+                                    payslip=slip,
+                                    rubric=contrib,
+                                    item_type='CONTRIBUTION',
+                                    value=employer_val,
+                                )
+                            )
+
+                    # ── 9.12 POCKET LOGIC (descuentos y deudas protegidas) ─────────────────
 
                     # Calculamos los ingresos protegidos generados para este rol
                     protected_income = sum(
@@ -1011,7 +1073,15 @@ class PayrollCalculatorService:
     def _assign_budget_lines_to_items(self, created_payslips, assignment_map):
         created_items = PayslipItem.objects.filter(
             payslip__in=created_payslips
-        ).select_related('rubric', 'payslip')
+        ).select_related('rubric', 'payslip').prefetch_related('rubric__regime_rules')
+
+        # Mapa de régimen por empleado desde ManagementPeriod
+        emp_regime_map = {}
+        for mp in ManagementPeriod.objects.filter(
+                employee_id__in=[p.employee_id for p in created_payslips]
+        ).select_related('contract_type').order_by('employee_id', 'start_date'):
+            if mp.contract_type_id:
+                emp_regime_map[mp.employee_id] = mp.contract_type.labor_regime_id
 
         latest_budget_line_by_employee = {}
         for employee_id, assignments in assignment_map.items():
@@ -1032,19 +1102,32 @@ class PayrollCalculatorService:
             rubric = item.rubric
             new_code = base_bl.code
 
-            if rubric.has_mapping and rubric.dynamic_suffix:
-                if rubric.is_fixed:
-                    new_code = rubric.dynamic_suffix
+            # Sufijo presupuestario: prioridad 1) régimen de la partida (54/55/56),
+            # 2) régimen del contrato, 3) regla universal (labor_regime_id is None)
+            candidate_regime_ids = _build_candidate_regime_ids(
+                base_bl, emp_regime_map.get(item.payslip.employee_id)
+            )
+            rules = list(rubric.regime_rules.all())
+            matched_rule = _pick_regime_rule(
+                rules, candidate_regime_ids, predicate=lambda r: bool(r.dynamic_suffix)
+            )
+
+            target_suffix = matched_rule.dynamic_suffix if matched_rule else rubric.dynamic_suffix
+            target_is_fixed = matched_rule.is_fixed if matched_rule else rubric.is_fixed
+
+            if (rubric.has_mapping or matched_rule) and target_suffix:
+                if target_is_fixed:
+                    new_code = target_suffix
                 else:
                     base_parts = base_bl.code.split('.')
-                    suffix_parts = rubric.dynamic_suffix.split('.')
+                    suffix_parts = target_suffix.split('.')
                     if len(base_parts) > len(suffix_parts):
                         new_code = (
                             f"{'.'.join(base_parts[:-len(suffix_parts)])}"
-                            f".{rubric.dynamic_suffix}"
+                            f".{target_suffix}"
                         )
                     else:
-                        new_code = rubric.dynamic_suffix
+                        new_code = target_suffix
 
             item.budget_line = base_bl
             item.budget_line_code = new_code
@@ -1130,9 +1213,9 @@ class PayrollCalculatorService:
             elif rubric.rubric_type == 'DEDUCTION':
                 _add(c_puente, 'debit', val, 800 + rub_order)
                 _add(accounts['credit'], 'credit', val, 800 + rub_order)
-                if rubric.income_account_id:
+                if accounts['income']:
                     _add(accounts['credit'], 'debit', val, 800 + rub_order)
-                    _add(rubric.income_account_id, 'credit', val, 800 + rub_order)
+                    _add(accounts['income'], 'credit', val, 800 + rub_order)
 
             elif rubric.rubric_type == 'CONTRIBUTION':
                 _add(accounts['debit'], 'debit', val, rub_order)
@@ -1174,7 +1257,7 @@ class PayrollCalculatorService:
             _add(c_puente_banco, 'debit', slip.net_pay, 900)
             _add(c_banco, 'credit', slip.net_pay, 900)
 
-            # 2. FUERA DEL BUCLE: Crear la cabecera del asiento contable consolidado
+        # 2. FUERA DEL BUCLE: Crear la cabecera del asiento contable consolidado
         desc_asiento = f"Nomina {self.period.month} {self.period.year}"
         Journal.objects.filter(description=desc_asiento).delete()
         journal = Journal.objects.create(

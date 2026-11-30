@@ -1,11 +1,11 @@
 import re
-
 import unicodedata
 from django import forms
+from django.forms import inlineformset_factory
 
 from accounting.models import Account
-from .models import PayrollConstant
-from .models import PayrollPeriod, PayrollRubric
+from core.models import CatalogItem
+from .models import PayrollConstant, PayrollPeriod, PayrollRubric, PayrollRubricRegimeRule
 
 
 class PayrollPeriodForm(forms.ModelForm):
@@ -115,6 +115,14 @@ class PayrollRubricForm(forms.ModelForm):
                                             required=False,
                                             widget=forms.Select(attrs={'class': 'form-select'})
                                             )
+    income_account_prod = forms.ModelChoiceField(
+        queryset=Account.objects.all(), required=False,
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+    income_account_inv = forms.ModelChoiceField(
+        queryset=Account.objects.all(), required=False,
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
 
     class Meta:
         model = PayrollRubric
@@ -124,7 +132,7 @@ class PayrollRubricForm(forms.ModelForm):
             'debit_account', 'credit_account', 'debit_account_prod', 'credit_account_prod',
             'debit_account_inv', 'credit_account_inv', 'income_account',
             'has_mapping', 'dynamic_suffix', 'is_fixed',
-            'is_taxable', 'is_overtime', 'is_upload'
+            'is_taxable', 'is_overtime', 'is_upload', 'income_account_prod', 'income_account_inv'
         ]
         widgets = {
             'rubric_type': forms.Select(attrs={'class': 'form-select'}),
@@ -171,3 +179,41 @@ class PayrollRubricForm(forms.ModelForm):
             self.instance.code = generated_code
 
         return cleaned_data
+
+
+class PayrollRubricRegimeRuleForm(forms.ModelForm):
+    labor_regime = forms.ModelChoiceField(
+        queryset=CatalogItem.objects.filter(
+            catalog__code='LABOR_REGIMES', is_active=True
+        ).order_by('name'),
+        required=False,
+        empty_label="Todos los regímenes (Universal)",
+        widget=forms.Select(attrs={'class': 'form-select rule-select2'})
+    )
+    constant = forms.ModelChoiceField(
+        queryset=PayrollConstant.objects.filter(is_active=True).order_by('name'),
+        required=True,
+        empty_label="Seleccione constante...",
+        widget=forms.Select(attrs={'class': 'form-select rule-select2'})
+    )
+
+    class Meta:
+        model = PayrollRubricRegimeRule
+        fields = ['labor_regime', 'calculation_base', 'constant', 'dynamic_suffix', 'is_fixed']
+        widgets = {
+            'calculation_base': forms.Select(attrs={'class': 'form-select rule-select2'}),
+            'dynamic_suffix': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Ej: 01.06 (Hereda si vacío)'
+            }),
+            'is_fixed': forms.CheckboxInput(attrs={'class': 'switch-input switch-green'}),
+        }
+
+
+PayrollRubricRegimeRuleFormSet = inlineformset_factory(
+    PayrollRubric,
+    PayrollRubricRegimeRule,
+    form=PayrollRubricRegimeRuleForm,
+    extra=0,
+    can_delete=True
+)
