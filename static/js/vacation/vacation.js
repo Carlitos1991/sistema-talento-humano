@@ -54,11 +54,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /* =========================================================================
-       3. NAVEGACIÓN MANUAL POR INPUT NUMÉRICO DE PÁGINA
-       ========================================================================= */
+           3. NAVEGACIÓN MANUAL POR INPUT NUMÉRICO DE PÁGINA (SERVER-SIDE)
+           ========================================================================= */
     const handlePageInput = (inputEl) => {
+        const wrapper = inputEl.closest('.content-table');
+        const table = wrapper?.querySelector('.managed-table');
+        if (!table || table.dataset.externalPagination !== 'true') return;
+
         let pageVal = parseInt(inputEl.value, 10);
-        const maxPage = parseInt(inputEl.dataset.maxPage || 1, 10);
+        const maxPage = parseInt(inputEl.dataset.maxPage || inputEl.max || 1, 10);
 
         if (isNaN(pageVal) || pageVal < 1) pageVal = 1;
         if (pageVal > maxPage) pageVal = maxPage;
@@ -75,13 +79,13 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     document.addEventListener('change', (e) => {
-        if (e.target.matches('.page-input')) {
+        if (e.target.matches('.pagination-container .page-input')) {
             handlePageInput(e.target);
         }
     });
 
     document.addEventListener('keydown', (e) => {
-        if (e.target.matches('.page-input') && e.key === 'Enter') {
+        if (e.target.matches('.pagination-container .page-input') && e.key === 'Enter') {
             e.preventDefault();
             handlePageInput(e.target);
         }

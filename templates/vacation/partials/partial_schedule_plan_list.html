@@ -3,7 +3,10 @@
         <table class="managed-table exportable-table"
                data-title="Cronogramas de Vacaciones"
                data-filename="Cronogramas_Vacaciones"
-               data-page-size="10">
+               data-page-size="10"
+               data-external-pagination="true"
+               data-external-search="true"
+               data-list-url="{% url 'vacation:schedule_plan_list' %}">
             <thead>
             <tr>
                 <th class="width-10">Año</th>
@@ -174,10 +177,10 @@
             Mostrando {{ page_obj.start_index }} a {{ page_obj.end_index }} de {{ paginator.count }}
         </div>
         <div class="pagination-controls">
-            <button class="page-btn" data-page="1" {% if not page_obj.has_previous %}disabled{% endif %}>
+            <button type="button" class="page-btn" data-page="1" {% if not page_obj.has_previous %}disabled{% endif %}>
                 <i class="fas fa-angle-double-left"></i>
             </button>
-            <button class="page-btn" data-page="{{ page_obj.previous_page_number|default:1 }}"
+            <button type="button" class="page-btn" data-page="{{ page_obj.previous_page_number|default:1 }}"
                     {% if not page_obj.has_previous %}disabled{% endif %}>
                 <i class="fas fa-angle-left"></i>
             </button>
@@ -186,11 +189,12 @@
                        max="{{ paginator.num_pages }}" data-max-page="{{ paginator.num_pages }}">
                 <span class="total-pages-badge">de {{ paginator.num_pages }}</span>
             </div>
-            <button class="page-btn" data-page="{{ page_obj.next_page_number|default:paginator.num_pages }}"
+            <button type="button" class="page-btn"
+                    data-page="{{ page_obj.next_page_number|default:paginator.num_pages }}"
                     {% if not page_obj.has_next %}disabled{% endif %}>
                 <i class="fas fa-angle-right"></i>
             </button>
-            <button class="page-btn" data-page="{{ page_obj.next_page_number|default:paginator.num_pages }}"
+            <button type="button" class="page-btn" data-page="{{ paginator.num_pages }}"
                     {% if not page_obj.has_next %}disabled{% endif %}>
                 <i class="fas fa-angle-double-right"></i>
             </button>

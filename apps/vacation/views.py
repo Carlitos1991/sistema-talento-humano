@@ -1354,32 +1354,28 @@ class VacationSchedulePlanListView(LoginRequiredMixin, PermissionRequiredMixin, 
         q = self.request.GET.get('q', '').strip()
         if q:
             qs = qs.filter(Q(title__icontains=q) | Q(year__icontains=q))
-        qs = qs.annotate(
+
+        return qs.annotate(
             pending_discrepancies_count=Count(
                 'discrepancy_requests',
                 filter=Q(discrepancy_requests__status='PENDING')
             )
-        )
+        ).order_by('-year')
 
-        return qs.order_by('-year')
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['search_query'] = self.request.GET.get('q', '').strip()
+        context['show_inactive'] = self.request.GET.get('show_inactive') == 'true'
+        return context
 
     def render_to_response(self, context, **response_kwargs):
-        # Detección robusta de petición AJAX
-        is_ajax = (
-                self.request.headers.get('x-requested-with') == 'XMLHttpRequest' or
-                self.request.headers.get('X-Requested-With') == 'XMLHttpRequest' or
-                self.request.META.get('HTTP_X_REQUESTED_WITH') == 'XMLHttpRequest' or
-                self.request.GET.get('ajax') == 'true' or
-                self.request.GET.get('format') == 'json'
-        )
-
-        if is_ajax:
+        if self.request.headers.get('X-Requested-With') == 'XMLHttpRequest':
             html = render_to_string(
                 'vacation/partials/partial_schedule_plan_list.html',
                 context,
                 request=self.request
             )
-            return HttpResponse(html)
+            return JsonResponse({'html': html})
 
         return super().render_to_response(context, **response_kwargs)
 
