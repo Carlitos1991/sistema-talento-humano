@@ -356,10 +356,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (modalReassign) modalReassign.classList.add('hidden');
     };
 
-    const fetchFilteredDiscrepancies = (query) => {
+    const fetchFilteredDiscrepancies = (query, page = 1) => {
         const url = new URL(listUrl, window.location.origin);
         if (currentStatus) url.searchParams.set('status', currentStatus);
         if (query) url.searchParams.set('q', query);
+        if (page > 1) url.searchParams.set('page', page);
+
+        window.history.pushState({}, '', url.toString());
 
         fetch(url.toString(), {
             headers: {'X-Requested-With': 'XMLHttpRequest'}
@@ -368,6 +371,10 @@ document.addEventListener('DOMContentLoaded', () => {
             .then((data) => {
                 if (data.success && tableWrapper) {
                     tableWrapper.innerHTML = data.html;
+                    const newTable = tableWrapper.querySelector('.managed-table');
+                    if (newTable && typeof TableManager !== 'undefined') {
+                        new TableManager(newTable);
+                    }
                 }
             })
             .catch(() => {
@@ -380,8 +387,45 @@ document.addEventListener('DOMContentLoaded', () => {
             clearTimeout(discrepancySearchTimer);
             const query = e.target.value.trim();
             discrepancySearchTimer = setTimeout(() => {
-                fetchFilteredDiscrepancies(query);
+                fetchFilteredDiscrepancies(query, 1);
             }, 300);
+        });
+    }
+
+    if (tableWrapper) {
+        tableWrapper.addEventListener('click', (e) => {
+            const btn = e.target.closest('.page-btn');
+            if (!btn || btn.disabled) return;
+            e.preventDefault();
+            e.stopPropagation();
+
+            const targetPage = parseInt(btn.dataset.page, 10) || 1;
+            const query = searchDiscrepanciesInput ? searchDiscrepanciesInput.value.trim() : '';
+            fetchFilteredDiscrepancies(query, targetPage);
+        }, true);
+
+        const handleDiscrepancyPageInput = (inputEl) => {
+            let pageVal = parseInt(inputEl.value, 10);
+            const maxPage = parseInt(inputEl.dataset.maxPage || inputEl.max || 1, 10);
+            if (isNaN(pageVal) || pageVal < 1) pageVal = 1;
+            if (pageVal > maxPage) pageVal = maxPage;
+            inputEl.value = pageVal;
+
+            const query = searchDiscrepanciesInput ? searchDiscrepanciesInput.value.trim() : '';
+            fetchFilteredDiscrepancies(query, pageVal);
+        };
+
+        tableWrapper.addEventListener('change', (e) => {
+            if (e.target.matches('.page-input')) {
+                handleDiscrepancyPageInput(e.target);
+            }
+        });
+
+        tableWrapper.addEventListener('keydown', (e) => {
+            if (e.target.matches('.page-input') && e.key === 'Enter') {
+                e.preventDefault();
+                handleDiscrepancyPageInput(e.target);
+            }
         });
     }
 
