@@ -7,23 +7,32 @@
 
     document.addEventListener('DOMContentLoaded', () => {
         initSelect2Filters();
+        initModalSelect2Delegates();
         initSearchDebounce();
         initIdentificationExcelUpload();
     });
+
+    function initModalSelect2Delegates() {
+        if (!window.jQuery) return;
+        window.jQuery(document).on('change', '#id_permit_type_parent', function () {
+            handlePermitParentTypeChange(this);
+        });
+        window.jQuery(document).on('change', '#id_permit_type', function () {
+            handlePermitSubtypeChange(this);
+        });
+    }
 
     // =========================================================================
     // 1. DELEGACIÓN GLOBAL DE EVENTOS (FORMULARIOS, CLICKS, INPUTS, CHANGES)
     // =========================================================================
 
     document.addEventListener('submit', (event) => {
-        if (event.target.matches('[data-permit-filter-form]')) {
-            event.preventDefault();
-            applyPermitFilters(1);
-        } else if (event.target.matches('[data-prevent-submit]')) {
-            event.preventDefault();
+        const form = event.target.closest('form[data-ajax-form]');
+        if (!form) return;
+        if (typeof window.submitAjaxForm === 'function') {
+            window.submitAjaxForm(event);
         }
     });
-
     document.addEventListener('click', (event) => {
         const actionEl = event.target.closest('[data-action]');
         if (actionEl) {
@@ -181,8 +190,10 @@
         }
 
         // Modal Generar Permiso: cambio de tipo principal o fechas/horas
-        if (target.id === 'id_permit_type_parent') {
+        if (target.id === 'id_permit_type_parent' || target.name === 'permit_type_parent') {
             handlePermitParentTypeChange(target);
+        } else if (target.id === 'id_permit_type' || target.name === 'permit_type' || target.name === 'permit_subtype') {
+            handlePermitSubtypeChange(target);
         } else if (target.id === 'id_permit_type') {
             handlePermitSubtypeChange(target);
         } else if (target.matches('#generatePermitForm #id_start_date, #generatePermitForm #id_start_time, #generatePermitForm #id_days, #generatePermitForm #id_hours, #generatePermitForm #id_minutes')) {
@@ -345,8 +356,8 @@
         const form = document.getElementById('filtersForm');
         if (form) {
             form.reset();
-            if (window.$ && $.fn.select2) {
-                $(form).find('select.select2').val('').trigger('change');
+            if (window.jQuery && window.jQuery.fn.select2) {
+                window.jQuery('#filtersForm select.select2').val(null).trigger('change');
             }
         }
         clearLoadedIdentifications();
@@ -360,8 +371,10 @@
     function handlePermitParentTypeChange(selectEl) {
         const selectedOption = selectEl.options[selectEl.selectedIndex];
         const parentId = selectEl.value;
-        const subtypeContainer = document.getElementById('subtype-container');
-        const subtypeSelect = document.getElementById('id_permit_type');
+        const subtypeSelect = document.getElementById('id_permit_type')
+            || document.querySelector('#generatePermitForm select[name="permit_type"], #generatePermitForm select[name="permit_subtype"]');
+        const subtypeContainer = document.getElementById('subtype-container')
+            || subtypeSelect?.closest('.form-group, .field-wrapper, div');
 
         if (!parentId) {
             if (subtypeContainer) subtypeContainer.classList.add('hidden');
@@ -373,7 +386,7 @@
             return;
         }
 
-        const urlTemplate = selectEl.dataset.subtypesUrlTemplate || '/permitrequest/types/0/subtypes-json/';
+        const urlTemplate = selectEl.dataset.subtypesUrlTemplate || '/permitrequest/types/0/subtypes/';
         const url = urlTemplate.replace('/0/', `/${parentId}/`);
 
         fetch(url, {headers: {'X-Requested-With': 'XMLHttpRequest'}})
@@ -398,6 +411,9 @@
                     if (subtypeSelect) {
                         subtypeSelect.innerHTML = `<option value="${parentId}" selected>${selectedOption.textContent}</option>`;
                         subtypeSelect.required = false;
+                    }
+                    if (window.jQuery && window.jQuery.fn.select2) {
+                        window.jQuery(subtypeSelect).trigger('change');
                     }
                     togglePermitRequirementSections(
                         selectedOption.dataset.needsJustification === 'true',

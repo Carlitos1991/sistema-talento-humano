@@ -253,6 +253,11 @@ class PermitWorkflowService:
     @staticmethod
     def create_permit_request(user, employee: Employee, post_data: dict, files: dict) -> PermitRequest:
         permit_type_id = post_data.get('permit_subtype') or post_data.get('permit_type')
+        permit_type_id = (
+                post_data.get('permit_subtype')
+                or post_data.get('permit_type')
+                or post_data.get('permit_type_parent')
+        )
         if not permit_type_id:
             raise ValidationError('Debe seleccionar un tipo de permiso.')
 
