@@ -3041,6 +3041,11 @@ class ScheduleDiscrepancyManageListView(LoginRequiredMixin, PermissionRequiredMi
     permission_required = 'vacation.change_vacationscheduleplan'
     paginate_by = 15
 
+    def get_paginate_by(self, queryset):
+        if self.request.GET.get('export') == 'true':
+            return None
+        return self.paginate_by
+
     def get_queryset(self):
         plan_id = self.kwargs.get('plan_id')
         qs = ScheduleDiscrepancyRequest.objects.filter(
@@ -3084,6 +3089,14 @@ class ScheduleDiscrepancyManageListView(LoginRequiredMixin, PermissionRequiredMi
         return context
 
     def render_to_response(self, context, **response_kwargs):
+        if self.request.GET.get('export') == 'true':
+            html = render_to_string(
+                'vacation/partials/partial_schedule_discrepancies_table.html',
+                context,
+                request=self.request
+            )
+            return HttpResponse(html)
+
         if self.request.headers.get('X-Requested-With') == 'XMLHttpRequest':
             html = render_to_string(
                 'vacation/partials/partial_schedule_discrepancies_table.html',
