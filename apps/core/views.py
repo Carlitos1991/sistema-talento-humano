@@ -25,17 +25,18 @@ from .forms import (
     CatalogItemForm,
     LocationForm,
     SystemConfigurationSetupForm,
-    SystemLetterheadForm,
     UserProfileForm,
 )
 from .models import Catalog, CatalogItem, Location, User
 from .selectors import (
+    get_active_locations_by_level,
     get_active_locations_by_parent,
     get_catalog_items,
     get_catalogs_queryset,
     get_latest_system_configuration,
     get_location_stats,
-    get_locations_queryset, get_location_by_id
+    get_locations_queryset,
+    get_location_by_id,
 )
 from .services import (
     AuthService,
@@ -534,9 +535,9 @@ class LocationCreateView(LoginRequiredMixin, PermissionRequiredMixin, View):
 
         require_parent_select = current_level > 1 and parent_obj is None
         parent_options = (
-            Location.objects.filter(level=current_level - 1, is_active=True).order_by('name')
+            get_active_locations_by_level(current_level - 1)
             if require_parent_select
-            else Location.objects.none()
+            else []
         )
 
         modal_title = new_title_map.get(current_level, 'Nueva Ubicación')
@@ -649,50 +650,59 @@ class SystemLetterheadView(LoginRequiredMixin, PermissionRequiredMixin, View):
     def get(self, request):
         configuration = get_latest_system_configuration()
         return render(request, self.template_name, {
-            'form': SystemLetterheadForm(instance=configuration),
-            'config_form': SystemConfigurationSetupForm(instance=configuration),
             'configuration': configuration,
         })
 
     def post(self, request):
         if not request.user.has_perm('core.change_systemconfiguration'):
-            messages.error(request, 'No tiene permisos para modificar la hoja membretada.')
-            return redirect('core:system_letterhead')
+            return JsonResponse({
+                'ok': False,
+                'success': False,
+                'message': 'No tiene permisos para modificar la configuración institucional.',
+            }, status=403)
 
         configuration = get_latest_system_configuration()
-        action_type = request.POST.get('action_type', 'letterhead')
+        config_form = SystemConfigurationSetupForm(request.POST, request.FILES, instance=configuration)
 
-        if action_type == 'setup':
-            config_form = SystemConfigurationSetupForm(request.POST, request.FILES, instance=configuration)
-            form = SystemLetterheadForm(instance=configuration)
-            if config_form.is_valid():
-                try:
-                    SystemConfigurationService.save_general_setup(config_form, request.user)
-                    messages.success(request, 'Configuración general guardada correctamente.')
-                    return redirect('core:system_letterhead')
-                except DomainError as exc:
-                    config_form.add_error(None, str(exc))
+        if not config_form.is_valid():
+            return JsonResponse({
+                'ok': False,
+                'success': False,
+                'errors': config_form.errors,
+            }, status=400)
 
-            return render(request, self.template_name, {
-                'form': form,
+        try:
+            SystemConfigurationService.save_general_setup(config_form, request.user)
+            return JsonResponse({
+                'ok': True,
+                'success': True,
+                'message': 'Configuración general e identidad gráfica guardadas correctamente.',
+            })
+        except DomainError as exc:
+            return JsonResponse({
+                'ok': False,
+                'success': False,
+                'message': str(exc),
+            }, status=400)
+
+
+class SystemConfigurationModalView(LoginRequiredMixin, PermissionRequiredMixin, View):
+    permission_required = 'core.change_systemconfiguration'
+    template_name = 'core/modals/modal_system_configuration.html'
+
+    def get(self, request):
+        configuration = get_latest_system_configuration()
+        config_form = SystemConfigurationSetupForm(instance=configuration)
+        html = render_to_string(
+            self.template_name,
+            {
                 'config_form': config_form,
                 'configuration': configuration,
-            })
-
-        form = SystemLetterheadForm(request.POST, request.FILES, instance=configuration)
-        if form.is_valid():
-            try:
-                SystemConfigurationService.save_letterhead(form, request.user)
-                messages.success(request, 'Hoja membretada actualizada correctamente.')
-                return redirect('core:system_letterhead')
-            except DomainError as exc:
-                messages.error(request, str(exc))
-
-        return render(request, self.template_name, {
-            'form': form,
-            'config_form': SystemConfigurationSetupForm(instance=configuration),
-            'configuration': configuration,
-        })
+                'action_url': reverse('core:system_letterhead'),
+            },
+            request=request,
+        )
+        return HttpResponse(html)
 
 
 # =====================================================================

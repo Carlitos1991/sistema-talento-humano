@@ -21,12 +21,13 @@ class BaseFormMixin:
     Mixin central que inyecta las clases CSS estándar de SIGETH en los widgets
     y suprime el atributo HTML5 `required` para delegar la validación al backend.
     """
+    use_required_attribute = False
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.use_required_attribute = False
         for field in self.fields.values():
             field.widget.attrs.pop('required', None)
-            field.widget.use_required_attribute = False
             existing_classes = field.widget.attrs.get('class', '').split()
 
             if isinstance(field.widget, forms.CheckboxInput):
@@ -251,25 +252,14 @@ class LocationForm(BaseFormMixin, forms.ModelForm):
 # ==============================================================================
 # 5. CONFIGURACIÓN INSTITUCIONAL Y MEMBRETES
 # ==============================================================================
-class SystemLetterheadForm(BaseFormMixin, forms.ModelForm):
-    """Carga de membrete institucional para documentos oficiales y exportaciones PDF."""
-
-    class Meta:
-        model = SystemConfiguration
-        fields = ['letterhead']
-        widgets = {
-            'letterhead': forms.FileInput(attrs={'class': 'form-control', 'accept': '.png,.jpg,.jpeg,.webp'}),
-        }
-        labels = {
-            'letterhead': 'Membrete Oficial (Encabezado)',
-        }
-
-
 class SystemConfigurationSetupForm(BaseFormMixin, forms.ModelForm):
+    """Formulario integral de parámetros institucionales, autoridades e identidad gráfica."""
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        if not self.is_bound:
+        if not self.is_bound and not getattr(self.instance, 'pk', None):
             self.initial['effective_date'] = date.today().strftime('%Y-%m-%d')
+
         for upper_field in (
                 'institution_name',
                 'city',
@@ -299,6 +289,7 @@ class SystemConfigurationSetupForm(BaseFormMixin, forms.ModelForm):
             'effective_date',
             'logo',
             'watermark',
+            'letterhead',
             'primary_color',
             'secondary_color',
             'sidebar_bg_color',
@@ -307,7 +298,7 @@ class SystemConfigurationSetupForm(BaseFormMixin, forms.ModelForm):
             'institution_name': forms.TextInput(
                 attrs={'placeholder': 'Ej: GOBIERNO AUTÓNOMO DESCENTRALIZADO MUNICIPAL'}),
             'city': forms.TextInput(attrs={'placeholder': 'Ej: Loja'}),
-            'institution_ruc': forms.TextInput(attrs={'placeholder': '1160000240001'}),
+            'institution_ruc': forms.TextInput(attrs={'placeholder': '1160000240001', 'maxlength': '13'}),
             'institution_address': forms.TextInput(attrs={'placeholder': 'Dirección física principal'}),
             'institution_phone': forms.TextInput(attrs={'placeholder': 'PBX / Conmutador'}),
             'institution_email': forms.EmailInput(attrs={'placeholder': 'contacto@municipiodeloja.gob.ec'}),
@@ -319,9 +310,30 @@ class SystemConfigurationSetupForm(BaseFormMixin, forms.ModelForm):
             'effective_date': forms.DateInput(attrs={'type': 'date'}),
             'logo': forms.FileInput(attrs={'class': 'form-control', 'accept': '.png,.jpg,.jpeg,.webp'}),
             'watermark': forms.FileInput(attrs={'class': 'form-control', 'accept': '.png,.jpg,.jpeg,.webp,.svg'}),
+            'letterhead': forms.FileInput(attrs={'class': 'form-control', 'accept': '.png,.jpg,.jpeg,.webp'}),
             'sanction_green_days': forms.NumberInput(attrs={'min': '0', 'placeholder': 'Días límite alerta verde'}),
             'sanction_yellow_days': forms.NumberInput(attrs={'min': '0', 'placeholder': 'Días límite alerta amarilla'}),
             'primary_color': forms.TextInput(attrs={'type': 'color'}),
             'secondary_color': forms.TextInput(attrs={'type': 'color'}),
             'sidebar_bg_color': forms.TextInput(attrs={'type': 'color'}),
         }
+
+    def clean_institution_ruc(self):
+        ruc = (self.cleaned_data.get('institution_ruc') or '').strip()
+        if not ruc:
+            raise forms.ValidationError('El RUC institucional es obligatorio.')
+        if not ruc.isdigit() or len(ruc) != 13 or not ruc.endswith('001'):
+            raise forms.ValidationError('Ingrese un RUC ecuatoriano válido de 13 dígitos terminado en 001.')
+        return ruc
+
+    def clean(self):
+        cleaned_data = super().clean()
+        green_days = cleaned_data.get('sanction_green_days')
+        yellow_days = cleaned_data.get('sanction_yellow_days')
+
+        if green_days is not None and yellow_days is not None and yellow_days <= green_days:
+            self.add_error(
+                'sanction_yellow_days',
+                'Los días de alerta amarilla deben ser mayores a los días del semáforo verde.',
+            )
+        return cleaned_data

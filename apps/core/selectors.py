@@ -126,3 +126,8 @@ def get_location_by_id(location_id: str | int | None) -> Location | None:
     if location_id and str(location_id).isdigit():
         return Location.objects.filter(pk=int(location_id)).first()
     return None
+
+
+def get_active_locations_by_level(level: int) -> QuerySet[Location]:
+    """Retorna ubicaciones activas pertenecientes a un nivel DPA específico."""
+    return Location.objects.filter(level=level, is_active=True).order_by('name')

@@ -185,23 +185,38 @@ export function initWidgets(container = document) {
 
 // ─── 5. GESTOR DE MODALES (ESTÁTICOS Y AJAX) ─────────────────────────────────
 let savedScrollY = 0;
+let savedContainerScrollTop = 0;
+
+function lockBackgroundScroll() {
+    savedScrollY = window.scrollY;
+    const contentArea = document.querySelector('.content-area');
+    savedContainerScrollTop = contentArea ? contentArea.scrollTop : 0;
+    document.documentElement.classList.add('no-scroll');
+    document.body.classList.add('no-scroll');
+}
+
+function unlockBackgroundScroll() {
+    document.documentElement.classList.remove('no-scroll');
+    document.body.classList.remove('no-scroll');
+    const contentArea = document.querySelector('.content-area');
+    if (contentArea) {
+        contentArea.scrollTop = savedContainerScrollTop;
+    }
+    window.scrollTo(0, savedScrollY);
+}
 
 export function openModal(modalId) {
     const modal = document.getElementById(modalId);
     if (!modal) return;
 
-    savedScrollY = window.scrollY;
-    document.documentElement.classList.add('no-scroll');
-    document.body.classList.add('no-scroll');
+    lockBackgroundScroll();
     modal.classList.remove('hidden');
     initWidgets(modal);
     initTables(modal);
 }
 
 export async function openAjaxModal(url, onLoaded = null) {
-    savedScrollY = window.scrollY;
-    document.documentElement.classList.add('no-scroll');
-    document.body.classList.add('no-scroll');
+    lockBackgroundScroll();
 
     try {
         const res = await apiFetch(url);
@@ -222,9 +237,7 @@ export async function openAjaxModal(url, onLoaded = null) {
         if (typeof onLoaded === 'function') onLoaded(root);
     } catch (err) {
         if (err.message === 'SESSION_EXPIRED') return;
-        document.documentElement.classList.remove('no-scroll');
-        document.body.classList.remove('no-scroll');
-        window.scrollTo(0, savedScrollY);
+        unlockBackgroundScroll();
         Swal.fire({icon: 'error', title: 'Error', text: 'No se pudo cargar la ventana.'});
     }
 }
@@ -251,9 +264,7 @@ export function closeModal(modalId = null) {
         root.innerHTML = '';
     }
 
-    document.documentElement.classList.remove('no-scroll');
-    document.body.classList.remove('no-scroll');
-    window.scrollTo(0, savedScrollY);
+    unlockBackgroundScroll();
 }
 
 // ─── 6. OPERACIONES AJAX CRUD GENÉRICAS ──────────────────────────────────────
@@ -481,11 +492,31 @@ function processDjangoMessages() {
     }
 }
 
+function syncGlobalModalScrollLock() {
+    const hasVisibleModal = Boolean(document.querySelector('.modal-overlay:not(.hidden)'));
+    if (hasVisibleModal) {
+        if (!document.body.classList.contains('no-scroll')) {
+            lockBackgroundScroll();
+        }
+    } else if (document.body.classList.contains('no-scroll')) {
+        unlockBackgroundScroll();
+    }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     configureSweetAlertDefaults();
     initWidgets(document);
     initTables(document);
     processDjangoMessages();
+    syncGlobalModalScrollLock();
+
+    const modalObserver = new MutationObserver(() => syncGlobalModalScrollLock());
+    modalObserver.observe(document.body, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ['class']
+    });
 });
 
 document.addEventListener('change', (e) => {
@@ -499,6 +530,29 @@ document.addEventListener('change', (e) => {
 });
 
 document.addEventListener('click', (event) => {
+    const userTrigger = document.getElementById('user-dropdown-trigger');
+    const userMenu = document.getElementById('user-dropdown-menu');
+    const userContainer = document.getElementById('user-dropdown-container');
+
+    if (userTrigger && userMenu) {
+        if (userTrigger.contains(event.target)) {
+            event.preventDefault();
+            userMenu.classList.toggle('hidden');
+            return;
+        }
+        if (userContainer && !userContainer.contains(event.target)) {
+            userMenu.classList.add('hidden');
+        }
+    }
+
+    const staticModalTrigger = event.target.closest('[data-open-modal]');
+    if (staticModalTrigger) {
+        event.preventDefault();
+        userMenu?.classList.add('hidden');
+        openModal(staticModalTrigger.dataset.openModal);
+        return;
+    }
+
     const closeBtn = event.target.closest('[data-action="close-modal"], [data-close-modal], [data-modal-close]');
     if (closeBtn) {
         event.preventDefault();
@@ -515,6 +569,12 @@ document.addEventListener('click', (event) => {
     if (modalTrigger && !event.defaultPrevented && !modalTrigger.dataset.customModal) {
         event.preventDefault();
         openAjaxModal(modalTrigger.dataset.modalUrl);
+    }
+});
+
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+        document.getElementById('user-dropdown-menu')?.classList.add('hidden');
     }
 });
 

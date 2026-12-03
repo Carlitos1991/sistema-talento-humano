@@ -1,60 +1,54 @@
 /**
  * SIGETH - Manejo de Configuración General e Identidad Gráfica
- * Vanilla JS: Modal interactivo y Drag & Drop con preview instantáneo.
+ * ES6 Module: Modal AJAX en #modal-root, Dropzones con preview y guardado vía fetch.
  */
+import {
+    apiFetch,
+    clearFieldErrors,
+    closeModal,
+    displayFieldErrors,
+    showToast
+} from '../sigeth.js';
 
 document.addEventListener('DOMContentLoaded', () => {
-    initConfigurationModal();
-    initDropzone('dropzoneLogo', 'placeholderLogo', 'previewBoxLogo', 'imgPreviewLogo', 'filenameLogo');
-    initDropzone('dropzoneWatermark', 'placeholderWatermark', 'previewBoxWatermark', 'imgPreviewWatermark', 'filenameWatermark');
-    initDropzone('dropzoneLetterhead', 'placeholderLetterhead', 'previewBoxLetterhead', 'imgPreviewLetterhead', 'filenameLetterhead');
-});
+    const modalRoot = document.getElementById('modal-root');
+    if (!modalRoot) return;
 
-function initConfigurationModal() {
-    const modal = document.getElementById('configGeneralModal');
-    const openBtn = document.getElementById('btn-open-config-modal');
-    const closeHeaderBtn = document.getElementById('btnCloseConfigModalHeader');
-    const cancelFooterBtn = document.getElementById('btnCancelConfigModal');
-
-    if (!modal) return;
-
-    const closeModal = (e) => {
-        if (e) e.preventDefault();
-        modal.classList.add('hidden');
-    };
-
-    if (openBtn) {
-        openBtn.addEventListener('click', (e) => {
-            e.preventDefault();
-            const effectiveDateInput = modal.querySelector('input[name="effective_date"]');
-            if (effectiveDateInput) {
-                const today = new Date();
-                const yyyy = today.getFullYear();
-                const mm = String(today.getMonth() + 1).padStart(2, '0');
-                const dd = String(today.getDate()).padStart(2, '0');
-                effectiveDateInput.value = `${yyyy}-${mm}-${dd}`;
-            }
-            modal.classList.remove('hidden');
-        });
-    }
-
-    if (closeHeaderBtn) closeHeaderBtn.addEventListener('click', closeModal);
-    if (cancelFooterBtn) cancelFooterBtn.addEventListener('click', closeModal);
-
-    modal.addEventListener('click', (e) => {
-        if (e.target === modal) {
-            closeModal();
+    const observer = new MutationObserver(() => {
+        const form = document.getElementById('systemConfigForm');
+        if (form && !form.dataset.initialized) {
+            form.dataset.initialized = 'true';
+            initConfigurationForm(form);
         }
     });
+    observer.observe(modalRoot, {childList: true, subtree: true});
 
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
-            closeModal();
-        }
+    document.addEventListener('submit', async (event) => {
+        if (event.target?.id !== 'systemConfigForm') return;
+        event.preventDefault();
+        await submitConfigurationForm(event.target);
+    });
+});
+
+function initConfigurationForm(form) {
+    initDropzone('dropzoneLogo', 'placeholderLogo', 'previewBoxLogo', 'imgPreviewLogo', 'filenameLogo', 'btnChangeLogo');
+    initDropzone('dropzoneWatermark', 'placeholderWatermark', 'previewBoxWatermark', 'imgPreviewWatermark', 'filenameWatermark', 'btnChangeWatermark');
+    initDropzone('dropzoneLetterhead', 'placeholderLetterhead', 'previewBoxLetterhead', 'imgPreviewLetterhead', 'filenameLetterhead', 'btnChangeLetterhead');
+
+    bindColorHexLabel(form.querySelector('input[name="primary_color"]'), 'hexLabelPrimary');
+    bindColorHexLabel(form.querySelector('input[name="secondary_color"]'), 'hexLabelSecondary');
+    bindColorHexLabel(form.querySelector('input[name="sidebar_bg_color"]'), 'hexLabelSidebar');
+}
+
+function bindColorHexLabel(input, labelId) {
+    const label = document.getElementById(labelId);
+    if (!input || !label) return;
+    input.addEventListener('input', () => {
+        label.textContent = input.value.toUpperCase();
     });
 }
 
-function initDropzone(dropzoneId, placeholderId, previewBoxId, imgPreviewId, filenameId) {
+function initDropzone(dropzoneId, placeholderId, previewBoxId, imgPreviewId, filenameId, changeBtnId) {
     const dropzone = document.getElementById(dropzoneId);
     if (!dropzone) return;
 
@@ -63,21 +57,30 @@ function initDropzone(dropzoneId, placeholderId, previewBoxId, imgPreviewId, fil
     const previewBox = document.getElementById(previewBoxId);
     const imgPreview = document.getElementById(imgPreviewId);
     const filename = document.getElementById(filenameId);
+    const changeBtn = document.getElementById(changeBtnId);
 
     if (!input || !placeholder || !previewBox || !imgPreview) return;
 
+    if (changeBtn) {
+        changeBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            input.click();
+        });
+    }
+
     input.addEventListener('change', (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (file) {
-            const reader = new FileReader();
-            reader.onload = (event) => {
-                imgPreview.src = event.target.result;
-                if (filename) filename.textContent = file.name;
-                placeholder.classList.add('d-none');
-                previewBox.classList.remove('d-none');
-            };
-            reader.readAsDataURL(file);
-        }
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            imgPreview.src = event.target.result;
+            if (filename) filename.textContent = file.name;
+            placeholder.classList.add('d-none');
+            previewBox.classList.remove('d-none');
+        };
+        reader.readAsDataURL(file);
     });
 
     ['dragenter', 'dragover'].forEach((eventName) => {
@@ -87,4 +90,33 @@ function initDropzone(dropzoneId, placeholderId, previewBoxId, imgPreviewId, fil
     ['dragleave', 'drop'].forEach((eventName) => {
         dropzone.addEventListener(eventName, () => dropzone.classList.remove('dragover'), false);
     });
+}
+
+async function submitConfigurationForm(form) {
+    clearFieldErrors(form);
+    const submitBtn = document.getElementById('btnSaveConfigModal');
+    if (submitBtn) submitBtn.disabled = true;
+
+    try {
+        const res = await apiFetch(form.action, {
+            method: 'POST',
+            body: new FormData(form)
+        });
+        const data = res.data || {};
+
+        if (res.ok && (data.ok || data.success)) {
+            closeModal();
+            showToast(data.message || 'Configuración guardada correctamente.', 'success');
+            window.setTimeout(() => {
+                window.location.reload();
+            }, 600);
+        } else if (data.errors) {
+            displayFieldErrors(form, data.errors);
+            showToast('Verifique los campos marcados en rojo.', 'warning');
+        } else {
+            showToast(data.message || 'No se pudo guardar la configuración.', 'error');
+        }
+    } finally {
+        if (submitBtn) submitBtn.disabled = false;
+    }
 }

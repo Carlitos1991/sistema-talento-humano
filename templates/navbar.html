@@ -16,9 +16,9 @@
         {% endif %}
 
         <!-- 2. Usuario Dropdown -->
-        <div class="user-dropdown-container">
+        <div id="user-dropdown-container" class="user-dropdown-container">
 
-            <div class="user-trigger">
+            <div id="user-dropdown-trigger" class="user-trigger">
                 <div class="text-right hidden-mobile">
                     <span class="user-name">
                         {% if request.user.person %}
@@ -30,9 +30,9 @@
                 </div>
 
                 {% if request.user.person.photo %}
-                    <img src="{{ request.user.person.photo.url }}" class="user-avatar">
+                    <img src="{{ request.user.person.photo.url }}" class="user-avatar" alt="Avatar">
                 {% elif request.user.avatar %}
-                    <img src="{{ request.user.avatar.url }}" class="user-avatar">
+                    <img src="{{ request.user.avatar.url }}" class="user-avatar" alt="Avatar">
                 {% else %}
                     <div class="user-avatar">
                         {% if request.user.person %}
@@ -42,10 +42,10 @@
                         {% endif %}
                     </div>
                 {% endif %}
-                <i class="fa-solid fa-chevron-down" style="font-size: 0.7rem; color: #94a3b8;"></i>
+                <i class="fa-solid fa-chevron-down user-trigger-caret"></i>
             </div>
 
-            <div class="dropdown-menu hidden">
+            <div id="user-dropdown-menu" class="dropdown-menu hidden">
                 <a href="{% url 'core:profile' %}" class="dropdown-item">
                     <i class="fa-regular fa-user"></i> Ver Perfil
                 </a>
@@ -56,10 +56,9 @@
                     </a>
                 {% endif %}
 
-                <a href="#" class="dropdown-item"
-                   onclick="openModal('changePasswordModal'); return false;">
+                <button type="button" id="btn-open-change-password" class="dropdown-item" data-open-modal="changePasswordModal">
                     <i class="fa-solid fa-key"></i> Cambiar Contraseña
-                </a>
+                </button>
 
                 <div class="dropdown-divider"></div>
 
@@ -67,11 +66,9 @@
                 <form action="{% url 'core:logout' %}" method="post" id="logout-form">
                     {% csrf_token %}
                     <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                    <a href="#" class="dropdown-item"
-                       onclick="document.getElementById('logout-form').submit(); return false;"
-                       style="color: var(--error, #ef4444);">
+                    <button type="submit" id="btn-navbar-logout" class="dropdown-item dropdown-item-danger">
                         <i class="fa-solid fa-right-from-bracket"></i> Cerrar Sesión
-                    </a>
+                    </button>
                 </form>
             </div>
         </div>

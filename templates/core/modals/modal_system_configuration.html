@@ -1,0 +1,265 @@
+<div id="configGeneralModal" class="modal-overlay">
+    <div class="modal-container-xl">
+        <form id="systemConfigForm" action="{{ action_url }}" method="post" enctype="multipart/form-data" class="modal-form-layout" autocomplete="off" novalidate>
+            {% csrf_token %}
+
+            <!-- HEADER -->
+            <div class="modal-header-medium">
+                <div class="header-content-group">
+                    <div class="header-icon-circle">
+                        <i class="fa-solid fa-gears"></i>
+                    </div>
+                    <h3 class="header-title">Configuración General e Identidad Gráfica</h3>
+                </div>
+                <button type="button" id="btnCloseConfigModalHeader" class="btn-close-circle" data-close-modal title="Cerrar">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <!-- BODY CON SCROLL INTERNO -->
+            <div class="modal-body modal-body-custom schedule-modal-body">
+
+                <!-- Sección 1: Datos de la Entidad -->
+                <div class="form-section-card">
+                    <div class="section-title">
+                        <i class="fa-solid fa-landmark text-green"></i> Identificación Institucional
+                    </div>
+                    <div class="grid-2-cols">
+                        <div class="form-group">
+                            <label class="form-label" for="{{ config_form.institution_name.id_for_label }}">Nombre de la
+                                Institución *</label>
+                            {{ config_form.institution_name }}
+                            <div class="invalid-feedback hidden"></div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="{{ config_form.institution_ruc.id_for_label }}">RUC
+                                Institucional *</label>
+                            {{ config_form.institution_ruc }}
+                            <div class="invalid-feedback hidden"></div>
+                        </div>
+                    </div>
+
+                    <div class="grid-2-cols mt-3">
+                        <div class="form-group">
+                            <label class="form-label" for="{{ config_form.city.id_for_label }}">Ciudad Sede *</label>
+                            {{ config_form.city }}
+                            <div class="invalid-feedback hidden"></div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="{{ config_form.effective_date.id_for_label }}">Fecha de
+                                Vigencia *</label>
+                            {{ config_form.effective_date }}
+                            <div class="invalid-feedback hidden"></div>
+                        </div>
+                    </div>
+
+                    <div class="form-group mt-3 mb-0">
+                        <label class="form-label" for="{{ config_form.institution_address.id_for_label }}">Dirección
+                            Principal</label>
+                        {{ config_form.institution_address }}
+                        <div class="invalid-feedback hidden"></div>
+                    </div>
+                </div>
+
+                <!-- Sección 2: Contacto y Parámetros -->
+                <div class="form-section-card mt-3">
+                    <div class="section-title">
+                        <i class="fa-solid fa-address-book text-green"></i> Canales de Contacto y Alertas
+                    </div>
+                    <div class="grid-2-cols">
+                        <div class="form-group">
+                            <label class="form-label" for="{{ config_form.institution_phone.id_for_label }}">Teléfono
+                                Institucional</label>
+                            {{ config_form.institution_phone }}
+                            <div class="invalid-feedback hidden"></div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="{{ config_form.institution_email.id_for_label }}">Correo
+                                Electrónico Institucional</label>
+                            {{ config_form.institution_email }}
+                            <div class="invalid-feedback hidden"></div>
+                        </div>
+                    </div>
+
+                    <div class="grid-2-cols mt-3 mb-0">
+                        <div class="form-group">
+                            <label class="form-label" for="{{ config_form.sanction_green_days.id_for_label }}">Días
+                                Semáforo Verde</label>
+                            {{ config_form.sanction_green_days }}
+                            <span class="form-hint">Días máximos en que un expediente se califica a tiempo.</span>
+                            <div class="invalid-feedback hidden"></div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="{{ config_form.sanction_yellow_days.id_for_label }}">Días
+                                Semáforo Amarillo</label>
+                            {{ config_form.sanction_yellow_days }}
+                            <span class="form-hint">Días en que un expediente entra en advertencia.</span>
+                            <div class="invalid-feedback hidden"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sección 3: Autoridades -->
+                <div class="form-section-card mt-3">
+                    <div class="section-title">
+                        <i class="fa-solid fa-user-tie text-green"></i> Autoridades y Suscriptores
+                    </div>
+                    <div class="grid-2-cols">
+                        <div class="form-group">
+                            <label class="form-label" for="{{ config_form.max_authority_name.id_for_label }}">Máxima
+                                Autoridad *</label>
+                            {{ config_form.max_authority_name }}
+                            <div class="invalid-feedback hidden"></div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="{{ config_form.max_authority_position.id_for_label }}">Cargo
+                                de la Máxima Autoridad *</label>
+                            {{ config_form.max_authority_position }}
+                            <div class="invalid-feedback hidden"></div>
+                        </div>
+                    </div>
+
+                    <div class="grid-2-cols mt-3 mb-0">
+                        <div class="form-group">
+                            <label class="form-label" for="{{ config_form.talento_humano_authority_name.id_for_label }}">Autoridad
+                                de Talento Humano</label>
+                            {{ config_form.talento_humano_authority_name }}
+                            <div class="invalid-feedback hidden"></div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="{{ config_form.talento_humano_authority_position.id_for_label }}">Cargo
+                                Autoridad Talento Humano</label>
+                            {{ config_form.talento_humano_authority_position }}
+                            <div class="invalid-feedback hidden"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sección 4: Archivos de Identidad Gráfica -->
+                <div class="form-section-card mt-3">
+                    <div class="section-title">
+                        <i class="fa-solid fa-palette text-green"></i> Archivos de Identidad Gráfica
+                    </div>
+
+                    <div class="grid-3-cols">
+                        <!-- Dropzone Logo -->
+                        <div class="form-group mb-0">
+                            <label class="form-label">Logo Institucional</label>
+                            <div class="dropzone-file" id="dropzoneLogo">
+                                <input type="file" name="logo" id="{{ config_form.logo.id_for_label }}" accept="image/*" class="dropzone-input">
+                                <div class="dropzone-placeholder {% if configuration and configuration.logo %}d-none{% endif %}" id="placeholderLogo">
+                                    <i class="fa-solid fa-cloud-arrow-up dropzone-icon"></i>
+                                    <span class="dropzone-text">Arrastra el logo o <strong>haz clic aquí</strong></span>
+                                    <span class="dropzone-hint">PNG o JPG con fondo transparente</span>
+                                </div>
+                                <div class="dropzone-preview {% if not configuration or not configuration.logo %}d-none{% endif %}" id="previewBoxLogo">
+                                    <img id="imgPreviewLogo" src="
+                                            {% if configuration and configuration.logo %}{{ configuration.logo.url }}?v={{ configuration.updated_at|date:'U' }}{% endif %}" alt="Preview Logo">
+                                    <span class="dropzone-filename" id="filenameLogo">Logo actual</span>
+                                    <button type="button" class="btn-change-file" id="btnChangeLogo">Cambiar archivo
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="invalid-feedback hidden"></div>
+                        </div>
+
+                        <!-- Dropzone Marca de Agua -->
+                        <div class="form-group mb-0">
+                            <label class="form-label">Marca de Agua (Hoja / Isotipo)</label>
+                            <div class="dropzone-file" id="dropzoneWatermark">
+                                <input type="file" name="watermark" id="{{ config_form.watermark.id_for_label }}" accept="image/*" class="dropzone-input">
+                                <div class="dropzone-placeholder {% if configuration and configuration.watermark %}d-none{% endif %}" id="placeholderWatermark">
+                                    <i class="fa-solid fa-leaf dropzone-icon"></i>
+                                    <span class="dropzone-text">Arrastra la marca o <strong>haz clic aquí</strong></span>
+                                    <span class="dropzone-hint">PNG o SVG con transparencia</span>
+                                </div>
+                                <div class="dropzone-preview {% if not configuration or not configuration.watermark %}d-none{% endif %}" id="previewBoxWatermark">
+                                    <img id="imgPreviewWatermark" src="
+                                            {% if configuration and configuration.watermark %}{{ configuration.watermark.url }}?v={{ configuration.updated_at|date:'U' }}{% endif %}" alt="Preview Marca de Agua">
+                                    <span class="dropzone-filename" id="filenameWatermark">Marca de agua actual</span>
+                                    <button type="button" class="btn-change-file" id="btnChangeWatermark">Cambiar
+                                        archivo
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="invalid-feedback hidden"></div>
+                        </div>
+
+                        <!-- Dropzone Membretada -->
+                        <div class="form-group mb-0">
+                            <label class="form-label">Hoja Membretada (Fondo A4 de Reportes)</label>
+                            <div class="dropzone-file" id="dropzoneLetterhead">
+                                <input type="file" name="letterhead" id="{{ config_form.letterhead.id_for_label }}" accept="image/*" class="dropzone-input">
+                                <div class="dropzone-placeholder {% if configuration and configuration.letterhead %}d-none{% endif %}" id="placeholderLetterhead">
+                                    <i class="fa-solid fa-file-image dropzone-icon"></i>
+                                    <span class="dropzone-text">Arrastra la membretada o <strong>haz clic aquí</strong></span>
+                                    <span class="dropzone-hint">A4 vertical (2480 × 3508 px recomendado)</span>
+                                </div>
+                                <div class="dropzone-preview {% if not configuration or not configuration.letterhead %}d-none{% endif %}" id="previewBoxLetterhead">
+                                    <img id="imgPreviewLetterhead" src="
+                                            {% if configuration and configuration.letterhead %}{{ configuration.letterhead.url }}?v={{ configuration.updated_at|date:'U' }}{% endif %}" alt="Preview Membretada">
+                                    <span class="dropzone-filename" id="filenameLetterhead">Membretada actual</span>
+                                    <button type="button" class="btn-change-file" id="btnChangeLetterhead">Cambiar
+                                        archivo
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="invalid-feedback hidden"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sección 5: Paleta Visual Dinámica -->
+                <div class="form-section-card mt-3">
+                    <div class="section-title">
+                        <i class="fa-solid fa-swatchbook text-green"></i> Paleta Visual del Sistema
+                    </div>
+                    <div class="grid-3-cols">
+                        <div class="form-group mb-0">
+                            <label class="form-label" for="{{ config_form.primary_color.id_for_label }}">Color
+                                Primario</label>
+                            <div class="color-picker-row">
+                                {{ config_form.primary_color }}
+                                <span class="font-monospace" id="hexLabelPrimary">{{ config_form.primary_color.value|default:'#0F2C59' }}</span>
+                            </div>
+                            <span class="form-hint">Encabezados y botones principales.</span>
+                            <div class="invalid-feedback hidden"></div>
+                        </div>
+
+                        <div class="form-group mb-0">
+                            <label class="form-label" for="{{ config_form.secondary_color.id_for_label }}">Color
+                                Secundario</label>
+                            <div class="color-picker-row">
+                                {{ config_form.secondary_color }}
+                                <span class="font-monospace" id="hexLabelSecondary">{{ config_form.secondary_color.value|default:'#1E4E8C' }}</span>
+                            </div>
+                            <span class="form-hint">Acentos, bordes activos y degradados.</span>
+                            <div class="invalid-feedback hidden"></div>
+                        </div>
+
+                        <div class="form-group mb-0">
+                            <label class="form-label" for="{{ config_form.sidebar_bg_color.id_for_label }}">Fondo Menú
+                                Lateral</label>
+                            <div class="color-picker-row">
+                                {{ config_form.sidebar_bg_color }}
+                                <span class="font-monospace" id="hexLabelSidebar">{{ config_form.sidebar_bg_color.value|default:'#0B1F3F' }}</span>
+                            </div>
+                            <span class="form-hint">Barra lateral y fondos de acceso.</span>
+                            <div class="invalid-feedback hidden"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FOOTER FIJO -->
+            <div class="modal-footer-fixed">
+                <button type="button" id="btnCancelConfigModal" class="btn-dark-blue-rectangle-outline" data-close-modal>
+                    <i class="fa-solid fa-xmark me-1"></i> CANCELAR
+                </button>
+                <button type="submit" id="btnSaveConfigModal" class="btn-dark-blue-rectangle">
+                    <i class="fa-solid fa-floppy-disk me-1"></i> GUARDAR CONFIGURACIÓN
+                </button>
+            </div>
+        </form>
+    </div>
+</div>

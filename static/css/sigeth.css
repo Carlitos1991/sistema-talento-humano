@@ -85,17 +85,19 @@ body {
 html.modal-open,
 html.swal2-shown,
 html.no-scroll {
-    overflow-x: hidden !important;
-    overflow-y: scroll !important;
+    overflow: hidden !important;
+    height: 100% !important;
+    scrollbar-gutter: stable;
 }
 
 body.modal-open,
 body.swal2-shown,
 body.no-scroll {
     overflow: hidden !important;
+    height: 100% !important;
     padding-right: 0 !important;
     margin-right: 0 !important;
-    position: static !important;
+    overscroll-behavior: none !important;
 }
 
 html.swal2-height-auto,
@@ -3047,12 +3049,17 @@ html {
 
 /* Modal XL y contención de scroll */
 .modal-overlay {
-    overscroll-behavior: contain;
+    overscroll-behavior: none !important;
+    overflow: hidden !important;
 }
 
+.modal-body,
+.modal-body-custom,
+.modal-body-content,
+.modal-body-scrolled,
+.modal-container-large .modal-body-custom,
 .modal-container-medium .modal-body-custom {
-    overscroll-behavior: contain;
-    flex: 1 1 auto;
+    overscroll-behavior: contain !important;
 }
 
 .modal-container-xl {

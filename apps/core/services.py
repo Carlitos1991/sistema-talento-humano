@@ -5,7 +5,7 @@ y operaciones de aprovisionamiento de cuentas.
 """
 import logging
 from datetime import date
-
+from django.db import IntegrityError, transaction
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
@@ -14,7 +14,6 @@ from django.contrib.sessions.models import Session
 from django.core import signing
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.mail import EmailMultiAlternatives
-from django.db import transaction
 from django.db.models import Count, Q
 from django.template.loader import render_to_string
 from django.urls import reverse
@@ -713,22 +712,30 @@ class ProfileService:
 
 class CatalogService:
     @staticmethod
+    @transaction.atomic
     def create_catalog(cleaned_data: dict, user) -> Catalog:
         code = cleaned_data.get('generated_code') or generate_catalog_code(cleaned_data['name'])
-        return Catalog.objects.create(
-            code=code,
-            name=cleaned_data['name'].strip().upper(),
-            is_active=cleaned_data.get('is_active', True),
-            created_by=user,
-            updated_by=user,
-        )
+        try:
+            return Catalog.objects.create(
+                code=code,
+                name=cleaned_data['name'].strip().upper(),
+                is_active=cleaned_data.get('is_active', True),
+                created_by=user,
+                updated_by=user,
+            )
+        except IntegrityError as exc:
+            raise DomainError('Ya existe un catálogo con el mismo nombre o código.') from exc
 
     @staticmethod
+    @transaction.atomic
     def update_catalog(catalog: Catalog, cleaned_data: dict, user) -> Catalog:
         catalog.name = cleaned_data['name'].strip().upper()
         catalog.is_active = cleaned_data.get('is_active', True)
         catalog.updated_by = user
-        catalog.save(update_fields=['name', 'is_active', 'updated_by', 'updated_at'])
+        try:
+            catalog.save(update_fields=['name', 'is_active', 'updated_by', 'updated_at'])
+        except IntegrityError as exc:
+            raise DomainError('Ya existe otro catálogo con ese nombre.') from exc
         return catalog
 
     @staticmethod
@@ -743,14 +750,17 @@ class CatalogService:
     @transaction.atomic
     def create_catalog_item(catalog: Catalog, cleaned_data: dict, user) -> CatalogItem:
         code = cleaned_data.get('generated_code') or generate_catalog_code(cleaned_data['name'])
-        return CatalogItem.objects.create(
-            catalog=catalog,
-            code=code,
-            name=cleaned_data['name'].strip().upper(),
-            is_active=cleaned_data.get('is_active', True),
-            created_by=user,
-            updated_by=user,
-        )
+        try:
+            return CatalogItem.objects.create(
+                catalog=catalog,
+                code=code,
+                name=cleaned_data['name'].strip().upper(),
+                is_active=cleaned_data.get('is_active', True),
+                created_by=user,
+                updated_by=user,
+            )
+        except IntegrityError as exc:
+            raise DomainError('Ya existe un ítem con ese nombre o código dentro del catálogo.') from exc
 
     @staticmethod
     @transaction.atomic
@@ -758,7 +768,10 @@ class CatalogService:
         item.name = cleaned_data['name'].strip().upper()
         item.is_active = cleaned_data.get('is_active', True)
         item.updated_by = user
-        item.save(update_fields=['name', 'is_active', 'updated_by', 'updated_at'])
+        try:
+            item.save(update_fields=['name', 'is_active', 'updated_by', 'updated_at'])
+        except IntegrityError as exc:
+            raise DomainError('Ya existe otro ítem con ese nombre dentro del catálogo.') from exc
         return item
 
     @staticmethod
@@ -778,13 +791,16 @@ class LocationService:
     def create_location(cleaned_data: dict, actor) -> Location:
         parent = cleaned_data.get('parent')
         level = min(parent.level + 1, 4) if parent else (cleaned_data.get('level') or 1)
-        return Location.objects.create(
-            name=cleaned_data['name'],
-            level=level,
-            parent=parent,
-            is_active=cleaned_data.get('is_active', True),
-            created_by=actor,
-        )
+        try:
+            return Location.objects.create(
+                name=cleaned_data['name'],
+                level=level,
+                parent=parent,
+                is_active=cleaned_data.get('is_active', True),
+                created_by=actor,
+            )
+        except IntegrityError as exc:
+            raise DomainError('Ya existe una ubicación con ese nombre en el mismo nivel.') from exc
 
     @staticmethod
     @transaction.atomic
@@ -792,7 +808,10 @@ class LocationService:
         location.name = cleaned_data['name']
         location.is_active = cleaned_data.get('is_active', location.is_active)
         location.updated_by = actor
-        location.save(update_fields=['name', 'is_active', 'updated_by', 'updated_at'])
+        try:
+            location.save(update_fields=['name', 'is_active', 'updated_by', 'updated_at'])
+        except IntegrityError as exc:
+            raise DomainError('Ya existe otra ubicación con ese nombre en el mismo nivel.') from exc
         return location
 
     @classmethod

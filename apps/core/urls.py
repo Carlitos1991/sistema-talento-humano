@@ -46,4 +46,5 @@ urlpatterns = [
 
     # 6. Configuración del Sistema y Hoja Membretada
     path('settings/letterhead/', views.SystemLetterheadView.as_view(), name='system_letterhead'),
+    path('settings/letterhead/modal/', views.SystemConfigurationModalView.as_view(), name='system_configuration_modal'),
 ]

@@ -141,3 +141,22 @@
     border-top: 1px solid #e2e8f0;
     margin: 0.5rem 0;
 }
+
+.user-trigger-caret {
+    font-size: 0.7rem;
+    color: #94a3b8;
+}
+
+.dropdown-menu button.dropdown-item {
+    width: 100%;
+    background: transparent;
+    border: none;
+    text-align: left;
+    font-family: inherit;
+    font-size: inherit;
+    cursor: pointer;
+}
+
+.dropdown-item-danger {
+    color: var(--error, #ef4444) !important;
+}
