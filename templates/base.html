@@ -11,15 +11,15 @@
     <link rel="shortcut icon" href="/favicon.ico?v=20260415">
     <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/favicon.png' %}?v=20260415">
 
-    <!-- Fuentes y CSS Externos -->
+    <!-- Fuentes Externas -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..700&family=Lexend:wght@400;600;700;800&display=swap"
           rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-    <!-- Select2 CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet"/>
+    <!-- Dependencias Vendor Locales -->
+    <link rel="stylesheet" href="{% static 'vendor/fontawesome/css/all.min.css' %}">
+    <link rel="stylesheet" href="{% static 'vendor/select2/css/select2.min.css' %}">
 
     <!-- Núcleo Global & Componentes Estructurales SIGETH -->
     <link rel="stylesheet" href="{% static 'css/sigeth.css' %}">
@@ -31,6 +31,9 @@
     {% block extra_css %}{% endblock %}
 </head>
 <body data-login-url="{% url 'core:login' %}"
+      data-exceljs-url="{% static 'vendor/exceljs/exceljs.min.js' %}"
+      data-jspdf-url="{% static 'vendor/jspdf/jspdf.umd.min.js' %}"
+      data-jspdf-autotable-url="{% static 'vendor/jspdf/jspdf.plugin.autotable.min.js' %}"
       {% if request.user.is_authenticated and request.session.force_change_on_login %}data-force-change="1"{% endif %}>
 
 <div class="layout-wrapper" id="mainWrapper">
@@ -71,25 +74,49 @@
 </script>
 
 <!-- 1. jQuery (Requerido antes de Select2) -->
-<script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+<script src="{% static 'vendor/jquery/jquery-3.7.0.min.js' %}"></script>
 
 <!-- 2. Select2 JS -->
-<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script src="{% static 'vendor/select2/js/select2.min.js' %}"></script>
 
 <!-- 3. SweetAlert2 -->
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="{% static 'vendor/sweetalert2/sweetalert2.all.min.js' %}"></script>
 
-<!-- 4. Motor Central SIGETH -->
+<!-- Templates globales reutilizables por componentes JS -->
+<template id="sigeth-toast-template">
+    <div class="custom-toast-pill" data-role="toast-item">
+        <div class="toast-indicator-strip"></div>
+        <div class="toast-content-body">
+            <span class="toast-icon"><i class="fas" data-role="toast-icon"></i></span>
+            <span class="toast-message-text" data-role="toast-message"></span>
+        </div>
+        <div class="toast-progress-bar"></div>
+    </div>
+</template>
+
+<template id="table-export-buttons-template">
+    <div class="table-export-btns" data-role="export-buttons">
+        <button type="button" class="btn-export-excel" data-action="export-excel" title="Excel">
+            <i class="fas fa-file-excel"></i> <span>Excel</span>
+        </button>
+        <button type="button" class="btn-export-pdf" data-action="export-pdf" title="PDF">
+            <i class="fas fa-file-pdf"></i> <span>PDF</span>
+        </button>
+    </div>
+</template>
+
+<!-- 4. Librerías Vendor bajo demanda (ej. ExcelJS) -->
+{% block extra_vendor_js %}{% endblock %}
+
+<!-- 5. Motor Central SIGETH -->
 <script type="module" src="{% static 'js/sigeth.js' %}"></script>
 <script src="{% static 'js/core/modal-change-password.js' %}"></script>
 
-<!-- 5. Scripts Específicos de cada vista -->
+<!-- 6. Scripts Específicos de cada vista -->
 {% block extra_js %}{% endblock %}
 
-<!-- 6. Scripts complementarios del Layout -->
-<script src="{% static 'js/table-export.js' %}"></script>
+<!-- 7. Scripts complementarios del Layout -->
 <script src="{% static 'js/sidebar.js' %}"></script>
-<script src="{% static 'js/dashboard.js' %}"></script>
 <script src="{% static 'js/capture_device_info.js' %}"></script>
 </body>
 </html>

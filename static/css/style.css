@@ -379,46 +379,7 @@ body.swal2-height-auto {
 .layout-wrapper.is-collapsed .footer {
     left: var(--sidebar-collapsed-width);
 }
-
-/* =====================================================================
-   MODO COLAPSADO
-   ===================================================================== */
-.sidebar.collapsed,
-.layout-wrapper.is-collapsed .sidebar {
-    overflow: visible !important;
-}
-
-.sidebar.collapsed .sidebar-header,
-.layout-wrapper.is-collapsed .sidebar-header {
-    height: 60px;
-    padding: 4px;
-}
-
-.sidebar.collapsed .sidebar-logo-img,
-.layout-wrapper.is-collapsed .sidebar-logo-img {
-    max-width: 38px;
-    max-height: 38px;
-}
-
-.sidebar.collapsed .menu-text,
-.sidebar.collapsed .chevron-icon,
-.sidebar.collapsed .sidebar-section-title,
-.layout-wrapper.is-collapsed .menu-text,
-.layout-wrapper.is-collapsed .chevron-icon,
-.layout-wrapper.is-collapsed .sidebar-section-title {
-    display: none !important;
-}
-
-.sidebar.collapsed .sidebar-menu li a,
-.layout-wrapper.is-collapsed .sidebar-menu li a {
-    justify-content: center;
-    padding: 0.85rem 0;
-}
-
-.sidebar.collapsed .sidebar-menu li a i,
-.layout-wrapper.is-collapsed .sidebar-menu li a i {
-    margin-right: 0;
-}
+/* Sección 04 (Sidebar Normal y Colapsado) migrada a static/css/sidebar.css */
 
 
 /* =====================================================================

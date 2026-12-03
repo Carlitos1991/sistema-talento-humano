@@ -2,7 +2,7 @@
  * SIGETH - Núcleo JavaScript Modular
  * Prohibido incluir lógica de módulos específicos o URLs quemadas.
  */
-import {TableManager, refreshCurrentTable, initTables} from './core/table-manager.js';
+import {TableManager, refreshCurrentTable, initTables} from './table-manager.js';
 
 export {TableManager, refreshCurrentTable, initTables};
 
@@ -60,26 +60,26 @@ export async function apiFetch(url, options = {}) {
 
 // ─── 3. NOTIFICACIONES & ALERTAS ─────────────────────────────────────────────
 export function showToast(message, type = 'success') {
-    document.querySelector('.custom-toast-pill')?.remove();
+    document.querySelector('[data-role="toast-item"]')?.remove();
 
     const icons = {
-        success: '<i class="fas fa-check-circle"></i>',
-        error: '<i class="fas fa-circle-exclamation"></i>',
-        warning: '<i class="fas fa-triangle-exclamation"></i>',
-        info: '<i class="fas fa-circle-info"></i>'
+        success: 'fa-check-circle',
+        error: 'fa-circle-exclamation',
+        warning: 'fa-triangle-exclamation',
+        info: 'fa-circle-info'
     };
 
-    const toast = document.createElement('div');
-    toast.className = `custom-toast-pill custom-toast-${type}`;
-    toast.innerHTML = `
-        <div class="toast-indicator-strip"></div>
-        <div class="toast-content-body">
-            <span class="toast-icon">${icons[type] || icons.success}</span>
-            <span class="toast-message-text"></span>
-        </div>
-        <div class="toast-progress-bar"></div>
-    `;
-    toast.querySelector('.toast-message-text').textContent = message;
+    const template = document.getElementById('sigeth-toast-template');
+    if (!template) return;
+
+    const fragment = template.content.cloneNode(true);
+    const toast = fragment.querySelector('[data-role="toast-item"]');
+    const icon = fragment.querySelector('[data-role="toast-icon"]');
+    const text = fragment.querySelector('[data-role="toast-message"]');
+
+    toast.classList.add(`custom-toast-${type}`);
+    if (icon) icon.classList.add(icons[type] || icons.success);
+    if (text) text.textContent = message;
 
     document.body.appendChild(toast);
     requestAnimationFrame(() => toast.classList.add('show'));
@@ -261,7 +261,7 @@ export async function submitAjaxForm(formOrEvent, onSuccess = null) {
     form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
     form.querySelectorAll('.invalid-feedback').forEach(el => {
         el.textContent = '';
-        el.style.display = 'none';
+        el.classList.add('hidden');
     });
 
     try {
@@ -353,9 +353,9 @@ export async function deleteRecordAjax(url, itemName, onSuccess = null) {
 }
 
 function renderFormErrors(form, data) {
-    let errorHtml = data.message || 'Existen errores en el formulario.';
+    const lines = [];
     if (data.errors) {
-        const items = Object.entries(data.errors).map(([field, rawMsg]) => {
+        Object.entries(data.errors).forEach(([field, rawMsg]) => {
             const msg = Array.isArray(rawMsg) ? rawMsg[0] : rawMsg;
             const input = form.querySelector(`[name="${field}"]`);
             let labelText = field;
@@ -366,17 +366,17 @@ function renderFormErrors(form, data) {
                 const feedback = container?.querySelector('.invalid-feedback');
                 if (feedback) {
                     feedback.textContent = msg;
-                    feedback.style.display = 'block';
+                    feedback.classList.remove('hidden');
                 }
                 const label = container?.querySelector('label') || form.querySelector(`label[for="${input.id}"]`);
                 if (label) labelText = label.textContent.replace(/[*:]/g, '').trim();
             }
-            return `• <b>${labelText}:</b> ${msg}`;
+            lines.push(`• ${labelText}: ${msg}`);
         });
-        if (items.length) errorHtml = items.join('<br>');
     }
 
-    Swal.fire({icon: 'warning', title: 'Atención', html: errorHtml, confirmButtonText: 'Entendido'});
+    const errorText = lines.length ? lines.join('\n') : (data.message || 'Existen errores en el formulario.');
+    Swal.fire({icon: 'warning', title: 'Atención', text: errorText, confirmButtonText: 'Entendido'});
 }
 
 // ─── 7. UTILIDADES UI TRANSVERSALES ──────────────────────────────────────────
@@ -388,9 +388,9 @@ export function handleModalPhotoPreview(input) {
         const placeholder = document.getElementById('photo-placeholder');
         if (img) {
             img.src = e.target.result;
-            img.style.display = 'block';
+            img.classList.remove('hidden');
         }
-        if (placeholder) placeholder.style.display = 'none';
+        if (placeholder) placeholder.classList.add('hidden');
     };
     reader.readAsDataURL(input.files[0]);
 }
