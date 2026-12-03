@@ -85,7 +85,8 @@ body {
 html.modal-open,
 html.swal2-shown,
 html.no-scroll {
-    overflow: hidden !important;
+    overflow-x: hidden !important;
+    overflow-y: scroll !important;
 }
 
 body.modal-open,
@@ -95,12 +96,6 @@ body.no-scroll {
     padding-right: 0 !important;
     margin-right: 0 !important;
     position: static !important;
-}
-
-body.modal-open .main-content,
-body.swal2-shown .main-content,
-body.no-scroll .main-content {
-    padding-right: var(--viewport-scrollbar-width) !important;
 }
 
 html.swal2-height-auto,
@@ -913,6 +908,39 @@ select.input-field:focus {
     border-color: var(--accent-color);
     background-color: #fafffe;
     box-shadow: var(--shadow-input);
+}
+
+/* Errores de validación inline en formularios */
+.form-control.is-invalid {
+    border-color: #dc2626 !important;
+    background-color: #fef2f2 !important;
+}
+
+.invalid-feedback {
+    display: block;
+    margin-top: 0.35rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #dc2626;
+}
+
+.invalid-feedback.hidden,
+.invalid-feedback:empty {
+    display: none;
+}
+
+/* Espaciado de estado vacío en tablas */
+.table-empty-state {
+    padding: 3.25rem 1.5rem !important;
+    text-align: center;
+    color: #64748b;
+}
+
+.table-empty-state i {
+    display: block;
+    margin-bottom: 0.75rem;
+    font-size: 2.25rem;
+    opacity: 0.45;
 }
 
 select.input-field {

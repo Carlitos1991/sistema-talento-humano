@@ -1,75 +1,68 @@
-<div class="modal-overlay">
+<div class="modal-overlay" id="modal-location-form">
     <div class="modal-container-medium">
-        <form id="locationForm" action="{{ action_url }}" method="post" autocomplete="off" class="modal-form-layout">
+        <form id="locationForm" action="{{ action_url }}" method="post" autocomplete="off" novalidate class="modal-form-layout">
             {% csrf_token %}
             <input type="hidden" name="level" id="id_location_level" value="{{ current_level|default:'1' }}">
-            <input type="hidden" name="parent" id="id_location_parent" value="{{ parent_id|default:'' }}">
+            {% if not require_parent_select %}
+                <input type="hidden" name="parent" id="id_location_parent" value="{{ parent_id|default:'' }}">
+            {% endif %}
 
-            <!-- HEADER -->
             <div class="modal-header-medium">
                 <div class="header-content-group">
                     <div class="header-icon-circle">
                         <i class="fa-solid fa-location-dot"></i>
                     </div>
                     <h3 class="header-title">
-                        {% if is_edit %}Editar Ubicación: {{ location.name }}{% else %}
-                            {{ modal_title|default:'Nueva Ubicación' }}{% endif %}
+                        {{ modal_title|default:'Nueva Ubicación' }}
                     </h3>
                 </div>
-                <button type="button" class="btn-close-circle" onclick="closeModal()" title="Cerrar">
+                <button type="button" class="btn-close-circle" data-action="close-modal" title="Cerrar">
                     <i class="fa-solid fa-times"></i>
                 </button>
             </div>
 
-            <!-- BODY -->
             <div class="modal-body modal-body-custom">
                 <div class="form-section-card">
                     <div class="section-title">
                         <i class="fa-solid fa-map-location-dot text-green"></i> Información Geográfica
                     </div>
 
-                    <div class="form-group">
-                        <label class="form-label" for="id_location_name">Nombre de la Ubicación *</label>
-                        <input type="text"
-                               name="name"
-                               id="id_location_name"
-                               class="form-control"
-                               required
-                               placeholder="Ej: Loja"
-                               value="{% if is_edit %}{{ location.name }}{% endif %}">
-                        <div class="invalid-feedback" id="error-name"></div>
-                    </div>
-
-                    <div class="grid-2-cols mt-3">
+                    <div class="grid-2-cols">
                         <div class="form-group">
                             <label class="form-label">Nivel Jerárquico</label>
-                            <input type="text"
-                                   id="display_level_label"
-                                   class="form-control bg-readonly"
-                                   readonly
-                                   value="{{ level_label|default:'País' }}">
+                            <input type="text" id="display_level_label" class="form-control bg-readonly" readonly value="{{ level_label|default:'País' }}">
                         </div>
 
                         <div class="form-group">
-                            <label class="form-label">Depende de (Ubicación Padre)</label>
-                            <input type="text"
-                                   id="display_parent_name"
-                                   class="form-control bg-readonly"
-                                   readonly
-                                   value="{{ parent_name|default:'- Raíz -' }}">
+                            {% if require_parent_select %}
+                                <label class="form-label" for="id_location_parent_select">{{ parent_select_label }}*</label>
+                                <select name="parent" id="id_location_parent_select" class="form-control" data-placeholder="Seleccione {{ parent_select_label|lower }}...">
+                                    <option value="">-- Seleccione {{ parent_select_label|lower }} --</option>
+                                    {% for item in parent_options %}
+                                        <option value="{{ item.id }}">{{ item.name }}</option>
+                                    {% endfor %}
+                                </select>
+                                <div class="invalid-feedback" id="error-parent"></div>
+                            {% else %}
+                                <label class="form-label">Depende de (Ubicación Padre)</label>
+                                <input type="text" id="display_parent_name" class="form-control bg-readonly" readonly value="{{ parent_name|default:'- Raíz -' }}">
+                            {% endif %}
                         </div>
+                    </div>
+
+                    <div class="form-group mt-3 mb-0">
+                        <label class="form-label" for="id_location_name">Nombre de la Ubicación *</label>
+                        <input type="text" name="name" id="id_location_name" class="form-control" data-uppercase="true" placeholder="EJ: LOJA" value="
+                                {% if is_edit %}{{ location.name|default:'' }}{% endif %}">
+                        <span class="form-hint">Se registrará automáticamente en mayúsculas.</span>
+                        <div class="invalid-feedback" id="error-name"></div>
                     </div>
                 </div>
 
                 <div class="form-section-card mt-3">
                     <div class="form-group mb-0">
                         <label class="form-label">Estado de la Ubicación</label>
-                        <input type="checkbox"
-                               name="is_active"
-                               id="id_location_is_active"
-                               class="switch-input switch-green"
-                               value="true"
-                               {% if not is_edit or location.is_active %}checked{% endif %}>
+                        <input type="checkbox" name="is_active" id="id_location_is_active" class="switch-input switch-green" value="true" {% if not is_edit or location.is_active %}checked{% endif %}>
                         <label class="switch-wrapper" for="id_location_is_active">
                             <span class="switch-circle"></span>
                             <span class="switch-text">Ubicación Activa</span>
@@ -78,9 +71,8 @@
                 </div>
             </div>
 
-            <!-- FOOTER -->
             <div class="modal-footer-fixed">
-                <button type="button" class="btn-dark-blue-rectangle-outline" onclick="closeModal()">
+                <button type="button" class="btn-dark-blue-rectangle-outline" data-action="close-modal">
                     <i class="fa-solid fa-xmark me-1"></i> CANCELAR
                 </button>
                 <button type="submit" class="btn-dark-blue-rectangle">

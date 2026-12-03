@@ -1,34 +1,49 @@
 {% load static %}
 <div class="table-container">
     <input type="hidden" id="server-level-indicator" value="{{ current_display_level|default:'1' }}">
+    <input type="hidden" id="server-parent-indicator" value="{{ active_parent_id|default:'' }}">
     <div class="table-scroll-top">
-        <table class="managed-table exportable-table"
-               data-title="Reporte de Ubicaciones Geográficas"
-               data-filename="Reporte_Ubicaciones"
-               data-page-size="10">
+        <table id="locations-table" class="managed-table exportable-table" data-list-url="{% url 'core:location_list' %}" data-title="Reporte de Ubicaciones Geográficas" data-filename="Reporte_Ubicaciones">
             <thead>
             <tr>
-                <th class="width-7 no-sort text-center"><i class="fa-solid fa-list-ol"></i></th>
-                <th class="width-35" data-field="name"><i class="fa-solid fa-layer-group"></i> Nombre</th>
-                <th class="width-15 no-sort text-center"><i class="fa-solid fa-sitemap"></i> Nivel</th>
-                <th class="width-20 no-sort"><i class="fa-solid fa-indent"></i> Depende De</th>
-                <th class="width-10 no-sort text-center"><i class="fa-solid fa-circle-dot"></i> Estado</th>
+                <th class="width-7 no-sort text-center" data-no-sort><i class="fa-solid fa-list-ol"></i></th>
+                <th class="width-35 sortable-header {% if current_sort_field == 'name' %}sorted-{{ current_sort_dir }}{% endif %}" data-field="name">
+                    <i class="fa-solid fa-layer-group"></i> Nombre
+                    <span class="sort-arrow" data-sort-indicator="true">{% if current_sort_field == 'name' %}
+                        {% if current_sort_dir == 'desc' %}↓{% else %}↑{% endif %}{% else %}⇅{% endif %}</span>
+                </th>
+                <th class="width-15 text-center sortable-header {% if current_sort_field == 'level' %}sorted-{{ current_sort_dir }}{% endif %}" data-field="level">
+                    <i class="fa-solid fa-sitemap"></i> Nivel
+                    <span class="sort-arrow" data-sort-indicator="true">{% if current_sort_field == 'level' %}
+                        {% if current_sort_dir == 'desc' %}↓{% else %}↑{% endif %}{% else %}⇅{% endif %}</span>
+                </th>
+                <th class="width-20 sortable-header {% if current_sort_field == 'parent' %}sorted-{{ current_sort_dir }}{% endif %}" data-field="parent">
+                    <i class="fa-solid fa-indent"></i> Depende De
+                    <span class="sort-arrow" data-sort-indicator="true">{% if current_sort_field == 'parent' %}
+                        {% if current_sort_dir == 'desc' %}↓{% else %}↑{% endif %}{% else %}⇅{% endif %}</span>
+                </th>
+                <th class="width-10 text-center sortable-header {% if current_sort_field == 'is_active' %}sorted-{{ current_sort_dir }}{% endif %}" data-field="is_active">
+                    <i class="fa-solid fa-circle-dot"></i> Estado
+                    <span class="sort-arrow" data-sort-indicator="true">{% if current_sort_field == 'is_active' %}
+                        {% if current_sort_dir == 'desc' %}↓{% else %}↑{% endif %}{% else %}⇅{% endif %}</span>
+                </th>
                 {% if perms.core.add_location or perms.core.change_location %}
-                    <th class="actions width-13 no-sort text-center"><i class="fa-solid fa-cogs"></i> Acciones</th>
+                    <th class="actions width-13 no-sort text-center" data-no-sort><i class="fa-solid fa-cogs"></i>
+                        Acciones
+                    </th>
                 {% endif %}
             </tr>
             </thead>
             <tbody id="table-body">
             {% for location in locations %}
-                <tr id="row-{{ location.id }}" data-status="{{ location.is_active|yesno:'true,false' }}">
-                    <td class="text-center">{{ forloop.counter }}</td>
+                <tr id="row-{{ location.id }}" data-row data-status="{{ location.is_active|yesno:'true,false' }}">
+                    <td class="text-center font-monospace">
+                        {% if page_obj %}{{ page_obj.start_index|add:forloop.counter0 }}{% else %}
+                            {{ forloop.counter }}{% endif %}
+                    </td>
                     <td>
                         {% if location.level < 4 %}
-                            <a href="#"
-                               class="link bold"
-                               data-action="filter-parent"
-                               data-parent-id="{{ location.id }}"
-                               title="Ver dependencias de {{ location.name }}">
+                            <a href="#" class="link bold" data-action="filter-parent" data-parent-id="{{ location.id }}" title="Ver dependencias de {{ location.name }}">
                                 {{ location.name }}
                             </a>
                         {% else %}
@@ -41,19 +56,11 @@
                     <td>
                         {% if location.parent %}
                             {% if location.parent.parent_id %}
-                                <a href="#"
-                                   class="link"
-                                   data-action="filter-parent"
-                                   data-parent-id="{{ location.parent.parent_id }}"
-                                   title="Subir a {{ location.parent.parent.name }}">
+                                <a href="#" class="link" data-action="filter-parent" data-parent-id="{{ location.parent.parent_id }}" title="Subir a {{ location.parent.parent.name }}">
                                     <i class="fa-solid fa-turn-up fa-flip-horizontal me-1"></i>{{ location.parent.name }}
                                 </a>
                             {% else %}
-                                <a href="#"
-                                   class="link"
-                                   data-action="filter-level"
-                                   data-level="1"
-                                   title="Volver al listado de Países">
+                                <a href="#" class="link" data-action="filter-level" data-level="1" title="Volver al listado de Países">
                                     <i class="fa-solid fa-turn-up fa-flip-horizontal me-1"></i>{{ location.parent.name }}
                                 </a>
                             {% endif %}
@@ -62,8 +69,7 @@
                         {% endif %}
                     </td>
                     <td class="text-center">
-                        <span id="badge-{{ location.id }}"
-                              class="badge {% if location.is_active %}badge-green{% else %}badge-red{% endif %}">
+                        <span id="badge-{{ location.id }}" class="badge {% if location.is_active %}badge-green{% else %}badge-red{% endif %}">
                             {% if location.is_active %}Activo{% else %}Inactivo{% endif %}
                         </span>
                     </td>
@@ -71,57 +77,29 @@
                         <td class="actions text-center">
                             <div class="actions-wrapper justify-content-center">
                                 {% if location.level < 4 and perms.core.add_location %}
-                                    <button type="button"
-                                            class="btn-blue-circle"
-                                            data-action="open-location-modal"
-                                            data-modal-url="{% url 'core:location_create' %}?parent_id={{ location.id }}"
-                                            title="Agregar sub-ubicación de {{ location.name }}">
+                                    <button type="button" class="btn-green-circle" data-action="open-location-modal" data-custom-modal="true" data-modal-url="{% url 'core:location_create' %}?parent_id={{ location.id }}" title="Agregar sub-ubicación de {{ location.name }}">
                                         <i class="fa-solid fa-plus"></i>
                                     </button>
                                 {% endif %}
 
                                 {% if perms.core.change_location %}
-                                    <button type="button"
-                                            class="btn-yellow-circle"
-                                            data-action="open-location-modal"
-                                            data-modal-url="{% url 'core:location_update' location.id %}"
-                                            title="Editar Ubicación">
+                                    <button type="button" class="btn-blue-circle" data-action="open-location-modal" data-custom-modal="true" data-modal-url="{% url 'core:location_update' location.id %}" title="Editar Ubicación">
                                         <i class="fa-solid fa-pen-to-square"></i>
                                     </button>
 
-                                    {% if location.is_active %}
-                                        <button type="button"
-                                                class="btn-red-circle"
-                                                data-action="toggle-location-status"
-                                                data-toggle-url="{% url 'core:location_toggle' location.id %}"
-                                                data-item-name="la ubicación {{ location.name }}"
-                                                data-is-active="true"
-                                                title="Desactivar">
-                                            <i class="fa-solid fa-toggle-off"></i>
-                                        </button>
-                                    {% else %}
-                                        <button type="button"
-                                                class="btn-green-circle"
-                                                data-action="toggle-location-status"
-                                                data-toggle-url="{% url 'core:location_toggle' location.id %}"
-                                                data-item-name="la ubicación {{ location.name }}"
-                                                data-is-active="false"
-                                                title="Activar">
-                                            <i class="fa-solid fa-toggle-on"></i>
-                                        </button>
-                                    {% endif %}
+                                    <button type="button" class="{% if location.is_active %}btn-red-circle{% else %}btn-green-circle{% endif %}" data-action="toggle-location-status" data-toggle-url="{% url 'core:location_toggle' location.id %}" data-item-name="la ubicación {{ location.name }}" data-is-active="{{ location.is_active|yesno:'true,false' }}" title="{{ location.is_active|yesno:'Desactivar,Activar' }}">
+                                        <i class="fa-solid {% if location.is_active %}fa-toggle-off{% else %}fa-toggle-on{% endif %}"></i>
+                                    </button>
                                 {% endif %}
                             </div>
                         </td>
                     {% endif %}
                 </tr>
             {% empty %}
-                <tr>
-                    <td colspan="6">
-                        <div class="no-results-content">
-                            <i class="fa-solid fa-inbox no-results-icon"></i>
-                            <p class="no-results-text">No hay ubicaciones registradas en este nivel.</p>
-                        </div>
+                <tr data-empty-row>
+                    <td colspan="6" class="table-empty-state">
+                        <i class="fa-solid fa-inbox"></i>
+                        <p class="mb-0">No hay ubicaciones registradas con los criterios seleccionados.</p>
                     </td>
                 </tr>
             {% endfor %}
@@ -129,3 +107,5 @@
         </table>
     </div>
 </div>
+
+{% include 'partials/pagination.html' %}

@@ -13,6 +13,7 @@ from django.contrib.contenttypes.models import ContentType
 from mozilla_django_oidc.auth import OIDCAuthenticationBackend
 
 from person.models import Person
+from .exceptions import DomainError
 
 logger = logging.getLogger(__name__)
 
@@ -116,15 +117,15 @@ class KeycloakOIDCBackend(OIDCAuthenticationBackend):
         ).select_related('employee_profile__employment_status').first()
 
         if not person:
-            raise Exception('No se encontró una persona registrada con esa cédula en la institución.')
+            raise DomainError('No se encontró una persona registrada con esa cédula en la institución.')
 
         employee_profile = getattr(person, 'employee_profile', None)
         if not employee_profile or not employee_profile.is_active:
-            raise Exception('Para crear usuario debe estar registrado como empleado o trabajador de la institución.')
+            raise DomainError('Para crear usuario debe estar registrado como empleado o trabajador de la institución.')
 
         employment_code = (getattr(getattr(employee_profile, 'employment_status', None), 'code', '') or '').upper()
         if employment_code not in {'EMPLEADO', 'TRABAJADOR'}:
-            raise Exception('Solo se pueden crear usuarios para registros con estado laboral EMPLEADO o TRABAJADOR.')
+            raise DomainError('Solo se pueden crear usuarios para registros con estado laboral EMPLEADO o TRABAJADOR.')
 
         generated_username = generate_keycloak_username(person.first_name, person.last_name)
 
@@ -138,16 +139,8 @@ class KeycloakOIDCBackend(OIDCAuthenticationBackend):
         person.user = user
         person.save(update_fields=['user', 'updated_at'])
 
-        normal_group, _ = Group.objects.get_or_create(name='USUARIO_NORMAL')
-        user.groups.add(normal_group)
-
-        content_type = ContentType.objects.get_for_model(Group)
-        dashboard_perm, _ = Permission.objects.get_or_create(
-            codename='dashboard_empleado',
-            content_type=content_type,
-            defaults={'name': 'Acceso dashboard empleado'},
-        )
-        user.user_permissions.add(dashboard_perm)
+        from .services import AuthService
+        AuthService._assign_default_employee_permissions(user)
 
         return user
 

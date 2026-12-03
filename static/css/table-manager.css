@@ -1043,3 +1043,14 @@ th.sorted-desc .sort-arrow {
     pointer-events: none;
     transition: opacity 0.15s ease;
 }
+
+/* Variante compacta para tablas dentro de modales */
+.modal-table-compact thead th {
+    padding: 0.65rem 0.85rem;
+    font-size: 0.78rem;
+}
+
+.modal-table-compact tbody td {
+    padding: 0.55rem 0.85rem;
+    font-size: 0.85rem;
+}

@@ -1,7 +1,7 @@
 """
 keycloak_service.py
 
-Servicio de aprovisionamiento perezoso hacia Keycloak.
+Servicio de aprovisionamiento hacia Keycloak.
 
 Se invoca DESPUÉS de que el login local (CustomLoginView) ya validó las
 credenciales contra la base de datos de Django. Este módulo NO valida

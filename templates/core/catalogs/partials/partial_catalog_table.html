@@ -1,30 +1,31 @@
 {% load static %}
 <div class="table-container">
     <div class="table-scroll-top">
-        <table class="managed-table exportable-table"
-               data-title="Reporte de Catálogos Institucionales"
-               data-filename="Reporte_Catalogos"
-               data-page-size="10">
+        <table id="catalogs-table" class="managed-table exportable-table" data-managed-table data-list-url="{% url 'core:catalog_list' %}" data-title="Reporte de Catálogos Institucionales" data-filename="Reporte_Catalogos">
             <thead>
             <tr>
-                <th class="width-7 no-sort text-center"><i class="fa-solid fa-list-ol"></i></th>
-                <th class="width-20" data-field="code"><i class="fa-solid fa-barcode"></i> Código</th>
-                <th class="width-45" data-field="name"><i class="fa-solid fa-layer-group"></i> Nombre del Catálogo</th>
-                <th class="width-13 no-sort text-center"><i class="fa-solid fa-circle-dot"></i> Estado</th>
+                <th class="width-5 no-sort text-center" data-no-sort><i class="fa-solid fa-list-ol"></i></th>
+                <th class="width-40" data-field="name"><i class="fa-solid fa-layer-group"></i> Nombre del Catálogo</th>
+                <th class="width-20 text-center" data-field="items_count"><i class="fa-solid fa-tags"></i> Ítems</th>
+                <th class="width-15 text-center" data-field="is_active"><i class="fa-solid fa-circle-dot"></i> Estado
+                </th>
                 {% if perms.core.add_catalogitem or perms.core.view_catalogitem or perms.core.change_catalog %}
-                    <th class="actions width-15 no-sort text-center"><i class="fas fa-cogs"></i> Acciones</th>
+                    <th class="actions width-20 no-sort text-center" data-no-sort><i class="fas fa-cogs"></i> Acciones
+                    </th>
                 {% endif %}
             </tr>
             </thead>
             <tbody id="table-body">
             {% for catalog in catalogs %}
-                <tr id="row-{{ catalog.id }}" data-status="{{ catalog.is_active|yesno:'true,false' }}">
-                    <td class="text-center font-monospace">{{ forloop.counter }}</td>
-                    <td><span class="badge-ip-pill">{{ catalog.code }}</span></td>
+                <tr id="row-{{ catalog.id }}" data-row data-status="{{ catalog.is_active|yesno:'true,false' }}">
+                    <td class="text-center font-monospace">
+                        {% if page_obj %}{{ page_obj.start_index|add:forloop.counter0 }}{% else %}
+                            {{ forloop.counter }}{% endif %}
+                    </td>
                     <td><strong>{{ catalog.name }}</strong></td>
+                    <td class="text-center"><span class="badge-count-pill">{{ catalog.items_count }}</span></td>
                     <td class="text-center">
-                        <span id="badge-{{ catalog.id }}"
-                              class="badge {% if catalog.is_active %}badge-green{% else %}badge-red{% endif %}">
+                        <span id="badge-{{ catalog.id }}" class="badge {% if catalog.is_active %}badge-green{% else %}badge-red{% endif %}">
                             {% if catalog.is_active %}Activo{% else %}Inactivo{% endif %}
                         </span>
                     </td>
@@ -32,56 +33,35 @@
                         <td class="actions text-center">
                             <div class="actions-wrapper justify-content-center">
                                 {% if perms.core.add_catalogitem %}
-                                    <button type="button"
-                                            class="btn-green-circle"
-                                            onclick="openAjaxModal('{% url 'core:catalog_item_modal_create' catalog.id %}')"
-                                            title="Agregar Ítem">
+                                    <button type="button" class="btn-green-circle" data-action="create-catalog-item" data-modal-url="{% url 'core:catalog_item_modal_create' catalog.id %}" title="Agregar Ítem">
                                         <i class="fa-solid fa-plus"></i>
                                     </button>
                                 {% endif %}
 
                                 {% if perms.core.view_catalogitem %}
-                                    <button type="button"
-                                            class="btn-dark-blue-circle"
-                                            onclick="openAjaxModal('{% url 'core:catalog_items_modal_list' catalog.id %}')"
-                                            title="Ver Ítems">
+                                    <button type="button" class="btn-dark-blue-circle" data-action="list-catalog-items" data-modal-url="{% url 'core:catalog_items_modal_list' catalog.id %}" title="Ver Ítems">
                                         <i class="fa-solid fa-list-check"></i>
                                     </button>
                                 {% endif %}
 
                                 {% if perms.core.change_catalog %}
-                                    <button type="button"
-                                            class="btn-blue-circle"
-                                            onclick="openAjaxModal('{% url 'core:catalog_modal_update' catalog.id %}')"
-                                            title="Editar Catálogo">
+                                    <button type="button" class="btn-blue-circle" data-action="edit-catalog" data-modal-url="{% url 'core:catalog_modal_update' catalog.id %}" title="Editar Catálogo">
                                         <i class="fa-solid fa-pen-to-square"></i>
                                     </button>
 
-                                    {% if catalog.is_active %}
-                                        <button type="button"
-                                                class="btn-red-circle"
-                                                onclick="toggleStatusAjax('{% url 'core:catalog_toggle' catalog.id %}', 'el catálogo {{ catalog.name|escapejs }}', true)"
-                                                title="Desactivar">
-                                            <i class="fa-solid fa-toggle-off"></i>
-                                        </button>
-                                    {% else %}
-                                        <button type="button"
-                                                class="btn-green-circle"
-                                                onclick="toggleStatusAjax('{% url 'core:catalog_toggle' catalog.id %}', 'el catálogo {{ catalog.name|escapejs }}', false)"
-                                                title="Activar">
-                                            <i class="fa-solid fa-toggle-on"></i>
-                                        </button>
-                                    {% endif %}
+                                    <button type="button" class="{% if catalog.is_active %}btn-red-circle{% else %}btn-green-circle{% endif %}" data-action="toggle-catalog" data-url="{% url 'core:catalog_toggle' catalog.id %}" data-name="el catálogo {{ catalog.name }}" data-status="{{ catalog.is_active|yesno:'true,false' }}" title="{{ catalog.is_active|yesno:'Desactivar,Activar' }}">
+                                        <i class="fa-solid {% if catalog.is_active %}fa-toggle-off{% else %}fa-toggle-on{% endif %}"></i>
+                                    </button>
                                 {% endif %}
                             </div>
                         </td>
                     {% endif %}
                 </tr>
             {% empty %}
-                <tr>
-                    <td colspan="5" class="text-center py-4 text-muted">
-                        <i class="fa-solid fa-inbox fa-2x mb-2 opacity-50"></i>
-                        <p class="mb-0">No hay catálogos registrados en el sistema.</p>
+                <tr data-empty-row>
+                    <td colspan="6" class="table-empty-state">
+                        <i class="fa-solid fa-inbox"></i>
+                        <p class="mb-0">No hay catálogos registrados con los criterios seleccionados.</p>
                     </td>
                 </tr>
             {% endfor %}
@@ -89,3 +69,5 @@
         </table>
     </div>
 </div>
+
+{% include 'partials/pagination.html' %}

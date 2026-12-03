@@ -1,9 +1,8 @@
-<div class="modal-overlay">
+<div class="modal-overlay" id="modal-catalog-form">
     <div class="modal-container-medium">
         <form id="catalogForm" action="{{ action_url }}" method="post" autocomplete="off" class="modal-form-layout">
             {% csrf_token %}
 
-            <!-- HEADER -->
             <div class="modal-header-medium">
                 <div class="header-content-group">
                     <div class="header-icon-circle">
@@ -13,44 +12,36 @@
                         {% if is_edit %}Editar Catálogo: {{ catalog.name }}{% else %}Nuevo Catálogo{% endif %}
                     </h3>
                 </div>
-                <button type="button" class="btn-close-circle" onclick="closeModal()" title="Cerrar">
+                <button type="button" class="btn-close-circle" data-action="close-modal" title="Cerrar">
                     <i class="fas fa-times"></i>
                 </button>
             </div>
 
-            <!-- BODY -->
-            <div class="modal-body modal-body-custom schedule-modal-body">
+            <div class="modal-body modal-body-custom">
                 <div class="form-section-card">
                     <div class="section-title">
                         <i class="fa-solid fa-info-circle text-green"></i> Información del Catálogo
                     </div>
 
-                    <div class="grid-2-cols">
-                        <div class="form-group">
-                            <label class="form-label" for="id_catalog_code">Código Único *</label>
-                            <input type="text"
-                                   name="code"
-                                   id="id_catalog_code"
-                                   class="form-control {% if is_edit %}bg-readonly{% endif %}"
-                                   placeholder="EJ: TIPO_DOCUMENTO"
-                                   value="{{ catalog.code|default:'' }}"
-                                   {% if is_edit %}readonly{% endif %}
-                                   required>
-                            <span class="form-hint">{% if is_edit %}El código no puede modificarse tras su
-                                creación.{% else %}Identificador corto en mayúsculas.{% endif %}</span>
-                            <div class="invalid-feedback" id="error-code"></div>
-                        </div>
+                    <div class="{% if is_edit %}grid-2-cols{% endif %}">
+                        {% if is_edit %}
+                            <div class="form-group">
+                                <label class="form-label" for="id_catalog_code">Código Único</label>
+                                <input type="text" id="id_catalog_code" class="form-control bg-readonly" value="{{ catalog.code }}" readonly>
+                                <span class="form-hint">El código se genera automáticamente y no es editable.</span>
+                            </div>
+                        {% endif %}
 
                         <div class="form-group">
                             <label class="form-label" for="id_catalog_name">Nombre del Catálogo *</label>
-                            <input type="text"
-                                   name="name"
-                                   id="id_catalog_name"
-                                   class="form-control"
-                                   placeholder="EJ: TIPOS DE DOCUMENTOS DE IDENTIDAD"
-                                   value="{{ catalog.name|default:'' }}"
-                                   required>
-                            <span class="form-hint">Nombre descriptivo institucional.</span>
+                            <input type="text" name="name" id="id_catalog_name" class="form-control" data-uppercase="true" placeholder="EJ: BANCOS" value="{{ catalog.name|default:'' }}" required>
+                            <span class="form-hint">
+                                {% if is_edit %}
+                                    Nombre descriptivo institucional en mayúsculas.
+                                {% else %}
+                                    Se registrará en mayúsculas y su código se generará automáticamente (ej. BANCOS).
+                                {% endif %}
+                            </span>
                             <div class="invalid-feedback" id="error-name"></div>
                         </div>
                     </div>
@@ -59,12 +50,7 @@
                 <div class="form-section-card mt-3">
                     <div class="form-group mb-0">
                         <label class="form-label">Estado del Catálogo</label>
-                        <input type="checkbox"
-                               name="is_active"
-                               id="id_catalog_is_active"
-                               class="switch-input switch-green"
-                               value="true"
-                               {% if not catalog or catalog.is_active %}checked{% endif %}>
+                        <input type="checkbox" name="is_active" id="id_catalog_is_active" class="switch-input switch-green" value="true" {% if not catalog or catalog.is_active %}checked{% endif %}>
                         <label class="switch-wrapper" for="id_catalog_is_active">
                             <span class="switch-circle"></span>
                             <span class="switch-text">Catálogo Activo</span>
@@ -73,9 +59,8 @@
                 </div>
             </div>
 
-            <!-- FOOTER CON BOTONES INSTITUCIONALES AZUL OSCURO -->
             <div class="modal-footer-fixed">
-                <button type="button" class="btn-dark-blue-rectangle-outline" onclick="closeModal()">
+                <button type="button" class="btn-dark-blue-rectangle-outline" data-action="close-modal">
                     <i class="fa-solid fa-xmark me-1"></i> CANCELAR
                 </button>
                 <button type="submit" class="btn-dark-blue-rectangle">

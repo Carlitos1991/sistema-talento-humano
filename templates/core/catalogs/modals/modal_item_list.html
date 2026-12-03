@@ -1,6 +1,5 @@
-<div class="modal-overlay">
+<div class="modal-overlay" id="modal-catalog-items" data-list-url="{% url 'core:catalog_items_modal_list' catalog.id %}">
     <div class="modal-container-xl">
-        <!-- HEADER -->
         <div class="modal-header-medium">
             <div class="header-content-group">
                 <div class="header-icon-circle">
@@ -8,55 +7,48 @@
                 </div>
                 <h3 class="header-title">Ítems del Catálogo: {{ catalog.name }}</h3>
             </div>
-            <button type="button" class="btn-close-circle" onclick="closeModal()" title="Cerrar">
+            <button type="button" class="btn-close-circle" data-action="close-modal" title="Cerrar">
                 <i class="fas fa-times"></i>
             </button>
         </div>
 
-        <!-- BODY -->
-        <div class="modal-body modal-body-custom schedule-modal-body">
-            <!-- Barra superior del modal -->
+        <div class="modal-body modal-body-custom" data-table-wrapper>
             <div class="modal-table-toolbar">
-                <input type="text"
-                       id="modal-item-search"
-                       class="table-search-input"
-                       placeholder="Buscar ítem por código o nombre...">
+                <input type="text" id="modal-item-search" data-table-search class="table-search-input" placeholder="Buscar ítem por código o nombre...">
 
                 {% if perms.core.add_catalogitem %}
-                    <button type="button"
-                            class="btn-dark-blue-rectangle"
-                            data-action="add-item"
-                            data-modal-url="{% url 'core:catalog_item_modal_create' catalog.id %}"
-                            data-catalog-id="{{ catalog.id }}">
+                    <button type="button" id="btn-add-catalog-item" class="btn-dark-blue-rectangle" data-action="add-item" data-custom-modal="true" data-modal-url="{% url 'core:catalog_item_modal_create' catalog.id %}" data-items-list-url="{% url 'core:catalog_items_modal_list' catalog.id %}">
                         <i class="fa-solid fa-plus me-1"></i> NUEVO ÍTEM
                     </button>
                 {% endif %}
             </div>
 
-            <!-- Tabla de Ítems -->
-            <div class="modal-table-container">
+            <div class="table-container">
                 <div class="table-scroll-top">
-                    <table class="managed-table modal-table" data-page-size="8">
+                    <table id="catalog-items-table" class="managed-table modal-table-compact" data-managed-table data-paginated="false">
                         <thead>
                         <tr>
-                            <th class="width-20" data-field="code">Código</th>
-                            <th class="width-45" data-field="name">Nombre / Etiqueta</th>
-                            <th class="width-15 no-sort text-center">Estado</th>
+                            <th class="width-7 no-sort text-center" data-no-sort><i class="fa-solid fa-list-ol"></i>
+                            </th>
+                            <th class="width-23" data-field="code"><i class="fa-solid fa-barcode"></i> Código</th>
+                            <th class="width-40" data-field="name"><i class="fa-solid fa-tag"></i> Nombre / Etiqueta
+                            </th>
+                            <th class="width-13 text-center" data-field="is_active">
+                                <i class="fa-solid fa-circle-dot"></i> Estado
+                            </th>
                             {% if perms.core.change_catalogitem or perms.core.delete_catalogitem %}
-                                <th class="actions width-20 no-sort text-center">Acciones</th>
+                                <th class="actions width-17 no-sort text-center" data-no-sort>
+                                    <i class="fas fa-cogs"></i> Acciones
+                                </th>
                             {% endif %}
                         </tr>
                         </thead>
                         <tbody>
                         {% for item in items %}
-                            <tr data-status="{{ item.is_active|yesno:'true,false' }}">
+                            <tr data-row data-status="{{ item.is_active|yesno:'true,false' }}">
+                                <td class="text-center font-monospace">{{ forloop.counter }}</td>
                                 <td><span class="badge-ip-pill">{{ item.code }}</span></td>
-                                <td>
-                                    <strong>{{ item.name }}</strong>
-                                    {% if item.description %}
-                                        <br><small class="text-muted">{{ item.description }}</small>
-                                    {% endif %}
-                                </td>
+                                <td><strong>{{ item.name }}</strong></td>
                                 <td class="text-center">
                                     {% if item.is_active %}
                                         <span class="badge badge-green">Activo</span>
@@ -65,28 +57,16 @@
                                     {% endif %}
                                 </td>
                                 {% if perms.core.change_catalogitem or perms.core.delete_catalogitem %}
-                                    <td class="actions">
+                                    <td class="actions text-center">
                                         <div class="actions-wrapper justify-content-center">
                                             {% if perms.core.change_catalogitem %}
-                                                <button type="button"
-                                                        class="btn-blue-circle"
-                                                        data-action="edit-item"
-                                                        data-modal-url="{% url 'core:catalog_item_modal_update' catalog.id item.id %}"
-                                                        data-catalog-id="{{ catalog.id }}"
-                                                        title="Editar Ítem">
+                                                <button type="button" class="btn-blue-circle" data-action="edit-item" data-custom-modal="true" data-modal-url="{% url 'core:catalog_item_modal_update' catalog.id item.id %}" data-items-list-url="{% url 'core:catalog_items_modal_list' catalog.id %}" title="Editar Ítem">
                                                     <i class="fa-solid fa-pen-to-square"></i>
                                                 </button>
                                             {% endif %}
 
-                                            {% if perms.core.delete_catalogitem %}
-                                                <button type="button"
-                                                        class="{% if item.is_active %}btn-red-circle{% else %}btn-green-circle{% endif %}"
-                                                        data-action="toggle-item"
-                                                        data-url="{% url 'core:catalog_item_toggle' item.id %}"
-                                                        data-name="{{ item.name }}"
-                                                        data-status="{{ item.is_active|yesno:'true,false' }}"
-                                                        data-catalog-id="{{ catalog.id }}"
-                                                        title="{{ item.is_active|yesno:'Desactivar,Activar' }}">
+                                            {% if perms.core.delete_catalogitem or perms.core.change_catalogitem %}
+                                                <button type="button" class="{% if item.is_active %}btn-red-circle{% else %}btn-green-circle{% endif %}" data-action="toggle-item" data-url="{% url 'core:catalog_item_toggle' item.id %}" data-name="el ítem {{ item.name }}" data-status="{{ item.is_active|yesno:'true,false' }}" data-items-list-url="{% url 'core:catalog_items_modal_list' catalog.id %}" title="{{ item.is_active|yesno:'Desactivar,Activar' }}">
                                                     <i class="fa-solid {% if item.is_active %}fa-toggle-off{% else %}fa-toggle-on{% endif %}"></i>
                                                 </button>
                                             {% endif %}
@@ -95,9 +75,9 @@
                                 {% endif %}
                             </tr>
                         {% empty %}
-                            <tr>
-                                <td colspan="4" class="text-center py-4 text-muted">
-                                    <i class="fa-solid fa-inbox fa-2x mb-2 opacity-50"></i>
+                            <tr data-empty-row>
+                                <td colspan="5" class="table-empty-state">
+                                    <i class="fa-solid fa-inbox"></i>
                                     <p class="mb-0">Este catálogo no tiene ítems registrados.</p>
                                 </td>
                             </tr>
@@ -108,9 +88,8 @@
             </div>
         </div>
 
-        <!-- FOOTER -->
         <div class="modal-footer-fixed">
-            <button type="button" class="btn-secondary-outline" onclick="closeModal()">
+            <button type="button" class="btn-secondary-outline" data-action="close-modal">
                 <i class="fa-solid fa-xmark me-1"></i> CERRAR
             </button>
         </div>

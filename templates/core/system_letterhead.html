@@ -1,5 +1,4 @@
-{% extends 'base.html' %}
-{% load static %}
+{% extends 'base.html' %}{% load static %}
 
 {% block title %}Configuración General y Hoja Membretada | SIGETH{% endblock %}
 
@@ -124,8 +123,7 @@
                                 <span class="box-title">Logo Institucional</span>
                                 <div class="logo-render-area">
                                     {% if configuration and configuration.logo %}
-                                        <img src="{{ configuration.logo.url }}?v={{ configuration.updated_at|date:'U' }}"
-                                             alt="Logo institucional">
+                                        <img src="{{ configuration.logo.url }}?v={{ configuration.updated_at|date:'U' }}" alt="Logo institucional">
                                     {% else %}
                                         <div class="empty-render">
                                             <i class="fa-solid fa-image"></i>
@@ -139,8 +137,7 @@
                                 <span class="box-title">Marca de Agua (Fondo)</span>
                                 <div class="logo-render-area">
                                     {% if configuration and configuration.watermark %}
-                                        <img src="{{ configuration.watermark.url }}?v={{ configuration.updated_at|date:'U' }}"
-                                             alt="Marca de agua institucional">
+                                        <img src="{{ configuration.watermark.url }}?v={{ configuration.updated_at|date:'U' }}" alt="Marca de agua institucional">
                                     {% else %}
                                         <div class="empty-render">
                                             <i class="fa-solid fa-leaf"></i>
@@ -156,8 +153,7 @@
                             <span class="box-title">Hoja Membretada (Fondo A4 para Reportes)</span>
                             <div class="letterhead-render-area">
                                 {% if configuration and configuration.letterhead %}
-                                    <img src="{{ configuration.letterhead.url }}?v={{ configuration.updated_at|date:'U' }}"
-                                         alt="Hoja membretada">
+                                    <img src="{{ configuration.letterhead.url }}?v={{ configuration.updated_at|date:'U' }}" alt="Hoja membretada">
                                 {% else %}
                                     <div class="empty-render">
                                         <i class="fa-solid fa-file-image"></i>
@@ -201,10 +197,9 @@
     </div>
 
     <!-- 3. Modal Unificado de Configuración General e Identidad Gráfica -->
-    <div id="configGeneralModal" class="modal-overlay {% if not config_form.errors %}hidden{% endif %}"
-         data-open-on-load="{% if config_form.errors %}1{% else %}0{% endif %}">
+    <div id="configGeneralModal" class="modal-overlay {% if not config_form.errors %}hidden{% endif %}" data-open-on-load="{% if config_form.errors %}1{% else %}0{% endif %}">
         <div class="modal-container-xl">
-            <form method="post" enctype="multipart/form-data" class="modal-form-layout" autocomplete="off">
+            <form id="systemConfigForm" method="post" enctype="multipart/form-data" class="modal-form-layout" autocomplete="off" novalidate>
                 {% csrf_token %}
                 <input type="hidden" name="action_type" value="setup">
 
@@ -334,14 +329,13 @@
 
                         <div class="grid-2-cols mt-3 mb-0">
                             <div class="form-group">
-                                <label class="form-label"
-                                       for="{{ config_form.talento_humano_authority_name.id_for_label }}">Autoridad de
+                                <label class="form-label" for="{{ config_form.talento_humano_authority_name.id_for_label }}">Autoridad
+                                    de
                                     Talento Humano</label>
                                 {{ config_form.talento_humano_authority_name }}
                             </div>
                             <div class="form-group">
-                                <label class="form-label"
-                                       for="{{ config_form.talento_humano_authority_position.id_for_label }}">Cargo
+                                <label class="form-label" for="{{ config_form.talento_humano_authority_position.id_for_label }}">Cargo
                                     Autoridad Talento Humano</label>
                                 {{ config_form.talento_humano_authority_position }}
                             </div>
@@ -359,17 +353,16 @@
                             <div class="form-group mb-0">
                                 <label class="form-label">Logo Institucional</label>
                                 <div class="dropzone-file" id="dropzoneLogo">
-                                    <input type="file" name="logo" id="{{ config_form.logo.id_for_label }}"
-                                           accept="image/*" class="dropzone-input">
-                                    <div class="dropzone-placeholder {% if configuration and configuration.logo %}d-none{% endif %}"
-                                         id="placeholderLogo">
+                                    <input type="file" name="logo" id="{{ config_form.logo.id_for_label }}" accept="image/*" class="dropzone-input">
+                                    <div class="dropzone-placeholder {% if configuration and configuration.logo %}d-none{% endif %}" id="placeholderLogo">
                                         <i class="fa-solid fa-cloud-arrow-up dropzone-icon"></i>
                                         <span class="dropzone-text">Arrastra el logo o <strong>haz clic aquí</strong></span>
                                         <span class="dropzone-hint">PNG o JPG con fondo transparente</span>
                                     </div>
-                                    <div class="dropzone-preview {% if not configuration or not configuration.logo %}d-none{% endif %}"
-                                         id="previewBoxLogo">
-                                        <img id="imgPreviewLogo" src="{% if configuration and configuration.logo %}{{ configuration.logo.url }}?v={{ configuration.updated_at|date:'U' }}{% endif %}" alt="Preview Logo">
+                                    <div class="dropzone-preview {% if not configuration or not configuration.logo %}d-none{% endif %}" id="previewBoxLogo">
+                                        <img id="imgPreviewLogo" src="
+
+                                                {% if configuration and configuration.logo %}{{ configuration.logo.url }}?v={{ configuration.updated_at|date:'U' }}{% endif %}" alt="Preview Logo">
                                         <span class="dropzone-filename" id="filenameLogo">Logo actual</span>
                                         <button type="button" class="btn-change-file" id="btnChangeLogo">Cambiar
                                             archivo
@@ -382,19 +375,17 @@
                             <div class="form-group mb-0">
                                 <label class="form-label">Marca de Agua (Hoja / Isotipo)</label>
                                 <div class="dropzone-file" id="dropzoneWatermark">
-                                    <input type="file" name="watermark" id="{{ config_form.watermark.id_for_label }}"
-                                           accept="image/*" class="dropzone-input">
-                                    <div class="dropzone-placeholder {% if configuration and configuration.watermark %}d-none{% endif %}"
-                                         id="placeholderWatermark">
+                                    <input type="file" name="watermark" id="{{ config_form.watermark.id_for_label }}" accept="image/*" class="dropzone-input">
+                                    <div class="dropzone-placeholder {% if configuration and configuration.watermark %}d-none{% endif %}" id="placeholderWatermark">
                                         <i class="fa-solid fa-leaf dropzone-icon"></i>
                                         <span class="dropzone-text">Arrastra la marca o <strong>haz clic aquí</strong></span>
                                         <span class="dropzone-hint">PNG o SVG con transparencia</span>
                                     </div>
-                                    <div class="dropzone-preview {% if not configuration or not configuration.watermark %}d-none{% endif %}"
-                                         id="previewBoxWatermark">
-                                        <img id="imgPreviewWatermark" src="{% if configuration and configuration.watermark %}{{ configuration.watermark.url }}?v={{ configuration.updated_at|date:'U' }}{% endif %}" alt="Preview Marca de Agua">
-                                        <span class="dropzone-filename"
-                                              id="filenameWatermark">Marca de agua actual</span>
+                                    <div class="dropzone-preview {% if not configuration or not configuration.watermark %}d-none{% endif %}" id="previewBoxWatermark">
+                                        <img id="imgPreviewWatermark" src="
+
+                                                {% if configuration and configuration.watermark %}{{ configuration.watermark.url }}?v={{ configuration.updated_at|date:'U' }}{% endif %}" alt="Preview Marca de Agua">
+                                        <span class="dropzone-filename" id="filenameWatermark">Marca de agua actual</span>
                                         <button type="button" class="btn-change-file" id="btnChangeWatermark">Cambiar
                                             archivo
                                         </button>
@@ -406,17 +397,16 @@
                             <div class="form-group mb-0">
                                 <label class="form-label">Hoja Membretada (Fondo A4 de Reportes)</label>
                                 <div class="dropzone-file" id="dropzoneLetterhead">
-                                    <input type="file" name="letterhead" id="{{ config_form.letterhead.id_for_label }}"
-                                           accept="image/*" class="dropzone-input">
-                                    <div class="dropzone-placeholder {% if configuration and configuration.letterhead %}d-none{% endif %}"
-                                         id="placeholderLetterhead">
+                                    <input type="file" name="letterhead" id="{{ config_form.letterhead.id_for_label }}" accept="image/*" class="dropzone-input">
+                                    <div class="dropzone-placeholder {% if configuration and configuration.letterhead %}d-none{% endif %}" id="placeholderLetterhead">
                                         <i class="fa-solid fa-file-image dropzone-icon"></i>
                                         <span class="dropzone-text">Arrastra la membretada o <strong>haz clic aquí</strong></span>
                                         <span class="dropzone-hint">A4 vertical (2480 × 3508 px recomendado)</span>
                                     </div>
-                                    <div class="dropzone-preview {% if not configuration or not configuration.letterhead %}d-none{% endif %}"
-                                         id="previewBoxLetterhead">
-                                       <img id="imgPreviewLetterhead" src="{% if configuration and configuration.letterhead %}{{ configuration.letterhead.url }}?v={{ configuration.updated_at|date:'U' }}{% endif %}" alt="Preview Membretada">
+                                    <div class="dropzone-preview {% if not configuration or not configuration.letterhead %}d-none{% endif %}" id="previewBoxLetterhead">
+                                        <img id="imgPreviewLetterhead" src="
+
+                                                {% if configuration and configuration.letterhead %}{{ configuration.letterhead.url }}?v={{ configuration.updated_at|date:'U' }}{% endif %}" alt="Preview Membretada">
                                         <span class="dropzone-filename" id="filenameLetterhead">Membretada actual</span>
                                         <button type="button" class="btn-change-file" id="btnChangeLetterhead">Cambiar
                                             archivo
@@ -438,8 +428,7 @@
                                     Primario</label>
                                 <div class="color-picker-row">
                                     {{ config_form.primary_color }}
-                                    <span class="font-monospace"
-                                          id="hexLabelPrimary">{{ config_form.primary_color.value|default:'#0F2C59' }}</span>
+                                    <span class="font-monospace" id="hexLabelPrimary">{{ config_form.primary_color.value|default:'#0F2C59' }}</span>
                                 </div>
                                 <span class="form-hint">Encabezados y botones principales.</span>
                             </div>
@@ -449,8 +438,7 @@
                                     Secundario</label>
                                 <div class="color-picker-row">
                                     {{ config_form.secondary_color }}
-                                    <span class="font-monospace"
-                                          id="hexLabelSecondary">{{ config_form.secondary_color.value|default:'#1E4E8C' }}</span>
+                                    <span class="font-monospace" id="hexLabelSecondary">{{ config_form.secondary_color.value|default:'#1E4E8C' }}</span>
                                 </div>
                                 <span class="form-hint">Acentos, bordes activos y degradados.</span>
                             </div>
@@ -460,8 +448,7 @@
                                     Menú Lateral</label>
                                 <div class="color-picker-row">
                                     {{ config_form.sidebar_bg_color }}
-                                    <span class="font-monospace"
-                                          id="hexLabelSidebar">{{ config_form.sidebar_bg_color.value|default:'#0B1F3F' }}</span>
+                                    <span class="font-monospace" id="hexLabelSidebar">{{ config_form.sidebar_bg_color.value|default:'#0B1F3F' }}</span>
                                 </div>
                                 <span class="form-hint">Barra lateral y fondos de acceso.</span>
                             </div>
@@ -484,5 +471,5 @@
 {% endblock %}
 
 {% block extra_js %}
-    <script src="{% static 'js/core/letterhead.js' %}"></script>
+    <script type="module" src="{% static 'js/core/letterhead.js' %}"></script>
 {% endblock %}

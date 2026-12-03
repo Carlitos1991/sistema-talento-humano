@@ -1,5 +1,4 @@
-{% extends 'base.html' %}
-{% load static %}
+{% extends 'base.html' %}{% load static %}
 
 {% block title %}Mi Perfil | SIGETH{% endblock %}
 
@@ -22,27 +21,19 @@
                 <div class="profile-avatar-wrapper">
                     <div class="profile-avatar-circle">
                         {% if user.person.photo %}
-                            <img src="{{ user.person.photo.url }}"
-                                 alt="Foto de Perfil"
-                                 id="avatarPreview"
-                                 class="profile-avatar-img">
+                            <img src="{{ user.person.photo.url }}" alt="Foto de Perfil" id="avatarPreview" class="profile-avatar-img">
                             <div id="avatarPlaceholder" class="avatar-placeholder profile-avatar-placeholder hidden">
                                 {{ user.person.first_name|default:user.username|make_list|first|upper }}
                             </div>
                         {% else %}
-                            <img src=""
-                                 alt="Preview"
-                                 id="avatarPreview"
-                                 class="profile-avatar-img hidden">
+                            <img src="" alt="Preview" id="avatarPreview" class="profile-avatar-img hidden">
                             <div class="avatar-placeholder profile-avatar-placeholder" id="avatarPlaceholder">
                                 {{ user.person.first_name|default:user.username|make_list|first|upper }}
                             </div>
                         {% endif %}
                     </div>
 
-                    <label for="id_photo"
-                           class="btn-upload-trigger profile-avatar-upload-btn"
-                           title="Subir nueva foto">
+                    <label for="id_photo" class="btn-upload-trigger profile-avatar-upload-btn" title="Subir nueva foto">
                         <i class="fa-solid fa-camera"></i>
                     </label>
                 </div>
@@ -71,11 +62,10 @@
                 </div>
             </div>
         </div>
-
         <!-- COLUMNA DERECHA: Formularios Independientes -->
-        <div class="col-md-8">
+        <div class="profile-forms-column">
             <!-- 1. FORMULARIO DE DATOS PERSONALES -->
-            <form method="post" enctype="multipart/form-data" class="form-section-card mb-4" id="profileDataForm">
+            <form method="post" enctype="multipart/form-data" class="form-section-card mb-4" id="profileDataForm" novalidate>
                 {% csrf_token %}
 
                 <div class="hidden">
@@ -86,37 +76,41 @@
                     <i class="fa-solid fa-user-pen"></i> Información Personal
                 </div>
 
-                <div class="row g-3">
-                    <div class="col-md-6 form-group">
-                        <label class="form-label">Nombres <span class="text-red">*</span></label>
+                <div class="grid-2-cols">
+                    <div class="form-group">
+                        <label class="form-label" for="{{ form.first_name.id_for_label }}">Nombres
+                            <span class="text-red">*</span></label>
                         {{ form.first_name }}
-                        {% if form.first_name.errors %}
-                            <div class="text-error small">{{ form.first_name.errors.0 }}</div>
-                        {% endif %}
+                        <div class="invalid-feedback {% if form.first_name.errors %}d-block{% endif %}" id="error-first_name">
+                            {{ form.first_name.errors|join:', ' }}
+                        </div>
                     </div>
 
-                    <div class="col-md-6 form-group">
-                        <label class="form-label">Apellidos <span class="text-red">*</span></label>
+                    <div class="form-group">
+                        <label class="form-label" for="{{ form.last_name.id_for_label }}">Apellidos
+                            <span class="text-red">*</span></label>
                         {{ form.last_name }}
-                        {% if form.last_name.errors %}
-                            <div class="text-error small">{{ form.last_name.errors.0 }}</div>
-                        {% endif %}
+                        <div class="invalid-feedback {% if form.last_name.errors %}d-block{% endif %}" id="error-last_name">
+                            {{ form.last_name.errors|join:', ' }}
+                        </div>
                     </div>
 
-                    <div class="col-md-6 form-group">
-                        <label class="form-label">Cédula / Documento <span class="text-red">*</span></label>
+                    <div class="form-group">
+                        <label class="form-label" for="{{ form.document_number.id_for_label }}">Cédula / Documento
+                            <span class="text-red">*</span></label>
                         {{ form.document_number }}
-                        {% if form.document_number.errors %}
-                            <div class="text-error small">{{ form.document_number.errors.0 }}</div>
-                        {% endif %}
+                        <div class="invalid-feedback {% if form.document_number.errors %}d-block{% endif %}" id="error-document_number">
+                            {{ form.document_number.errors|join:', ' }}
+                        </div>
                     </div>
 
-                    <div class="col-md-6 form-group">
-                        <label class="form-label">Correo Electrónico <span class="text-red">*</span></label>
+                    <div class="form-group">
+                        <label class="form-label" for="{{ form.email.id_for_label }}">Correo Electrónico
+                            <span class="text-red">*</span></label>
                         {{ form.email }}
-                        {% if form.email.errors %}
-                            <div class="text-error small">{{ form.email.errors.0 }}</div>
-                        {% endif %}
+                        <div class="invalid-feedback {% if form.email.errors %}d-block{% endif %}" id="error-email">
+                            {{ form.email.errors|join:', ' }}
+                        </div>
                     </div>
                 </div>
 
@@ -129,7 +123,7 @@
 
             <!-- 2. FORMULARIO INDEPENDIENTE DE FIRMA ELECTRÓNICA -->
             <div class="form-section-card">
-                <div class="d-flex justify-content-between align-items-center pb-2 mb-3 profile-section-header">
+                <div class="detail-card-header profile-section-header">
                     <div class="section-title mb-0 profile-section-title-clean">
                         <i class="fa-solid fa-key text-primary"></i> Firma Electrónica (.p12 / .pfx)
                     </div>
@@ -142,15 +136,12 @@
                     {% endif %}
                 </div>
 
-                <form id="signatureProfileForm"
-                      method="POST"
-                      action="{% url 'documents:upload_signature_certificate' %}"
-                      enctype="multipart/form-data">
+                <form id="signatureProfileForm" method="POST" action="{% url 'documents:upload_signature_certificate' %}" enctype="multipart/form-data" novalidate>
                     {% csrf_token %}
 
                     {% if user.signature_profile and user.signature_profile.certificate_file %}
-                        <div class="alert alert-info mb-3">
-                            <i class="fa-solid fa-certificate fa-lg me-2"></i>
+                        <div class="empty-state-notice mb-3">
+                            <i class="fa-solid fa-certificate fa-lg"></i>
                             <div>
                                 <div>
                                     <strong>Titular:</strong> {{ user.signature_profile.subject_dn|default:user.signature_name }}
@@ -166,19 +157,20 @@
                         </div>
                     {% endif %}
 
-                    <div class="row g-3">
-                        <div class="col-md-6 form-group">
-                            <label class="form-label">Archivo de Firma (.p12 / .pfx) <span
-                                    class="text-red">*</span></label>
-                            <input type="file" name="signature_file" id="id_signature_file" class="form-control"
-                                   accept=".p12,.pfx" required>
+                    <div class="grid-2-cols">
+                        <div class="form-group">
+                            <label class="form-label" for="id_signature_file">Archivo de Firma (.p12 / .pfx)
+                                <span class="text-red">*</span></label>
+                            <input type="file" name="signature_file" id="id_signature_file" class="form-control" accept=".p12,.pfx">
                             <span class="form-hint">Formatos PKCS#12 (.p12 o .pfx).</span>
+                            <div class="invalid-feedback" id="error-signature_file"></div>
                         </div>
-                        <div class="col-md-6 form-group">
-                            <label class="form-label">Contraseña del Certificado <span class="text-red">*</span></label>
-                            <input type="password" name="signature_password" id="id_signature_password"
-                                   class="form-control" placeholder="Contraseña de la firma" required>
+                        <div class="form-group">
+                            <label class="form-label" for="id_signature_password">Contraseña del Certificado
+                                <span class="text-red">*</span></label>
+                            <input type="password" name="signature_password" id="id_signature_password" class="form-control" placeholder="Contraseña de la firma">
                             <span class="form-hint">Se utiliza en memoria para verificar y registrar la vigencia de su certificado.</span>
+                            <div class="invalid-feedback" id="error-signature_password"></div>
                         </div>
                     </div>
 
@@ -194,5 +186,5 @@
 {% endblock %}
 
 {% block extra_js %}
-    <script src="{% static 'js/core/profile.js' %}"></script>
+    <script type="module" src="{% static 'js/core/profile.js' %}"></script>
 {% endblock %}

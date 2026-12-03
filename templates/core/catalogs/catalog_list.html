@@ -1,10 +1,8 @@
-{% extends 'base.html' %}
-{% load static %}
+{% extends 'base.html' %}{% load static %}
 
 {% block title %}Catálogos | SIGETH{% endblock %}
 
 {% block content %}
-    <!-- 1. Encabezado Oficial -->
     <div class="header-card">
         <div class="header-card-body">
             <h1><i class="fa-solid fa-folder-tree me-2"></i> Gestión de Catálogos</h1>
@@ -12,54 +10,37 @@
         </div>
         {% if perms.core.add_catalog %}
             <div class="header-actions">
-                <button type="button"
-                        class="btn-white-rectangle"
-                        data-action="create-catalog"
-                        data-modal-url="{% url 'core:catalog_modal_create' %}">
+                <button type="button" id="btn-create-catalog" class="btn-white-rectangle" data-action="create-catalog" data-modal-url="{% url 'core:catalog_modal_create' %}">
                     <i class="fas fa-plus me-1"></i> NUEVO CATÁLOGO
                 </button>
             </div>
         {% endif %}
     </div>
 
-    <!-- 2. Estadísticas con Filtros Rápidos y Opacidad Dinámica -->
-    <div class="stats-row" id="catalog-stats-row">
-        <div class="stat-card color-one" id="card-filter-all" data-filter="all">
-            <div class="stat-left">
-                <h3>TOTAL</h3>
-                <div class="number" id="stat-total">{{ stats_total|default:"0" }}</div>
-            </div>
-            <i class="fas fa-book-open stat-icon"></i>
-        </div>
-
-        <div class="stat-card color-two opacity-low" id="card-filter-active" data-filter="true">
-            <div class="stat-left">
-                <h3>ACTIVOS</h3>
-                <div class="number" id="stat-active">{{ stats_active|default:"0" }}</div>
-            </div>
-            <i class="fas fa-check-circle stat-icon"></i>
-        </div>
-
-        <div class="stat-card color-three opacity-low" id="card-filter-inactive" data-filter="false">
-            <div class="stat-left">
-                <h3>INACTIVOS</h3>
-                <div class="number" id="stat-inactive">{{ stats_inactive|default:"0" }}</div>
-            </div>
-            <i class="fas fa-times-circle stat-icon"></i>
-        </div>
-    </div>
-
-    <!-- 3. Contenedor de Tabla sin divs vacíos -->
     <div id="table-app">
         <div class="content-table">
             <div class="table-controls toolbar-row mb-3">
-                <div class="toolbar-center"></div>
+                <div class="toolbar-left" id="catalog-export-toolbar">
+                    <div class="table-export-btns" data-role="export-buttons">
+                        <button type="button" id="btn-export-catalogs-excel" class="btn-export-excel" data-action="export-excel" title="Exportar a Excel">
+                            <i class="fas fa-file-excel"></i> <span>Excel</span>
+                        </button>
+                        <button type="button" id="btn-export-catalogs-pdf" class="btn-export-pdf" data-action="export-pdf" title="Exportar a PDF">
+                            <i class="fas fa-file-pdf"></i> <span>PDF</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="toolbar-center">
+                    <input type="checkbox" id="show-inactive" name="show_inactive" class="switch-input switch-green" {% if request.GET.show_inactive == 'true' %}checked{% endif %}>
+                    <label class="switch-wrapper" for="show-inactive">
+                        <span class="switch-circle"></span>
+                        <span class="switch-text">Mostrar inactivos</span>
+                    </label>
+                </div>
+
                 <div class="toolbar-right">
-                    <input type="text"
-                           name="q"
-                           id="table-search"
-                           class="table-search-input table-search-input--large"
-                           placeholder="Buscar catálogo por código o nombre...">
+                    <input type="text" name="q" id="table-search" class="table-search-input table-search-input--large" value="{{ request.GET.q|default:'' }}" placeholder="Buscar catálogo por código o nombre...">
                 </div>
             </div>
 
@@ -68,10 +49,8 @@
             </div>
         </div>
     </div>
-
-    <div id="modal-root"></div>
 {% endblock %}
 
 {% block extra_js %}
-    <script src="{% static 'js/catalogs.js' %}"></script>
+    <script type="module" src="{% static 'js/core/catalogs.js' %}"></script>
 {% endblock %}

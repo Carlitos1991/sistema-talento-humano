@@ -2,6 +2,7 @@ from django.db import models
 from django.contrib.auth.models import AbstractUser
 from django.conf import settings
 from django.core.validators import RegexValidator
+from datetime import date
 
 HEX_COLOR_VALIDATOR = RegexValidator(
     regex=r'^#[0-9A-Fa-f]{6}$',
@@ -203,24 +204,9 @@ class Location(BaseModel):
         return ' > '.join(full_path[::-1])
 
     def toggle_status(self):
-        """
-        Alterna estado propio y propaga el MISMO estado a todos los descendientes.
-        """
-        new_status = not self.is_active
-        self.is_active = new_status
-        self.save()
-
-        # Propagación recursiva a los hijos
-        self._propagate_status(self, new_status)
-
-    def _propagate_status(self, location, status):
-        # Obtenemos los hijos directos
-        children = location.children.all()
-        for child in children:
-            child.is_active = status
-            child.save()
-            # Llamada recursiva para los hijos de los hijos
-            self._propagate_status(child, status)
+        """Alterna únicamente el estado del registro actual."""
+        self.is_active = not self.is_active
+        self.save(update_fields=['is_active', 'updated_at'])
 
 
 class SystemConfiguration(BaseModel):
@@ -358,12 +344,8 @@ class SystemConfiguration(BaseModel):
 
     @classmethod
     def get_current(cls):
-        """
-        Obtiene la configuración activa vigente.
-        Retorna la configuración más reciente que esté activa.
-        """
-        from django.utils import timezone
+        """Retorna la configuración activa vigente a la fecha actual."""
         return cls.objects.filter(
             is_active=True,
-            effective_date__lte=timezone.now().date()
-        ).first()
+            effective_date__lte=date.today(),
+        ).order_by('-effective_date').first()

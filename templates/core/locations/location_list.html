@@ -1,10 +1,8 @@
-{% extends 'base.html' %}
-{% load static %}
+{% extends 'base.html' %}{% load static %}
 
 {% block title %}Ubicaciones | SIGETH{% endblock %}
 
 {% block content %}
-    <!-- 1. Encabezado Oficial -->
     <div class="header-card">
         <div class="header-card-body">
             <h1><i class="fa-solid fa-earth-americas me-2"></i> Gestión de Ubicaciones</h1>
@@ -12,15 +10,13 @@
         </div>
         {% if perms.core.add_location %}
             <div class="header-actions">
-                <button type="button" class="btn-white-rectangle"
-                        data-modal-url="{% url 'core:location_create' %}">
-                    <i class="fa-solid fa-plus me-1"></i> NUEVA UBICACIÓN
+                <button type="button" id="btn-create-location" class="btn-white-rectangle" data-action="create-location" data-custom-modal="true" data-base-create-url="{% url 'core:location_create' %}" data-modal-url="{% url 'core:location_create' %}?level=1">
+                    <i class="fa-solid fa-plus me-1"></i> <span id="btn-create-location-label">NUEVO PAÍS</span>
                 </button>
             </div>
         {% endif %}
     </div>
 
-    <!-- 2. Estadísticas por Nivel Jerárquico -->
     <div class="stats-row" id="location-stats-row">
         <div class="stat-card color-one" id="card-filter-1" data-level="1">
             <div class="stat-left">
@@ -55,19 +51,33 @@
         </div>
     </div>
 
-    <!-- 3. Contenedor de Tabla -->
     <div id="table-app">
         <div class="content-table">
             <div class="table-controls toolbar-row mb-3">
-                <div class="toolbar-center"></div>
+                <div class="toolbar-left" id="location-export-toolbar">
+                    <div class="table-export-btns" data-role="export-buttons">
+                        <button type="button" id="btn-export-locations-excel" class="btn-export-excel" data-action="export-excel" title="Exportar a Excel">
+                            <i class="fas fa-file-excel"></i> <span>Excel</span>
+                        </button>
+                        <button type="button" id="btn-export-locations-pdf" class="btn-export-pdf" data-action="export-pdf" title="Exportar a PDF">
+                            <i class="fas fa-file-pdf"></i> <span>PDF</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="toolbar-center">
+                    <input type="checkbox" id="show-inactive" name="show_inactive" class="switch-input switch-green" {% if request.GET.show_inactive == 'true' %}checked{% endif %}>
+                    <label class="switch-wrapper" for="show-inactive">
+                        <span class="switch-circle"></span>
+                        <span class="switch-text">Mostrar inactivos</span>
+                    </label>
+                </div>
+
                 <div class="toolbar-right">
-                    <input type="text"
-                           name="q"
-                           id="table-search"
-                           class="table-search-input table-search-input--large"
-                           placeholder="Buscar por nombre de ubicación...">
+                    <input type="text" name="q" id="table-search" class="table-search-input table-search-input--large" value="{{ request.GET.q|default:'' }}" placeholder="Buscar por nombre de ubicación...">
                 </div>
             </div>
+
             <div id="table-content-wrapper">
                 {% include 'core/locations/partials/partial_location_table.html' %}
             </div>
@@ -76,5 +86,5 @@
 {% endblock %}
 
 {% block extra_js %}
-    <script src="{% static 'js/locations.js' %}"></script>
+    <script type="module" src="{% static 'js/core/locations.js' %}"></script>
 {% endblock %}

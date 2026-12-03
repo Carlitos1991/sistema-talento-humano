@@ -1,10 +1,9 @@
-<div class="modal-overlay">
+<div class="modal-overlay" id="modal-catalog-item-form">
     <div class="modal-container-medium">
         <form id="catalogItemForm" action="{{ action_url }}" method="post" autocomplete="off" class="modal-form-layout">
             {% csrf_token %}
             <input type="hidden" name="catalog" value="{{ catalog.id }}">
 
-            <!-- HEADER -->
             <div class="modal-header-medium">
                 <div class="header-content-group">
                     <div class="header-icon-circle">
@@ -15,66 +14,45 @@
                             {{ catalog.name }}{% endif %}
                     </h3>
                 </div>
-                <button type="button" class="btn-close-circle" onclick="closeModal()" title="Cerrar">
+                <button type="button" class="btn-close-circle" data-action="close-modal" title="Cerrar">
                     <i class="fas fa-times"></i>
                 </button>
             </div>
 
-            <!-- BODY -->
-            <div class="modal-body modal-body-custom schedule-modal-body">
+            <div class="modal-body modal-body-custom">
                 <div class="form-section-card">
                     <div class="section-title">
                         <i class="fa-solid fa-barcode text-green"></i> Datos del Ítem
                     </div>
 
-                    <div class="grid-2-cols">
-                        <div class="form-group">
-                            <label class="form-label" for="id_item_code">Código del Ítem *</label>
-                            <input type="text"
-                                   name="code"
-                                   id="id_item_code"
-                                   class="form-control {% if is_edit %}bg-readonly{% endif %}"
-                                   placeholder="EJ: CED"
-                                   value="{{ item.code|default:'' }}"
-                                   {% if is_edit %}readonly{% endif %}
-                                   required>
-                            <span class="form-hint">Clave única dentro de este catálogo.</span>
-                            <div class="invalid-feedback" id="error-code"></div>
-                        </div>
+                    <div class="{% if is_edit %}grid-2-cols{% endif %}">
+                        {% if is_edit %}
+                            <div class="form-group">
+                                <label class="form-label" for="id_item_code">Código del Ítem</label>
+                                <input type="text" id="id_item_code" class="form-control bg-readonly" value="{{ item.code }}" readonly>
+                                <span class="form-hint">El código se genera automáticamente y no es editable.</span>
+                            </div>
+                        {% endif %}
 
                         <div class="form-group">
                             <label class="form-label" for="id_item_name">Nombre / Etiqueta *</label>
-                            <input type="text"
-                                   name="name"
-                                   id="id_item_name"
-                                   class="form-control"
-                                   placeholder="EJ: CÉDULA DE CIUDADANÍA"
-                                   value="{{ item.name|default:'' }}"
-                                   required>
-                            <span class="form-hint">Texto visible en las listas desplegables.</span>
+                            <input type="text" name="name" id="id_item_name" class="form-control" data-uppercase="true" placeholder="EJ: CÉDULA DE CIUDADANÍA" value="{{ item.name|default:'' }}" required>
+                            <span class="form-hint">
+                                {% if is_edit %}
+                                    Texto visible en las listas desplegables en mayúsculas.
+                                {% else %}
+                                    Se registrará en mayúsculas y su código se generará automáticamente.
+                                {% endif %}
+                            </span>
                             <div class="invalid-feedback" id="error-name"></div>
                         </div>
-                    </div>
-
-                    <div class="form-group mt-3 mb-0">
-                        <label class="form-label" for="id_item_description">Descripción / Detalle</label>
-                        <textarea name="description"
-                                  id="id_item_description"
-                                  class="form-control"
-                                  rows="2"
-                                  placeholder="Opcional: información adicional o fundamento legal...">{{ item.description|default:'' }}</textarea>
                     </div>
                 </div>
 
                 <div class="form-section-card mt-3">
                     <div class="form-group mb-0">
                         <label class="form-label">Estado del Ítem</label>
-                        <input type="checkbox"
-                               name="is_active"
-                               id="id_item_is_active"
-                               class="switch-input switch-green"
-                               value="true"
-                               {% if not item or item.is_active %}checked{% endif %}>
+                        <input type="checkbox" name="is_active" id="id_item_is_active" class="switch-input switch-green" value="true" {% if not item or item.is_active %}checked{% endif %}>
                         <label class="switch-wrapper" for="id_item_is_active">
                             <span class="switch-circle"></span>
                             <span class="switch-text">Ítem Activo</span>
@@ -83,10 +61,11 @@
                 </div>
             </div>
 
-            <!-- FOOTER -->
             <div class="modal-footer-fixed">
-                <button type="button" class="btn-secondary-outline" onclick="closeModal()">Cancelar</button>
-                <button type="submit" class="btn-success">
+                <button type="button" class="btn-dark-blue-rectangle-outline" data-action="close-modal">
+                    <i class="fa-solid fa-xmark me-1"></i> CANCELAR
+                </button>
+                <button type="submit" class="btn-dark-blue-rectangle">
                     <i class="fas fa-save me-1"></i> {% if is_edit %}ACTUALIZAR ÍTEM{% else %}GUARDAR ÍTEM{% endif %}
                 </button>
             </div>

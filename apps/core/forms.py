@@ -3,9 +3,14 @@ Módulo de Formularios Centrales y Utilidades Base (Core).
 Provee el mixin fundamental `BaseFormMixin` para estandarizar clases CSS corporativas
 y los formularios de validación del lado del servidor para el módulo Core.
 """
-from django import forms
-from .models import Catalog, CatalogItem, Location, SystemConfiguration, User
+import re
 from datetime import date
+
+import unicodedata
+from django import forms
+
+from .models import Catalog, CatalogItem
+from .models import Location, SystemConfiguration, User
 
 
 # ==============================================================================
@@ -14,12 +19,14 @@ from datetime import date
 class BaseFormMixin:
     """
     Mixin central que inyecta las clases CSS estándar de SIGETH en los widgets
-    sin sobrescribir atributos previamente definidos.
+    y suprime el atributo HTML5 `required` para delegar la validación al backend.
     """
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
+            field.widget.attrs.pop('required', None)
+            field.widget.use_required_attribute = False
             existing_classes = field.widget.attrs.get('class', '').split()
 
             if isinstance(field.widget, forms.CheckboxInput):
@@ -28,8 +35,7 @@ class BaseFormMixin:
             elif isinstance(field.widget, forms.Select):
                 if 'form-control' not in existing_classes:
                     existing_classes.append('form-control')
-                if 'select2' not in existing_classes:
-                    existing_classes.append('select2')
+                field.widget.attrs.setdefault('data-select2', 'true')
             else:
                 if 'input-field' not in existing_classes:
                     existing_classes.append('input-field')
@@ -63,105 +69,102 @@ class UserProfileForm(BaseFormMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        if self.instance and hasattr(self.instance, 'person') and self.instance.person:
-            self.fields['document_number'].initial = self.instance.person.document_number
-            self.fields['photo'].initial = self.instance.person.photo
-
-    def save(self, *args, **kwargs):
-        user = super().save(*args, **kwargs)
-        if self.cleaned_data.get('photo') or self.cleaned_data.get('document_number'):
-            from person.models import Person
-            person, _ = Person.objects.get_or_create(user=user)
-            if self.cleaned_data.get('photo'):
-                person.photo = self.cleaned_data['photo']
-            if self.cleaned_data.get('document_number'):
-                person.document_number = self.cleaned_data['document_number']
-            person.save()
-        return user
+        self.fields['first_name'].widget.attrs['data-uppercase'] = 'true'
+        self.fields['last_name'].widget.attrs['data-uppercase'] = 'true'
+        person = getattr(self.instance, 'person', None) if self.instance else None
+        if person:
+            self.fields['document_number'].initial = person.document_number
+            self.fields['photo'].initial = person.photo
 
 
 # ==============================================================================
 # 3. CATÁLOGOS DEL SISTEMA
 # ==============================================================================
+def generate_catalog_code(name: str) -> str:
+    """Convierte un nombre en código institucional en MAYÚSCULAS_CON_GUIONES_BAJOS."""
+    normalized = unicodedata.normalize('NFKD', name or '').encode('ascii', 'ignore').decode('ascii')
+    cleaned = re.sub(r'[^A-Za-z0-9]+', '_', normalized.strip().upper())
+    return cleaned.strip('_')
+
+
 class CatalogForm(BaseFormMixin, forms.ModelForm):
     """Formulario de validación para cabeceras de catálogos paramétricos."""
 
     class Meta:
         model = Catalog
-        fields = ['name', 'code', 'is_active']
+        fields = ['name', 'is_active']
         widgets = {
-            'name': forms.TextInput(attrs={'placeholder': 'Ej: ESTADO CIVIL'}),
-            'code': forms.TextInput(attrs={'placeholder': 'Ej: CAT_ESTADO_CIVIL'}),
+            'name': forms.TextInput(attrs={'placeholder': 'EJ: BANCOS'}),
         }
         labels = {
             'name': 'Nombre del Catálogo',
-            'code': 'Código Único',
             'is_active': 'Activo',
         }
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        if self.instance and self.instance.pk:
-            self.fields['code'].required = False
-
-    def clean_code(self):
-        if self.instance and self.instance.pk:
-            return self.instance.code
-        code = (self.cleaned_data.get('code') or '').strip().upper()
-        if not code:
-            raise forms.ValidationError('El código es obligatorio.')
-        if Catalog.objects.filter(code=code).exists():
-            raise forms.ValidationError('Ya existe un catálogo con este código.')
-        return code
 
     def clean_name(self):
         name = (self.cleaned_data.get('name') or '').strip().upper()
         if not name:
-            raise forms.ValidationError('El nombre es obligatorio.')
+            raise forms.ValidationError('El nombre del catálogo es obligatorio.')
+
         qs = Catalog.objects.filter(name__iexact=name)
         if self.instance and self.instance.pk:
             qs = qs.exclude(pk=self.instance.pk)
         if qs.exists():
             raise forms.ValidationError('Ya existe un catálogo con este nombre.')
+
+        if not (self.instance and self.instance.pk):
+            generated_code = generate_catalog_code(name)
+            if not generated_code:
+                raise forms.ValidationError('El nombre debe contener letras o números válidos.')
+            if Catalog.objects.filter(code__iexact=generated_code).exists():
+                raise forms.ValidationError(
+                    f'Ya existe un catálogo con el código generado "{generated_code}".'
+                )
+            self.cleaned_data['generated_code'] = generated_code
+
         return name
 
 
 class CatalogItemForm(BaseFormMixin, forms.ModelForm):
-    """Formulario de validación para elementos individuales dentro de un catálogo."""
+    """Formulario de validación para ítems pertenecientes a un catálogo."""
 
     class Meta:
         model = CatalogItem
-        fields = ['name', 'code', 'is_active']
+        fields = ['name', 'is_active']
         widgets = {
-            'name': forms.TextInput(attrs={'placeholder': 'Ej: SOLTERO/A'}),
-            'code': forms.TextInput(attrs={'placeholder': 'Ej: SOL'}),
+            'name': forms.TextInput(attrs={'placeholder': 'EJ: CÉDULA DE CIUDADANÍA'}),
         }
         labels = {
-            'name': 'Nombre del Ítem',
-            'code': 'Código',
+            'name': 'Nombre / Etiqueta',
             'is_active': 'Activo',
         }
 
     def __init__(self, *args, catalog=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.catalog = catalog or getattr(self.instance, 'catalog', None)
-        if self.instance and self.instance.pk:
-            self.fields['code'].required = False
-
-    def clean_code(self):
-        if self.instance and self.instance.pk:
-            return self.instance.code
-        code = (self.cleaned_data.get('code') or '').strip().upper()
-        if not code:
-            raise forms.ValidationError('El código del ítem es obligatorio.')
-        if self.catalog and CatalogItem.objects.filter(catalog=self.catalog, code=code).exists():
-            raise forms.ValidationError('Ya existe un ítem con este código dentro del catálogo.')
-        return code
 
     def clean_name(self):
         name = (self.cleaned_data.get('name') or '').strip().upper()
         if not name:
-            raise forms.ValidationError('El nombre es obligatorio.')
+            raise forms.ValidationError('El nombre del ítem es obligatorio.')
+
+        if self.catalog:
+            qs = CatalogItem.objects.filter(catalog=self.catalog, name__iexact=name)
+            if self.instance and self.instance.pk:
+                qs = qs.exclude(pk=self.instance.pk)
+            if qs.exists():
+                raise forms.ValidationError('Ya existe un ítem con este nombre en el catálogo.')
+
+            if not (self.instance and self.instance.pk):
+                generated_code = generate_catalog_code(name)
+                if not generated_code:
+                    raise forms.ValidationError('El nombre debe contener letras o números válidos.')
+                if CatalogItem.objects.filter(catalog=self.catalog, code__iexact=generated_code).exists():
+                    raise forms.ValidationError(
+                        f'Ya existe un ítem con el código generado "{generated_code}" en este catálogo.'
+                    )
+                self.cleaned_data['generated_code'] = generated_code
+
         return name
 
 
@@ -175,27 +178,37 @@ class LocationForm(BaseFormMixin, forms.ModelForm):
         model = Location
         fields = ['name', 'level', 'parent', 'is_active']
         widgets = {
-            'name': forms.TextInput(attrs={'placeholder': 'Nombre de la localidad geográfica'}),
-            'level': forms.NumberInput(attrs={'min': '1', 'max': '4', 'placeholder': 'Nivel (1 a 4)'}),
+            'name': forms.TextInput(attrs={'placeholder': 'EJ: LOJA'}),
+            'level': forms.HiddenInput(),
             'parent': forms.Select(),
         }
         labels = {
-            'name': 'Nombre',
+            'name': 'Nombre de la Ubicación',
             'level': 'Nivel Jerárquico',
-            'parent': 'Ubicación Padre',
+            'parent': 'Depende de (Ubicación Padre)',
             'is_active': 'Activo',
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, target_level: int | None = None, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['parent'].queryset = Location.objects.filter(is_active=True).order_by('level', 'name')
-        self.fields['parent'].empty_label = '--------- (Nivel Raíz / País) ---------'
+        self.fields['level'].required = False
+        self.fields['parent'].required = False
+
         if self.instance and self.instance.pk:
-            self.fields['level'].required = False
-            self.fields['parent'].required = False
+            effective_level = self.instance.level
+        else:
+            effective_level = target_level or int(self.data.get('level') or self.initial.get('level') or 1)
+
+        if effective_level > 1:
+            self.fields['parent'].queryset = Location.objects.filter(
+                level=effective_level - 1,
+                is_active=True,
+            ).order_by('name')
+        else:
+            self.fields['parent'].queryset = Location.objects.none()
 
     def clean_name(self):
-        name = (self.cleaned_data.get('name') or '').strip().title()
+        name = (self.cleaned_data.get('name') or '').strip().upper()
         if not name:
             raise forms.ValidationError('El nombre de la ubicación es obligatorio.')
         return name
@@ -203,21 +216,35 @@ class LocationForm(BaseFormMixin, forms.ModelForm):
     def clean(self):
         cleaned_data = super().clean()
         name = cleaned_data.get('name')
+
         if self.instance and self.instance.pk:
             level = self.instance.level
             parent = self.instance.parent
             cleaned_data['level'] = level
             cleaned_data['parent'] = parent
         else:
-            level = cleaned_data.get('level') or 1
-            parent = cleaned_data.get('parent')
+            try:
+                level = int(cleaned_data.get('level') or 1)
+            except (TypeError, ValueError):
+                level = 1
 
-        if name:
+            parent = cleaned_data.get('parent')
+            if parent:
+                level = min(parent.level + 1, 4)
+            elif level > 1:
+                parent_labels = {2: 'un País', 3: 'una Provincia', 4: 'una Ciudad'}
+                self.add_error('parent', f'Debe seleccionar {parent_labels.get(level, "una ubicación padre")}.')
+
+            cleaned_data['level'] = level
+            cleaned_data['parent'] = parent
+
+        if name and not self.errors.get('parent'):
             qs_dup = Location.objects.filter(name__iexact=name, level=level, parent=parent)
             if self.instance and self.instance.pk:
                 qs_dup = qs_dup.exclude(pk=self.instance.pk)
             if qs_dup.exists():
                 self.add_error('name', f'Ya existe una ubicación con el nombre "{name}" en este nivel.')
+
         return cleaned_data
 
 
@@ -238,11 +265,21 @@ class SystemLetterheadForm(BaseFormMixin, forms.ModelForm):
         }
 
 
-class SystemConfigurationSetupForm(forms.ModelForm):
+class SystemConfigurationSetupForm(BaseFormMixin, forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if not self.is_bound:
             self.initial['effective_date'] = date.today().strftime('%Y-%m-%d')
+        for upper_field in (
+                'institution_name',
+                'city',
+                'max_authority_name',
+                'max_authority_position',
+                'talento_humano_authority_name',
+                'talento_humano_authority_position',
+        ):
+            if upper_field in self.fields:
+                self.fields[upper_field].widget.attrs['data-uppercase'] = 'true'
 
     class Meta:
         model = SystemConfiguration

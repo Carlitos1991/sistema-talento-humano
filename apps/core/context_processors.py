@@ -15,12 +15,9 @@ def system_branding(request):
         'theme_sidebar_bg_color': '#0B1F3F',
     }
     try:
-        from core.models import SystemConfiguration
+        from core.selectors import get_active_system_configuration
 
-        current_config = (
-                SystemConfiguration.get_current()
-                or SystemConfiguration.objects.filter(is_active=True).order_by('-effective_date').first()
-        )
+        current_config = get_active_system_configuration()
         if not current_config:
             return defaults
 

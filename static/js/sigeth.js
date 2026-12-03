@@ -191,6 +191,7 @@ export function openModal(modalId) {
     if (!modal) return;
 
     savedScrollY = window.scrollY;
+    document.documentElement.classList.add('no-scroll');
     document.body.classList.add('no-scroll');
     modal.classList.remove('hidden');
     initWidgets(modal);
@@ -199,6 +200,7 @@ export function openModal(modalId) {
 
 export async function openAjaxModal(url, onLoaded = null) {
     savedScrollY = window.scrollY;
+    document.documentElement.classList.add('no-scroll');
     document.body.classList.add('no-scroll');
 
     try {
@@ -220,6 +222,7 @@ export async function openAjaxModal(url, onLoaded = null) {
         if (typeof onLoaded === 'function') onLoaded(root);
     } catch (err) {
         if (err.message === 'SESSION_EXPIRED') return;
+        document.documentElement.classList.remove('no-scroll');
         document.body.classList.remove('no-scroll');
         window.scrollTo(0, savedScrollY);
         Swal.fire({icon: 'error', title: 'Error', text: 'No se pudo cargar la ventana.'});
@@ -248,6 +251,7 @@ export function closeModal(modalId = null) {
         root.innerHTML = '';
     }
 
+    document.documentElement.classList.remove('no-scroll');
     document.body.classList.remove('no-scroll');
     window.scrollTo(0, savedScrollY);
 }
@@ -353,14 +357,18 @@ export async function deleteRecordAjax(url, itemName, onSuccess = null) {
 }
 
 function renderFormErrors(form, data) {
-    const lines = [];
-    if (data.errors) {
+    let hasFieldErrors = false;
+    let firstInvalidInput = null;
+
+    if (data.errors && typeof data.errors === 'object') {
         Object.entries(data.errors).forEach(([field, rawMsg]) => {
             const msg = Array.isArray(rawMsg) ? rawMsg[0] : rawMsg;
             const input = form.querySelector(`[name="${field}"]`);
-            let labelText = field;
 
             if (input) {
+                hasFieldErrors = true;
+                if (!firstInvalidInput) firstInvalidInput = input;
+
                 input.classList.add('is-invalid');
                 const container = input.closest('.form-group') || input.parentElement;
                 const feedback = container?.querySelector('.invalid-feedback');
@@ -368,15 +376,22 @@ function renderFormErrors(form, data) {
                     feedback.textContent = msg;
                     feedback.classList.remove('hidden');
                 }
-                const label = container?.querySelector('label') || form.querySelector(`label[for="${input.id}"]`);
-                if (label) labelText = label.textContent.replace(/[*:]/g, '').trim();
             }
-            lines.push(`• ${labelText}: ${msg}`);
         });
     }
 
-    const errorText = lines.length ? lines.join('\n') : (data.message || 'Existen errores en el formulario.');
-    Swal.fire({icon: 'warning', title: 'Atención', text: errorText, confirmButtonText: 'Entendido'});
+    if (firstInvalidInput) {
+        firstInvalidInput.focus();
+    }
+
+    if (!hasFieldErrors) {
+        Swal.fire({
+            icon: 'warning',
+            title: 'Atención',
+            text: data.message || 'Existen errores en el formulario.',
+            confirmButtonText: 'Entendido'
+        });
+    }
 }
 
 // ─── 7. UTILIDADES UI TRANSVERSALES ──────────────────────────────────────────

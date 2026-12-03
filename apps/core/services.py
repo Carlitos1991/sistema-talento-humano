@@ -19,9 +19,10 @@ from django.db.models import Count, Q
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.html import strip_tags
 
 from .auth import generate_keycloak_username
+from .exceptions import DomainError
+from .forms import generate_catalog_code
 from .keycloak_service import (
     create_keycloak_user,
     ensure_keycloak_account,
@@ -33,7 +34,7 @@ from .keycloak_service import (
     set_keycloak_password,
     update_keycloak_user,
 )
-from .models import SystemConfiguration
+from .models import Catalog, CatalogItem, Location, SystemConfiguration
 
 logger = logging.getLogger(__name__)
 
@@ -69,7 +70,7 @@ class AuthService:
     """Servicio de gestión de sesiones, contraseñas y cuentas de usuario."""
 
     @staticmethod
-    def handle_post_login(request, user, plain_password: str | None) -> None:
+    def handle_post_login(current_session_key: str | None, user, plain_password: str | None) -> None:
         """Aprovisiona cuenta en Keycloak y cierra sesiones previas del usuario."""
         try:
             person = safe_related(user, 'person', None)
@@ -86,7 +87,6 @@ class AuthService:
                 getattr(user, 'username', '?'),
             )
 
-        current_session_key = request.session.session_key
         user_id = str(user.id)
         active_sessions = Session.objects.filter(expire_date__gte=timezone.now())
         sessions_to_delete = [
@@ -143,15 +143,13 @@ class AuthService:
         return user, None
 
     @staticmethod
-    def _send_local_password_reset_email(user, email: str, request) -> None:
+    def _send_local_password_reset_email(user, email: str, reset_url_builder) -> None:
         """Envía enlace firmado localmente cuando Keycloak no está disponible."""
         token = signing.dumps(
             {'user_id': user.pk, 'password_marker': user.password},
             salt=LOCAL_PASSWORD_RESET_SALT,
         )
-        reset_url = request.build_absolute_uri(
-            reverse('core:local_password_reset', kwargs={'token': token})
-        )
+        reset_url = reset_url_builder(token)
         full_name = user.get_full_name() or user.username
 
         plain_text_body = (
@@ -179,16 +177,21 @@ class AuthService:
             raise RuntimeError('El servidor SMTP no confirmó el envío del correo.')
 
     @classmethod
-    def request_password_recovery(cls, request, identifier: str, birth_date_raw: str) -> dict:
+    def request_password_recovery(
+            cls,
+            identifier: str,
+            birth_date_raw: str,
+            login_redirect_url: str,
+            reset_url_builder,
+    ) -> dict:
         """Valida identidad del servidor y dispara el correo de recuperación."""
-        from datetime import date
         from employee.models import Employee
         from person.models import Person
 
         try:
             parsed_birth_date = date.fromisoformat(birth_date_raw.strip())
-        except ValueError:
-            return {'status': 'error', 'message': 'El formato de la fecha de nacimiento no es válido.'}
+        except ValueError as exc:
+            raise DomainError('El formato de la fecha de nacimiento no es válido.') from exc
 
         user_model = get_user_model()
         identifier_clean = identifier.strip()
@@ -213,44 +216,39 @@ class AuthService:
             user = safe_related(person, 'user', None) if person else None
 
         if person is None:
-            return {'status': 'error', 'message': 'No se encontró un registro asociado a este usuario o correo.'}
+            raise DomainError('No se encontró un registro asociado a este usuario o correo.')
 
         if not person.birth_date or person.birth_date != parsed_birth_date:
-            return {'status': 'error', 'message': 'La fecha de nacimiento no coincide con nuestros registros.'}
+            raise DomainError('La fecha de nacimiento no coincide con nuestros registros.')
 
         institutional_data = safe_related(safe_related(person, 'employee_profile', None), 'institutional_data', None)
         institutional_email = getattr(institutional_data, 'institutional_email', None)
         if not institutional_email:
-            return {'status': 'error', 'message': 'No existe un correo institucional registrado para esta persona.'}
+            raise DomainError('No existe un correo institucional registrado para esta persona.')
 
         user, error_msg = cls._get_or_create_local_employee_user(person, institutional_email)
         if error_msg:
-            return {'status': 'error', 'message': error_msg}
+            raise DomainError(error_msg)
 
-        redirect_to = request.build_absolute_uri(reverse('core:login'))
-        reset_result = provision_and_send_password_reset(person, user, redirect_to)
+        reset_result = provision_and_send_password_reset(person, user, login_redirect_url)
 
         if reset_result['status'] != 'ok':
             if reset_result.get('reason') == 'sin email':
-                return {
-                    'status': 'error',
-                    'message': 'El usuario no tiene un correo configurado para recibir el enlace.',
-                }
+                raise DomainError('El usuario no tiene un correo configurado para recibir el enlace.')
             try:
-                cls._send_local_password_reset_email(user, institutional_email.lower(), request)
+                cls._send_local_password_reset_email(user, institutional_email.lower(), reset_url_builder)
                 logger.warning("[AUTH][RESET] Fallback local utilizado para user_id=%s", user.pk)
                 return {
+                    'ok': True,
                     'status': 'success',
                     'message': f'Se ha enviado un enlace seguro de recuperación al correo {mask_email(institutional_email.lower())}',
                 }
-            except Exception:
+            except Exception as exc:
                 logger.exception("[AUTH][RESET] Error en recuperación local para user_id=%s", user.pk)
-                return {
-                    'status': 'error',
-                    'message': 'No se pudo enviar el correo de recuperación. Intente más tarde.',
-                }
+                raise DomainError('No se pudo enviar el correo de recuperación. Intente más tarde.') from exc
 
         return {
+            'ok': True,
             'status': 'success',
             'message': f"Se ha enviado un enlace seguro de recuperación al correo {mask_email(reset_result['email'])}",
         }
@@ -345,7 +343,12 @@ class AuthService:
         return True, 'Contraseña actualizada y sincronizada correctamente.', 200
 
     @classmethod
-    def self_register_employee(cls, request, document_number: str) -> dict:
+    def self_register_employee(
+            cls,
+            document_number: str,
+            login_redirect_url: str,
+            reset_url_builder,
+    ) -> dict:
         """Crea o vincula la cuenta de acceso de un servidor activo por número de cédula."""
         from person.models import Person
 
@@ -358,39 +361,29 @@ class AuthService:
         ).first()
 
         if not person:
-            return {'status': 'error', 'message': 'No se encontró una persona registrada con esa cédula.'}
+            raise DomainError('No se encontró una persona registrada con esa cédula.')
 
         existing_user = safe_related(person, 'user', None)
         if existing_user and existing_user.is_active:
-            return {
-                'status': 'error',
-                'message': (
-                    f'Ya existe una cuenta registrada para esta cédula (usuario: {existing_user.username}). '
-                    'Si no recuerda su clave, utilice la opción "¿Olvidaste tu contraseña?".'
-                ),
-            }
+            raise DomainError(
+                f'Ya existe una cuenta registrada para esta cédula (usuario: {existing_user.username}). '
+                'Si no recuerda su clave, utilice la opción "¿Olvidaste tu contraseña?".'
+            )
 
         employee_profile = safe_related(person, 'employee_profile', None)
         if not employee_profile or not employee_profile.is_active:
-            return {
-                'status': 'error',
-                'message': 'Para crear usuario debe estar registrado como empleado o trabajador de la institución.',
-            }
+            raise DomainError('Para crear usuario debe estar registrado como empleado o trabajador de la institución.')
 
         employment_code = (getattr(getattr(employee_profile, 'employment_status', None), 'code', '') or '').upper()
         if employment_code not in {'EMPLEADO', 'TRABAJADOR'}:
-            return {
-                'status': 'error',
-                'message': 'Solo se pueden crear usuarios para registros con estado laboral EMPLEADO o TRABAJADOR.',
-            }
+            raise DomainError('Solo se pueden crear usuarios para registros con estado laboral EMPLEADO o TRABAJADOR.')
 
         institutional_data = safe_related(employee_profile, 'institutional_data', None)
         institutional_email = getattr(institutional_data, 'institutional_email', None)
         if not institutional_email:
-            return {'status': 'error', 'message': 'No existe un correo institucional registrado para esta persona.'}
+            raise DomainError('No existe un correo institucional registrado para esta persona.')
 
         username = generate_keycloak_username(person.first_name, person.last_name)
-        redirect_to = request.build_absolute_uri(reverse('core:login'))
 
         try:
             existing_kc_user = (
@@ -398,9 +391,9 @@ class AuthService:
                     or find_keycloak_user_by_email(institutional_email)
                     or find_keycloak_user_by_document(document_number)
             )
-        except Exception:
+        except Exception as exc:
             logger.exception("[KEYCLOAK][REGISTRO] Error consultando Keycloak para cédula=%s", document_number)
-            return {'status': 'error', 'message': 'No se pudo verificar la cuenta en Keycloak. Intente más tarde.'}
+            raise DomainError('No se pudo verificar la cuenta en Keycloak. Intente más tarde.') from exc
 
         try:
             if existing_kc_user:
@@ -422,9 +415,9 @@ class AuthService:
                     document_number=document_number,
                     temporary=True,
                 )
-        except Exception:
+        except Exception as exc:
             logger.exception("[KEYCLOAK][REGISTRO] Error aprovisionando Keycloak para username=%s", username)
-            return {'status': 'error', 'message': 'No se pudo configurar la cuenta en el servidor. Intente más tarde.'}
+            raise DomainError('No se pudo configurar la cuenta en el servidor. Intente más tarde.') from exc
 
         user_model = get_user_model()
         user = existing_user
@@ -447,20 +440,20 @@ class AuthService:
 
         if kc_user_id:
             try:
-                send_keycloak_reset_password_email(kc_user_id, redirect_to)
+                send_keycloak_reset_password_email(kc_user_id, login_redirect_url)
             except Exception:
                 logger.warning("[KEYCLOAK][REGISTRO] Falló envío Keycloak para %s, intentando fallback local.",
                                username)
                 try:
-                    cls._send_local_password_reset_email(user, institutional_email.lower(), request)
-                except Exception:
+                    cls._send_local_password_reset_email(user, institutional_email.lower(), reset_url_builder)
+                except Exception as exc:
                     logger.exception("[AUTH][REGISTRO] Error en envío de correo local para %s", username)
-                    return {
-                        'status': 'error',
-                        'message': 'La cuenta fue creada pero no se pudo enviar el correo de activación. Use "¿Olvidaste tu contraseña?".',
-                    }
+                    raise DomainError(
+                        'La cuenta fue creada pero no se pudo enviar el correo de activación. Use "¿Olvidaste tu contraseña?".'
+                    ) from exc
 
         return {
+            'ok': True,
             'status': 'success',
             'message': f'Se ha configurado su cuenta (usuario: {username}) y enviado un enlace de acceso al correo {mask_email(institutional_email)}',
         }
@@ -688,3 +681,167 @@ class DashboardService:
             logger.exception("[DASHBOARD][BOSS] Error obteniendo métricas de jefatura para %s.", user.username)
 
         return boss_data
+
+
+class ProfileService:
+    """Servicio transaccional para actualización del perfil de usuario y ficha Person."""
+
+    @staticmethod
+    @transaction.atomic
+    def update_user_profile(user, cleaned_data: dict) -> None:
+        from person.models import Person
+
+        user.first_name = (cleaned_data.get('first_name') or '').strip()
+        user.last_name = (cleaned_data.get('last_name') or '').strip()
+        user.email = (cleaned_data.get('email') or '').strip().lower()
+        user.save(update_fields=['first_name', 'last_name', 'email'])
+
+        photo = cleaned_data.get('photo')
+        document_number = (cleaned_data.get('document_number') or '').strip()
+        if photo or document_number:
+            person, _ = Person.objects.get_or_create(user=user)
+            update_fields = []
+            if photo:
+                person.photo = photo
+                update_fields.append('photo')
+            if document_number:
+                person.document_number = document_number
+                update_fields.append('document_number')
+            if update_fields:
+                person.save(update_fields=update_fields)
+
+
+class CatalogService:
+    @staticmethod
+    def create_catalog(cleaned_data: dict, user) -> Catalog:
+        code = cleaned_data.get('generated_code') or generate_catalog_code(cleaned_data['name'])
+        return Catalog.objects.create(
+            code=code,
+            name=cleaned_data['name'].strip().upper(),
+            is_active=cleaned_data.get('is_active', True),
+            created_by=user,
+            updated_by=user,
+        )
+
+    @staticmethod
+    def update_catalog(catalog: Catalog, cleaned_data: dict, user) -> Catalog:
+        catalog.name = cleaned_data['name'].strip().upper()
+        catalog.is_active = cleaned_data.get('is_active', True)
+        catalog.updated_by = user
+        catalog.save(update_fields=['name', 'is_active', 'updated_by', 'updated_at'])
+        return catalog
+
+    @staticmethod
+    @transaction.atomic
+    def toggle_catalog_status(catalog: Catalog, actor) -> Catalog:
+        catalog.is_active = not catalog.is_active
+        catalog.updated_by = actor
+        catalog.save(update_fields=['is_active', 'updated_by', 'updated_at'])
+        return catalog
+
+    @staticmethod
+    @transaction.atomic
+    def create_catalog_item(catalog: Catalog, cleaned_data: dict, user) -> CatalogItem:
+        code = cleaned_data.get('generated_code') or generate_catalog_code(cleaned_data['name'])
+        return CatalogItem.objects.create(
+            catalog=catalog,
+            code=code,
+            name=cleaned_data['name'].strip().upper(),
+            is_active=cleaned_data.get('is_active', True),
+            created_by=user,
+            updated_by=user,
+        )
+
+    @staticmethod
+    @transaction.atomic
+    def update_catalog_item(item: CatalogItem, cleaned_data: dict, user) -> CatalogItem:
+        item.name = cleaned_data['name'].strip().upper()
+        item.is_active = cleaned_data.get('is_active', True)
+        item.updated_by = user
+        item.save(update_fields=['name', 'is_active', 'updated_by', 'updated_at'])
+        return item
+
+    @staticmethod
+    @transaction.atomic
+    def toggle_catalog_item_status(item: CatalogItem, actor) -> CatalogItem:
+        item.is_active = not item.is_active
+        item.updated_by = actor
+        item.save(update_fields=['is_active', 'updated_by', 'updated_at'])
+        return item
+
+
+class LocationService:
+    """Servicio transaccional para jerarquías geográficas DPA."""
+
+    @staticmethod
+    @transaction.atomic
+    def create_location(cleaned_data: dict, actor) -> Location:
+        parent = cleaned_data.get('parent')
+        level = min(parent.level + 1, 4) if parent else (cleaned_data.get('level') or 1)
+        return Location.objects.create(
+            name=cleaned_data['name'],
+            level=level,
+            parent=parent,
+            is_active=cleaned_data.get('is_active', True),
+            created_by=actor,
+        )
+
+    @staticmethod
+    @transaction.atomic
+    def update_location(location: Location, cleaned_data: dict, actor) -> Location:
+        location.name = cleaned_data['name']
+        location.is_active = cleaned_data.get('is_active', location.is_active)
+        location.updated_by = actor
+        location.save(update_fields=['name', 'is_active', 'updated_by', 'updated_at'])
+        return location
+
+    @classmethod
+    @transaction.atomic
+    def toggle_location_cascade(cls, location: Location, actor) -> Location:
+        """Alterna estado de la ubicación y propaga en cascada atómica a todos sus descendientes."""
+        locked_root = Location.objects.select_for_update().get(pk=location.pk)
+        new_status = not locked_root.is_active
+        locked_root.is_active = new_status
+        locked_root.updated_by = actor
+        locked_root.save(update_fields=['is_active', 'updated_by', 'updated_at'])
+
+        frontier = [locked_root.id]
+        while frontier:
+            children_qs = Location.objects.select_for_update().filter(parent_id__in=frontier).order_by('id')
+            child_ids = list(children_qs.values_list('id', flat=True))
+            if not child_ids:
+                break
+            Location.objects.filter(id__in=child_ids).update(
+                is_active=new_status,
+                updated_by=actor,
+                updated_at=timezone.now(),
+            )
+            frontier = child_ids
+
+        locked_root.refresh_from_db()
+        return locked_root
+
+
+class SystemConfigurationService:
+    """Servicio para configuración institucional e identidad visual."""
+
+    @staticmethod
+    @transaction.atomic
+    def save_general_setup(form, actor) -> SystemConfiguration:
+        is_new = form.instance.pk is None
+        config = form.save(commit=False)
+        if is_new:
+            config.created_by = actor
+        config.updated_by = actor
+        config.save()
+        return config
+
+    @staticmethod
+    @transaction.atomic
+    def save_letterhead(form, actor) -> SystemConfiguration:
+        if form.instance.pk is None:
+            raise DomainError('Debe registrar primero la configuración general del sistema.')
+        config = form.save(commit=False)
+        config.updated_by = actor
+        config.save()
+        return config

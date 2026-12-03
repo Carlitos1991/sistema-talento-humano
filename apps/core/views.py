@@ -12,7 +12,6 @@ from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.views import LoginView
-from django.db.models import Q
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
@@ -20,6 +19,7 @@ from django.urls import reverse, reverse_lazy
 from django.views.decorators.http import require_POST
 from django.views.generic import ListView, TemplateView, UpdateView, View
 
+from .exceptions import DomainError
 from .forms import (
     CatalogForm,
     CatalogItemForm,
@@ -28,8 +28,23 @@ from .forms import (
     SystemLetterheadForm,
     UserProfileForm,
 )
-from .models import Catalog, CatalogItem, Location, SystemConfiguration, User
-from .services import AuthService, DashboardService
+from .models import Catalog, CatalogItem, Location, User
+from .selectors import (
+    get_active_locations_by_parent,
+    get_catalog_items,
+    get_catalogs_queryset,
+    get_latest_system_configuration,
+    get_location_stats,
+    get_locations_queryset, get_location_by_id
+)
+from .services import (
+    AuthService,
+    CatalogService,
+    DashboardService,
+    LocationService,
+    ProfileService,
+    SystemConfigurationService,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -48,7 +63,7 @@ class CustomLoginView(LoginView):
 
         response = super().form_valid(form)
         plain_password = form.cleaned_data.get('password')
-        AuthService.handle_post_login(self.request, self.request.user, plain_password)
+        AuthService.handle_post_login(self.request.session.session_key, self.request.user, plain_password)
         return response
 
     def get_success_url(self):
@@ -80,12 +95,23 @@ class ForgotPasswordView(TemplateView):
 
         if not identifier or not birth_date_raw:
             return JsonResponse({
+                'ok': False,
                 'status': 'error',
                 'message': 'Debe ingresar su usuario o correo y la fecha de nacimiento.',
-            })
+            }, status=400)
 
-        result = AuthService.request_password_recovery(request, identifier, birth_date_raw)
-        return JsonResponse(result)
+        try:
+            result = AuthService.request_password_recovery(
+                identifier=identifier,
+                birth_date_raw=birth_date_raw,
+                login_redirect_url=request.build_absolute_uri(reverse('core:login')),
+                reset_url_builder=lambda token: request.build_absolute_uri(
+                    reverse('core:local_password_reset', kwargs={'token': token})
+                ),
+            )
+            return JsonResponse(result)
+        except DomainError as exc:
+            return JsonResponse({'ok': False, 'status': 'error', 'message': str(exc)}, status=400)
 
 
 class LocalPasswordResetView(View):
@@ -186,10 +212,20 @@ class CreateUserFromLoginView(TemplateView):
     def post(self, request, *args, **kwargs):
         document_number = (request.POST.get('cedula') or '').strip()
         if not document_number:
-            return JsonResponse({'status': 'error', 'message': 'Debe ingresar la cédula para continuar.'})
+            return JsonResponse({'ok': False, 'status': 'error', 'message': 'Debe ingresar la cédula para continuar.'},
+                                status=400)
 
-        result = AuthService.self_register_employee(request, document_number)
-        return JsonResponse(result)
+        try:
+            result = AuthService.self_register_employee(
+                document_number=document_number,
+                login_redirect_url=request.build_absolute_uri(reverse('core:login')),
+                reset_url_builder=lambda token: request.build_absolute_uri(
+                    reverse('core:local_password_reset', kwargs={'token': token})
+                ),
+            )
+            return JsonResponse(result)
+        except DomainError as exc:
+            return JsonResponse({'ok': False, 'status': 'error', 'message': str(exc)}, status=400)
 
 
 # =====================================================================
@@ -215,19 +251,13 @@ class ProfileView(LoginRequiredMixin, UpdateView):
         return self.request.user
 
     def form_valid(self, form):
-        response = super().form_valid(form)
+        try:
+            ProfileService.update_user_profile(self.request.user, form.cleaned_data)
+        except DomainError as exc:
+            form.add_error(None, str(exc))
+            return self.form_invalid(form)
         messages.success(self.request, '¡Tu perfil ha sido actualizado correctamente!')
-        return response
-
-    def form_invalid(self, form):
-        messages.error(self.request, 'Error al actualizar. Revisa los campos.')
-        return super().form_invalid(form)
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        if hasattr(self.request.user, 'person'):
-            context['person'] = self.request.user.person
-        return context
+        return redirect(self.get_success_url())
 
 
 # =====================================================================
@@ -238,21 +268,16 @@ class CatalogListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
     template_name = 'core/catalogs/catalog_list.html'
     context_object_name = 'catalogs'
     permission_required = 'core.view_catalog'
+    paginate_by = 12
 
     def get_queryset(self):
-        qs = Catalog.objects.all().order_by('name')
-        query = (self.request.GET.get('q') or '').strip()
-        if query:
-            qs = qs.filter(Q(code__icontains=query) | Q(name__icontains=query))
-        return qs
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        all_catalogs = Catalog.objects.all()
-        context['stats_total'] = all_catalogs.count()
-        context['stats_active'] = all_catalogs.filter(is_active=True).count()
-        context['stats_inactive'] = all_catalogs.filter(is_active=False).count()
-        return context
+        show_inactive = self.request.GET.get('show_inactive', '').lower() == 'true'
+        return get_catalogs_queryset(
+            query=self.request.GET.get('q', ''),
+            show_inactive=show_inactive,
+            sort_field=self.request.GET.get('sort_field', 'name'),
+            sort_dir=self.request.GET.get('sort_dir', 'asc'),
+        )
 
     def render_to_response(self, context, **response_kwargs):
         if self.request.headers.get('x-requested-with') == 'XMLHttpRequest':
@@ -261,7 +286,7 @@ class CatalogListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
                 context,
                 request=self.request,
             )
-            return JsonResponse({'html': html})
+            return JsonResponse({'ok': True, 'html': html})
         return super().render_to_response(context, **response_kwargs)
 
 
@@ -295,12 +320,13 @@ class CatalogCreateView(LoginRequiredMixin, PermissionRequiredMixin, View):
     def post(self, request):
         form = CatalogForm(request.POST)
         if not form.is_valid():
-            return JsonResponse({'success': False, 'errors': form.errors}, status=400)
+            return JsonResponse({'ok': False, 'success': False, 'errors': form.errors}, status=400)
 
-        catalog = form.save(commit=False)
-        catalog.created_by = request.user
-        catalog.save()
-        return JsonResponse({'success': True, 'message': 'Catálogo creado exitosamente.'})
+        try:
+            CatalogService.create_catalog(form.cleaned_data, request.user)
+            return JsonResponse({'ok': True, 'success': True, 'message': 'Catálogo creado exitosamente.'})
+        except DomainError as exc:
+            return JsonResponse({'ok': False, 'success': False, 'message': str(exc)}, status=400)
 
 
 class CatalogUpdateView(LoginRequiredMixin, PermissionRequiredMixin, View):
@@ -310,12 +336,13 @@ class CatalogUpdateView(LoginRequiredMixin, PermissionRequiredMixin, View):
         catalog = get_object_or_404(Catalog, pk=pk)
         form = CatalogForm(request.POST, instance=catalog)
         if not form.is_valid():
-            return JsonResponse({'success': False, 'errors': form.errors}, status=400)
+            return JsonResponse({'ok': False, 'success': False, 'errors': form.errors}, status=400)
 
-        updated_catalog = form.save(commit=False)
-        updated_catalog.updated_by = request.user
-        updated_catalog.save()
-        return JsonResponse({'success': True, 'message': 'Catálogo actualizado exitosamente.'})
+        try:
+            CatalogService.update_catalog(catalog, form.cleaned_data, request.user)
+            return JsonResponse({'ok': True, 'success': True, 'message': 'Catálogo actualizado exitosamente.'})
+        except DomainError as exc:
+            return JsonResponse({'ok': False, 'success': False, 'message': str(exc)}, status=400)
 
 
 class CatalogToggleStatusView(LoginRequiredMixin, PermissionRequiredMixin, View):
@@ -323,12 +350,11 @@ class CatalogToggleStatusView(LoginRequiredMixin, PermissionRequiredMixin, View)
 
     def post(self, request, pk):
         instance = get_object_or_404(Catalog, pk=pk)
-        instance.is_active = not instance.is_active
-        instance.updated_by = request.user
-        instance.save(update_fields=['is_active', 'updated_by', 'updated_at'])
+        updated = CatalogService.toggle_catalog_status(instance, request.user)
         return JsonResponse({
+            'ok': True,
             'success': True,
-            'message': f'Estado del catálogo actualizado a {"Activo" if instance.is_active else "Inactivo"}.',
+            'message': f'Estado del catálogo actualizado a {"Activo" if updated.is_active else "Inactivo"}.',
         })
 
 
@@ -337,7 +363,7 @@ class CatalogItemListModalView(LoginRequiredMixin, PermissionRequiredMixin, View
 
     def get(self, request, catalog_id):
         catalog = get_object_or_404(Catalog, pk=catalog_id)
-        items = CatalogItem.objects.filter(catalog=catalog).order_by('code')
+        items = get_catalog_items(catalog)
         html = render_to_string(
             'core/catalogs/modals/modal_item_list.html',
             {'catalog': catalog, 'items': items},
@@ -378,13 +404,13 @@ class CatalogItemCreateView(LoginRequiredMixin, PermissionRequiredMixin, View):
         catalog = get_object_or_404(Catalog, pk=catalog_id)
         form = CatalogItemForm(request.POST, catalog=catalog)
         if not form.is_valid():
-            return JsonResponse({'success': False, 'errors': form.errors}, status=400)
+            return JsonResponse({'ok': False, 'success': False, 'errors': form.errors}, status=400)
 
-        item = form.save(commit=False)
-        item.catalog = catalog
-        item.created_by = request.user
-        item.save()
-        return JsonResponse({'success': True, 'message': 'Ítem registrado exitosamente.'})
+        try:
+            CatalogService.create_catalog_item(catalog, form.cleaned_data, request.user)
+            return JsonResponse({'ok': True, 'success': True, 'message': 'Ítem registrado exitosamente.'})
+        except DomainError as exc:
+            return JsonResponse({'ok': False, 'success': False, 'message': str(exc)}, status=400)
 
 
 class CatalogItemUpdateView(LoginRequiredMixin, PermissionRequiredMixin, View):
@@ -394,12 +420,13 @@ class CatalogItemUpdateView(LoginRequiredMixin, PermissionRequiredMixin, View):
         item = get_object_or_404(CatalogItem, pk=pk)
         form = CatalogItemForm(request.POST, instance=item)
         if not form.is_valid():
-            return JsonResponse({'success': False, 'errors': form.errors}, status=400)
+            return JsonResponse({'ok': False, 'success': False, 'errors': form.errors}, status=400)
 
-        updated_item = form.save(commit=False)
-        updated_item.updated_by = request.user
-        updated_item.save()
-        return JsonResponse({'success': True, 'message': 'Ítem actualizado exitosamente.'})
+        try:
+            CatalogService.update_catalog_item(item, form.cleaned_data, request.user)
+            return JsonResponse({'ok': True, 'success': True, 'message': 'Ítem actualizado exitosamente.'})
+        except DomainError as exc:
+            return JsonResponse({'ok': False, 'success': False, 'message': str(exc)}, status=400)
 
 
 class CatalogItemToggleStatusView(LoginRequiredMixin, PermissionRequiredMixin, View):
@@ -407,12 +434,11 @@ class CatalogItemToggleStatusView(LoginRequiredMixin, PermissionRequiredMixin, V
 
     def post(self, request, pk):
         item = get_object_or_404(CatalogItem, pk=pk)
-        item.is_active = not item.is_active
-        item.updated_by = request.user
-        item.save(update_fields=['is_active', 'updated_by', 'updated_at'])
+        updated = CatalogService.toggle_catalog_item_status(item, request.user)
         return JsonResponse({
+            'ok': True,
             'success': True,
-            'message': f'Estado del ítem actualizado a {"Activo" if item.is_active else "Inactivo"}.',
+            'message': f'Estado del ítem actualizado a {"Activo" if updated.is_active else "Inactivo"}.',
         })
 
 
@@ -424,44 +450,39 @@ class LocationListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
     template_name = 'core/locations/location_list.html'
     context_object_name = 'locations'
     permission_required = 'core.view_location'
+    paginate_by = 12
 
     def get_queryset(self):
-        level = self.request.GET.get('level')
-        parent_id = self.request.GET.get('parent_id')
-        query = (self.request.GET.get('q') or '').strip()
-
-        qs = Location.objects.select_related('parent').order_by('name')
-        if parent_id:
-            qs = qs.filter(parent_id=parent_id)
-        elif level and level != 'all':
-            qs = qs.filter(level=level)
-        elif not query:
-            qs = qs.filter(level=1)
-
-        if query:
-            qs = qs.filter(name__icontains=query)
-        return qs
+        show_inactive = self.request.GET.get('show_inactive', '').lower() == 'true'
+        return get_locations_queryset(
+            level=self.request.GET.get('level'),
+            parent_id=self.request.GET.get('parent_id'),
+            query=self.request.GET.get('q', ''),
+            show_inactive=show_inactive,
+            sort_field=self.request.GET.get('sort_field', 'name'),
+            sort_dir=self.request.GET.get('sort_dir', 'asc'),
+        )
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        active_locations = Location.objects.filter(is_active=True)
-        context['stats_country'] = active_locations.filter(level=1).count()
-        context['stats_province'] = active_locations.filter(level=2).count()
-        context['stats_city'] = active_locations.filter(level=3).count()
-        context['stats_parish'] = active_locations.filter(level=4).count()
+        context.update(get_location_stats())
 
         parent_id = self.request.GET.get('parent_id')
         level = self.request.GET.get('level')
         current_display_level = '1'
+        active_parent_id = ''
 
-        if parent_id:
-            parent = Location.objects.filter(pk=parent_id).first()
+        if parent_id and str(parent_id).isdigit():
+            parent = get_location_by_id(parent_id)
             if parent:
                 current_display_level = str(min(parent.level + 1, 4))
-        elif level and level != 'all':
+                active_parent_id = str(parent.id)
+        elif level and level != 'all' and str(level).isdigit():
             current_display_level = str(level)
-
+        context['current_sort_field'] = self.request.GET.get('sort_field', 'name')
+        context['current_sort_dir'] = self.request.GET.get('sort_dir', 'asc')
         context['current_display_level'] = current_display_level
+        context['active_parent_id'] = active_parent_id
         return context
 
     def render_to_response(self, context, **response_kwargs):
@@ -472,9 +493,11 @@ class LocationListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
                 request=self.request,
             )
             return JsonResponse({
+                'ok': True,
                 'html': html,
                 'current_display_level': context.get('current_display_level', '1'),
-                'stats': {},
+                'active_parent_id': context.get('active_parent_id', ''),
+                'stats': get_location_stats(),
             })
         return super().render_to_response(context, **response_kwargs)
 
@@ -485,18 +508,40 @@ class LocationCreateView(LoginRequiredMixin, PermissionRequiredMixin, View):
 
     def get(self, request, *args, **kwargs):
         parent_id = request.GET.get('parent_id')
+        level_param = request.GET.get('level')
         parent_obj = None
         current_level = 1
-        level_map = {1: 'País', 2: 'Provincia', 3: 'Ciudad', 4: 'Parroquia'}
 
-        if parent_id and parent_id != 'null' and parent_id.isdigit():
-            parent_obj = Location.objects.filter(pk=int(parent_id)).first()
+        level_map = {1: 'País', 2: 'Provincia', 3: 'Ciudad', 4: 'Parroquia'}
+        new_title_map = {
+            1: 'Nuevo País',
+            2: 'Nueva Provincia',
+            3: 'Nueva Ciudad',
+            4: 'Nueva Parroquia',
+        }
+        parent_label_map = {
+            2: 'País',
+            3: 'Provincia',
+            4: 'Ciudad',
+        }
+
+        if parent_id and parent_id != 'null' and str(parent_id).isdigit():
+            parent_obj = get_location_by_id(parent_id)
             if parent_obj:
                 current_level = min(parent_obj.level + 1, 4)
+        elif level_param and str(level_param).isdigit():
+            current_level = max(1, min(int(level_param), 4))
 
-        modal_title = f"Nuevo {level_map.get(current_level, 'Ubicación')}"
+        require_parent_select = current_level > 1 and parent_obj is None
+        parent_options = (
+            Location.objects.filter(level=current_level - 1, is_active=True).order_by('name')
+            if require_parent_select
+            else Location.objects.none()
+        )
+
+        modal_title = new_title_map.get(current_level, 'Nueva Ubicación')
         if parent_obj:
-            modal_title += f" de {parent_obj.name}"
+            modal_title += f' en {parent_obj.name}'
 
         context = {
             'action_url': reverse('core:location_create'),
@@ -505,6 +550,9 @@ class LocationCreateView(LoginRequiredMixin, PermissionRequiredMixin, View):
             'level_label': level_map.get(current_level, 'Ubicación'),
             'parent_id': parent_obj.id if parent_obj else '',
             'parent_name': parent_obj.name if parent_obj else '- Raíz -',
+            'require_parent_select': require_parent_select,
+            'parent_select_label': parent_label_map.get(current_level, 'Ubicación Padre'),
+            'parent_options': parent_options,
             'modal_title': modal_title,
         }
         return HttpResponse(render_to_string(self.template_name, context, request=request))
@@ -512,16 +560,18 @@ class LocationCreateView(LoginRequiredMixin, PermissionRequiredMixin, View):
     def post(self, request, *args, **kwargs):
         form = LocationForm(request.POST)
         if not form.is_valid():
-            return JsonResponse({'success': False, 'errors': form.errors}, status=400)
+            return JsonResponse({'ok': False, 'success': False, 'errors': form.errors}, status=400)
 
-        location = form.save(commit=False)
-        location.created_by = request.user
-        location.save()
-        return JsonResponse({
-            'success': True,
-            'message': 'Ubicación registrada exitosamente.',
-            'new_stats': {},
-        })
+        try:
+            LocationService.create_location(form.cleaned_data, request.user)
+            return JsonResponse({
+                'ok': True,
+                'success': True,
+                'message': 'Ubicación registrada exitosamente.',
+                'new_stats': get_location_stats(),
+            })
+        except DomainError as exc:
+            return JsonResponse({'ok': False, 'success': False, 'message': str(exc)}, status=400)
 
 
 class LocationUpdateView(LoginRequiredMixin, PermissionRequiredMixin, View):
@@ -540,7 +590,8 @@ class LocationUpdateView(LoginRequiredMixin, PermissionRequiredMixin, View):
             'level_label': level_map.get(location.level, 'Ubicación'),
             'parent_id': location.parent_id or '',
             'parent_name': location.parent.name if location.parent else '- Raíz -',
-            'modal_title': f"Editar Ubicación: {location.name}",
+            'require_parent_select': False,
+            'modal_title': f'Editar {level_map.get(location.level, "Ubicación")}: {location.name}',
         }
         return HttpResponse(render_to_string(self.template_name, context, request=request))
 
@@ -548,33 +599,34 @@ class LocationUpdateView(LoginRequiredMixin, PermissionRequiredMixin, View):
         location = get_object_or_404(Location, pk=pk)
         form = LocationForm(request.POST, instance=location)
         if not form.is_valid():
-            return JsonResponse({'success': False, 'errors': form.errors}, status=400)
+            return JsonResponse({'ok': False, 'success': False, 'errors': form.errors}, status=400)
 
-        updated_location = form.save(commit=False)
-        updated_location.updated_by = request.user
-        updated_location.save()
-        return JsonResponse({
-            'success': True,
-            'message': 'Ubicación actualizada exitosamente.',
-            'new_stats': {},
-        })
+        try:
+            LocationService.update_location(location, form.cleaned_data, request.user)
+            return JsonResponse({
+                'ok': True,
+                'success': True,
+                'message': 'Ubicación actualizada exitosamente.',
+                'new_stats': get_location_stats(),
+            })
+        except DomainError as exc:
+            return JsonResponse({'ok': False, 'success': False, 'message': str(exc)}, status=400)
 
 
 @login_required
 @require_POST
 @permission_required('core.change_location', raise_exception=True)
 def location_toggle_status(request, pk):
-    """Alterna el estado activo/inactivo de una ubicación geográfica."""
+    """Alterna el estado activo/inactivo de una ubicación geográfica y sus descendientes."""
     location = get_object_or_404(Location, pk=pk)
-    location.is_active = not location.is_active
-    location.updated_by = request.user
-    location.save(update_fields=['is_active', 'updated_by', 'updated_at'])
+    updated = LocationService.toggle_location_cascade(location, request.user)
 
-    status_label = 'activada' if location.is_active else 'desactivada'
+    status_label = 'activada' if updated.is_active else 'desactivada'
     return JsonResponse({
+        'ok': True,
         'success': True,
-        'message': f'La ubicación "{location.name}" ha sido {status_label} correctamente.',
-        'new_stats': {},
+        'message': f'La ubicación "{updated.name}" ha sido {status_label} correctamente.',
+        'new_stats': get_location_stats(),
     })
 
 
@@ -582,14 +634,9 @@ class LocationCascadeOptionsView(LoginRequiredMixin, View):
     """Retorna opciones de ubicaciones activas para selectores Select2 en cascada."""
 
     def get(self, request, *args, **kwargs):
-        parent_id = request.GET.get('parent_id')
-        if parent_id:
-            qs = Location.objects.filter(parent_id=parent_id, is_active=True).order_by('name')
-        else:
-            qs = Location.objects.filter(level=1, is_active=True).order_by('name')
-
+        qs = get_active_locations_by_parent(request.GET.get('parent_id'))
         data = [{'id': loc.id, 'name': loc.name} for loc in qs]
-        return JsonResponse({'success': True, 'data': data})
+        return JsonResponse({'ok': True, 'success': True, 'data': data})
 
 
 # =====================================================================
@@ -599,11 +646,8 @@ class SystemLetterheadView(LoginRequiredMixin, PermissionRequiredMixin, View):
     permission_required = 'core.view_systemconfiguration'
     template_name = 'core/system_letterhead.html'
 
-    def get_configuration(self):
-        return SystemConfiguration.get_current() or SystemConfiguration.objects.order_by('-effective_date').first()
-
     def get(self, request):
-        configuration = self.get_configuration()
+        configuration = get_latest_system_configuration()
         return render(request, self.template_name, {
             'form': SystemLetterheadForm(instance=configuration),
             'config_form': SystemConfigurationSetupForm(instance=configuration),
@@ -615,20 +659,19 @@ class SystemLetterheadView(LoginRequiredMixin, PermissionRequiredMixin, View):
             messages.error(request, 'No tiene permisos para modificar la hoja membretada.')
             return redirect('core:system_letterhead')
 
-        configuration = self.get_configuration()
+        configuration = get_latest_system_configuration()
         action_type = request.POST.get('action_type', 'letterhead')
 
         if action_type == 'setup':
             config_form = SystemConfigurationSetupForm(request.POST, request.FILES, instance=configuration)
             form = SystemLetterheadForm(instance=configuration)
             if config_form.is_valid():
-                config = config_form.save(commit=False)
-                if configuration is None:
-                    config.created_by = request.user
-                config.updated_by = request.user
-                config.save()
-                messages.success(request, 'Configuración general guardada correctamente.')
-                return redirect('core:system_letterhead')
+                try:
+                    SystemConfigurationService.save_general_setup(config_form, request.user)
+                    messages.success(request, 'Configuración general guardada correctamente.')
+                    return redirect('core:system_letterhead')
+                except DomainError as exc:
+                    config_form.add_error(None, str(exc))
 
             return render(request, self.template_name, {
                 'form': form,
@@ -636,21 +679,14 @@ class SystemLetterheadView(LoginRequiredMixin, PermissionRequiredMixin, View):
                 'configuration': configuration,
             })
 
-        if configuration is None:
-            messages.error(request, 'Debe registrar primero la configuración general del sistema.')
-            return render(request, self.template_name, {
-                'form': SystemLetterheadForm(),
-                'config_form': SystemConfigurationSetupForm(request.POST, request.FILES),
-                'configuration': configuration,
-            })
-
         form = SystemLetterheadForm(request.POST, request.FILES, instance=configuration)
         if form.is_valid():
-            config = form.save(commit=False)
-            config.updated_by = request.user
-            config.save()
-            messages.success(request, 'Hoja membretada actualizada correctamente.')
-            return redirect('core:system_letterhead')
+            try:
+                SystemConfigurationService.save_letterhead(form, request.user)
+                messages.success(request, 'Hoja membretada actualizada correctamente.')
+                return redirect('core:system_letterhead')
+            except DomainError as exc:
+                messages.error(request, str(exc))
 
         return render(request, self.template_name, {
             'form': form,
