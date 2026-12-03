@@ -257,6 +257,9 @@ class SystemConfigurationSetupForm(BaseFormMixin, forms.ModelForm):
             'sanction_yellow_days',
             'effective_date',
             'logo',
+            'primary_color',
+            'secondary_color',
+            'sidebar_bg_color',
         ]
         widgets = {
             'institution_name': forms.TextInput(
@@ -275,4 +278,7 @@ class SystemConfigurationSetupForm(BaseFormMixin, forms.ModelForm):
             'logo': forms.FileInput(attrs={'class': 'form-control', 'accept': '.png,.jpg,.jpeg,.webp'}),
             'sanction_green_days': forms.NumberInput(attrs={'min': '0', 'placeholder': 'Días límite alerta verde'}),
             'sanction_yellow_days': forms.NumberInput(attrs={'min': '0', 'placeholder': 'Días límite alerta amarilla'}),
+            'primary_color': forms.TextInput(attrs={'type': 'color'}),
+            'secondary_color': forms.TextInput(attrs={'type': 'color'}),
+            'sidebar_bg_color': forms.TextInput(attrs={'type': 'color'}),
         }

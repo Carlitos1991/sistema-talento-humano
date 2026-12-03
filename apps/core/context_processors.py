@@ -5,34 +5,40 @@ from django.db.models import Q  # Importante para los filtros de permisos
 
 
 def system_branding(request):
-    """Expone la configuración institucional activa para usar branding en el layout."""
-    if not getattr(request, 'user', None) or not request.user.is_authenticated:
-        return {
-            'current_system_configuration': None,
-            'sidebar_logo_url': None,
-        }
-
+    """Expone la configuración institucional activa, logo y paleta de colores."""
+    defaults = {
+        'current_system_configuration': None,
+        'sidebar_logo_url': None,
+        'theme_primary_color': '#0F2C59',
+        'theme_secondary_color': '#1E4E8C',
+        'theme_sidebar_bg_color': '#0B1F3F',
+    }
     try:
         from core.models import SystemConfiguration
 
-        current_config = SystemConfiguration.get_current()
-        logo_url = None
+        current_config = (
+                SystemConfiguration.get_current()
+                or SystemConfiguration.objects.filter(is_active=True).order_by('-effective_date').first()
+        )
+        if not current_config:
+            return defaults
 
-        if current_config and getattr(current_config, 'logo', None):
+        logo_url = None
+        if getattr(current_config, 'logo', None):
             try:
-                logo_url = current_config.logo.url
+                logo_url = f"{current_config.logo.url}?v={int(current_config.updated_at.timestamp())}"
             except Exception:
                 logo_url = None
 
         return {
             'current_system_configuration': current_config,
             'sidebar_logo_url': logo_url,
+            'theme_primary_color': current_config.primary_color or defaults['theme_primary_color'],
+            'theme_secondary_color': current_config.secondary_color or defaults['theme_secondary_color'],
+            'theme_sidebar_bg_color': current_config.sidebar_bg_color or defaults['theme_sidebar_bg_color'],
         }
     except Exception:
-        return {
-            'current_system_configuration': None,
-            'sidebar_logo_url': None,
-        }
+        return defaults
 
 
 def navbar_notifications(request):

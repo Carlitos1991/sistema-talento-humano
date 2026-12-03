@@ -34,6 +34,9 @@
       data-exceljs-url="{% static 'vendor/exceljs/exceljs.min.js' %}"
       data-jspdf-url="{% static 'vendor/jspdf/jspdf.umd.min.js' %}"
       data-jspdf-autotable-url="{% static 'vendor/jspdf/jspdf.plugin.autotable.min.js' %}"
+      data-theme-primary="{{ theme_primary_color|default:'#0F2C59' }}"
+      data-theme-secondary="{{ theme_secondary_color|default:'#1E4E8C' }}"
+      data-theme-sidebar="{{ theme_sidebar_bg_color|default:'#0B1F3F' }}"
       {% if request.user.is_authenticated and request.session.force_change_on_login %}data-force-change="1"{% endif %}>
 
 <div class="layout-wrapper" id="mainWrapper">
@@ -109,6 +112,7 @@
 {% block extra_vendor_js %}{% endblock %}
 
 <!-- 5. Motor Central SIGETH -->
+<script type="module" src="{% static 'js/core/theme-loader.js' %}"></script>
 <script type="module" src="{% static 'js/sigeth.js' %}"></script>
 <script src="{% static 'js/core/modal-change-password.js' %}"></script>
 

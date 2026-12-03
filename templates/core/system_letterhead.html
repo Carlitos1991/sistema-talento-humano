@@ -149,6 +149,34 @@
                                 {% endif %}
                             </div>
                         </div>
+
+                        <!-- Resumen Paleta Cromática Vigente -->
+                        <div class="letterhead-box">
+                            <span class="box-title">Paleta Cromática Institucional</span>
+                            <div class="theme-swatches-row">
+                                <div class="theme-swatch-item">
+                                    <span class="theme-swatch-dot swatch-primary" id="swatchPreviewPrimary"></span>
+                                    <div>
+                                        <span class="info-label">Primario</span>
+                                        <strong class="font-monospace">{{ theme_primary_color }}</strong>
+                                    </div>
+                                </div>
+                                <div class="theme-swatch-item">
+                                    <span class="theme-swatch-dot swatch-secondary" id="swatchPreviewSecondary"></span>
+                                    <div>
+                                        <span class="info-label">Secundario</span>
+                                        <strong class="font-monospace">{{ theme_secondary_color }}</strong>
+                                    </div>
+                                </div>
+                                <div class="theme-swatch-item">
+                                    <span class="theme-swatch-dot swatch-sidebar" id="swatchPreviewSidebar"></span>
+                                    <div>
+                                        <span class="info-label">Menú Lateral</span>
+                                        <strong class="font-monospace">{{ theme_sidebar_bg_color }}</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -324,9 +352,9 @@
                                     </div>
                                     <div class="dropzone-preview {% if not configuration or not configuration.logo %}d-none{% endif %}"
                                          id="previewBoxLogo">
-                                        <img id="imgPreviewLogo" src="
-
-                                                {% if configuration and configuration.logo %}{{ configuration.logo.url }}?v={{ configuration.updated_at|date:'U' }}{% endif %}"
+                                        <img id="imgPreviewLogo"
+                                             src="
+                                                     {% if configuration and configuration.logo %}{{ configuration.logo.url }}?v={{ configuration.updated_at|date:'U' }}{% endif %}"
                                              alt="Preview Logo">
                                         <span class="dropzone-filename" id="filenameLogo">Logo actual</span>
                                         <button type="button" class="btn-change-file" id="btnChangeLogo">Cambiar
@@ -340,7 +368,7 @@
                             <div class="form-group">
                                 <label class="form-label">Hoja Membretada (Fondo A4 de Reportes)</label>
                                 <div class="dropzone-file" id="dropzoneLetterhead">
-                                    <input type="file" name="letterhead" id="{{ config_form.letterhead.id_for_label }}" 
+                                    <input type="file" name="letterhead" id="{{ config_form.letterhead.id_for_label }}"
                                            accept="image/*" class="dropzone-input">
                                     <div class="dropzone-placeholder {% if configuration and configuration.letterhead %}d-none{% endif %}"
                                          id="placeholderLetterhead">
@@ -350,9 +378,8 @@
                                     </div>
                                     <div class="dropzone-preview {% if not configuration or not configuration.letterhead %}d-none{% endif %}"
                                          id="previewBoxLetterhead">
-                                        <img id="imgPreviewLetterhead" src="
-
-                                                {% if configuration and configuration.letterhead %}{{ configuration.letterhead.url }}?v={{ configuration.updated_at|date:'U' }}{% endif %}"
+                                        <img id="imgPreviewLetterhead"
+                                             src="{% if configuration and configuration.letterhead %}{{ configuration.letterhead.url }}?v={{ configuration.updated_at|date:'U' }}{% endif %}"
                                              alt="Preview Membretada">
                                         <span class="dropzone-filename" id="filenameLetterhead">Membretada actual</span>
                                         <button type="button" class="btn-change-file" id="btnChangeLetterhead">Cambiar
@@ -364,6 +391,46 @@
                         </div>
                     </div>
 
+                    <!-- Sección 5: Paleta Visual Dinámica -->
+                    <div class="form-section-card mt-3">
+                        <div class="section-title">
+                            <i class="fa-solid fa-swatchbook text-green"></i> Paleta Visual del Sistema
+                        </div>
+                        <div class="grid-3-cols">
+                            <div class="form-group mb-0">
+                                <label class="form-label" for="{{ config_form.primary_color.id_for_label }}">Color
+                                    Primario</label>
+                                <div class="color-picker-row">
+                                    {{ config_form.primary_color }}
+                                    <span class="font-monospace"
+                                          id="hexLabelPrimary">{{ config_form.primary_color.value|default:'#0F2C59' }}</span>
+                                </div>
+                                <span class="form-hint">Encabezados y botones principales.</span>
+                            </div>
+
+                            <div class="form-group mb-0">
+                                <label class="form-label" for="{{ config_form.secondary_color.id_for_label }}">Color
+                                    Secundario</label>
+                                <div class="color-picker-row">
+                                    {{ config_form.secondary_color }}
+                                    <span class="font-monospace"
+                                          id="hexLabelSecondary">{{ config_form.secondary_color.value|default:'#1E4E8C' }}</span>
+                                </div>
+                                <span class="form-hint">Acentos, bordes activos y degradados.</span>
+                            </div>
+
+                            <div class="form-group mb-0">
+                                <label class="form-label" for="{{ config_form.sidebar_bg_color.id_for_label }}">Fondo
+                                    Menú Lateral</label>
+                                <div class="color-picker-row">
+                                    {{ config_form.sidebar_bg_color }}
+                                    <span class="font-monospace"
+                                          id="hexLabelSidebar">{{ config_form.sidebar_bg_color.value|default:'#0B1F3F' }}</span>
+                                </div>
+                                <span class="form-hint">Barra lateral y fondos de acceso.</span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- FOOTER FIJO -->

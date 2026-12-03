@@ -16,18 +16,22 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..700&family=Lexend:wght@400;600;700;800;900&display=swap"
           rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'vendor/fontawesome/css/all.min.css' %}">
 
     <!-- 3. ESTILOS PROPIOS -->
     <link rel="stylesheet" href="{% static 'css/sigeth.css' %}">
     <link rel="stylesheet" href="{% static 'css/login.css' %}">
 </head>
-<body>
+<body data-theme-primary="{{ theme_primary_color|default:'#0F2C59' }}"
+      data-theme-secondary="{{ theme_secondary_color|default:'#1E4E8C' }}"
+      data-theme-sidebar="{{ theme_sidebar_bg_color|default:'#0B1F3F' }}">
 
 <div class="login-container">
     <div class="login-card">
         <div class="login-header">
-            <img src="{% static 'img/LOGO2027.png' %}" alt="Logo" class="login-logo">
+            <img src="{% if sidebar_logo_url %}{{ sidebar_logo_url }}{% else %}{% static 'img/LOGO2027.png' %}{% endif %}"
+                 alt="{{ current_system_configuration.institution_name|default:'Logo Institucional' }}"
+                 class="login-logo">
             <h2>Sistema de Gestión de Talento Humano</h2>
         </div>
 
@@ -87,7 +91,8 @@
     </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="{% static 'vendor/sweetalert2/sweetalert2.all.min.js' %}"></script>
+<script type="module" src="{% static 'js/core/theme-loader.js' %}"></script>
 <script src="{% static 'js/login.js' %}?v=20261116"></script>
 </body>
 </html>

@@ -1,6 +1,12 @@
 from django.db import models
 from django.contrib.auth.models import AbstractUser
 from django.conf import settings
+from django.core.validators import RegexValidator
+
+HEX_COLOR_VALIDATOR = RegexValidator(
+    regex=r'^#[0-9A-Fa-f]{6}$',
+    message='Ingrese un código de color hexadecimal válido (ej. #0F2C59).'
+)
 
 
 class BaseModel(models.Model):
@@ -304,6 +310,29 @@ class SystemConfiguration(BaseModel):
         blank=True,
         null=True,
         help_text="Logo de la institución para reportes"
+    )
+
+    # Paleta Visual Institucional
+    primary_color = models.CharField(
+        max_length=7,
+        default='#0F2C59',
+        validators=[HEX_COLOR_VALIDATOR],
+        verbose_name="Color Primario Institucional",
+        help_text="Color principal de barra lateral, encabezados y botones primarios"
+    )
+    secondary_color = models.CharField(
+        max_length=7,
+        default='#1E4E8C',
+        validators=[HEX_COLOR_VALIDATOR],
+        verbose_name="Color Secundario / Acento",
+        help_text="Color secundario para degradados, estados activos y enlaces"
+    )
+    sidebar_bg_color = models.CharField(
+        max_length=7,
+        default='#0B1F3F',
+        validators=[HEX_COLOR_VALIDATOR],
+        verbose_name="Color de Fondo del Menú Lateral",
+        help_text="Color base del sidebar y pantallas de acceso"
     )
 
     # Control de vigencia
