@@ -24,7 +24,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    background-image: url('../img/HOJA_SAUCE.png');
+    background-image: var(--bg-pattern-url, url('../img/HOJA_SAUCE.png'));
     background-repeat: repeat;
     background-size: 240px auto;
     opacity: 0.03; /* 3% para web según manual */
@@ -145,7 +145,6 @@
     .login-card {
         padding: 2rem 1.35rem;
     }
-
     .login-logo {
         max-width: 185px;
     }

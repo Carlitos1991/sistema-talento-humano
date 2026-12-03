@@ -311,6 +311,13 @@ class SystemConfiguration(BaseModel):
         null=True,
         help_text="Logo de la institución para reportes"
     )
+    watermark = models.ImageField(
+        upload_to='watermarks/',
+        verbose_name="Marca de Agua Institucional",
+        blank=True,
+        null=True,
+        help_text="Imagen de marca de agua (ej. hoja de sauce) para fondos del sistema"
+    )
 
     # Paleta Visual Institucional
     primary_color = models.CharField(

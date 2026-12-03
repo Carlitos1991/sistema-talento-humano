@@ -21,7 +21,7 @@ function hexToRgbTuple(hex) {
     return `${r}, ${g}, ${b}`;
 }
 
-export function applyInstitutionTheme({primary, secondary, sidebar}) {
+export function applyInstitutionTheme({primary, secondary, sidebar, watermark}) {
     const root = document.documentElement;
     const resolvedPrimary = primary || DEFAULT_THEME.primary;
     const resolvedSecondary = secondary || DEFAULT_THEME.secondary;
@@ -37,6 +37,10 @@ export function applyInstitutionTheme({primary, secondary, sidebar}) {
 
     root.style.setProperty('--sidebar-bg', resolvedSidebar);
     root.style.setProperty('--sidebar-bg-color', resolvedSidebar);
+
+    if (watermark) {
+        root.style.setProperty('--bg-pattern-url', `url("${watermark}")`);
+    }
 }
 
 function bindLiveColorPreview(inputId, labelId, swatchId, themeKey, currentTheme) {
@@ -72,6 +76,7 @@ function initThemeLoader() {
         primary: body.dataset.themePrimary || DEFAULT_THEME.primary,
         secondary: body.dataset.themeSecondary || DEFAULT_THEME.secondary,
         sidebar: body.dataset.themeSidebar || DEFAULT_THEME.sidebar,
+        watermark: body.dataset.themeWatermark || '',
     };
 
     applyInstitutionTheme(currentTheme);

@@ -10,7 +10,7 @@
     left: 0;
     height: 100vh !important;
     width: var(--sidebar-width);
-    background: linear-gradient(180deg, #172d61 0%, #0d1a36 100%);
+    background: linear-gradient(180deg, var(--primary-color, #172d61) 0%, var(--sidebar-bg, #0d1a36) 100%);
     color: #ffffff;
     border-right: 1px solid rgba(255, 255, 255, 0.08);
     display: flex;
@@ -26,7 +26,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    background-image: url('../img/HOJA_SAUCE.png');
+    background-image: var(--bg-pattern-url, url('../img/HOJA_SAUCE.png'));
     background-repeat: repeat;
     background-size: 200px auto;
     opacity: 0.025;
@@ -449,7 +449,7 @@
     margin: 0 !important;
     min-width: 220px;
     max-width: 280px;
-    background: #172d61 !important;
+    background: var(--sidebar-bg, #172d61) !important;
     border: 1px solid rgba(255, 255, 255, 0.15) !important;
     border-radius: 0 10px 10px 0 !important;
     box-shadow: 6px 6px 20px rgba(0, 0, 0, 0.5) !important;

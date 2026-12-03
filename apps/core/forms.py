@@ -5,6 +5,7 @@ y los formularios de validación del lado del servidor para el módulo Core.
 """
 from django import forms
 from .models import Catalog, CatalogItem, Location, SystemConfiguration, User
+from datetime import date
 
 
 # ==============================================================================
@@ -237,8 +238,11 @@ class SystemLetterheadForm(BaseFormMixin, forms.ModelForm):
         }
 
 
-class SystemConfigurationSetupForm(BaseFormMixin, forms.ModelForm):
-    """Formulario de configuración general de datos institucionales y autoridades."""
+class SystemConfigurationSetupForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not self.is_bound:
+            self.initial['effective_date'] = date.today().strftime('%Y-%m-%d')
 
     class Meta:
         model = SystemConfiguration
@@ -257,6 +261,7 @@ class SystemConfigurationSetupForm(BaseFormMixin, forms.ModelForm):
             'sanction_yellow_days',
             'effective_date',
             'logo',
+            'watermark',
             'primary_color',
             'secondary_color',
             'sidebar_bg_color',
@@ -276,6 +281,7 @@ class SystemConfigurationSetupForm(BaseFormMixin, forms.ModelForm):
                 attrs={'placeholder': 'Ej: DIRECTOR DE TALENTO HUMANO'}),
             'effective_date': forms.DateInput(attrs={'type': 'date'}),
             'logo': forms.FileInput(attrs={'class': 'form-control', 'accept': '.png,.jpg,.jpeg,.webp'}),
+            'watermark': forms.FileInput(attrs={'class': 'form-control', 'accept': '.png,.jpg,.jpeg,.webp,.svg'}),
             'sanction_green_days': forms.NumberInput(attrs={'min': '0', 'placeholder': 'Días límite alerta verde'}),
             'sanction_yellow_days': forms.NumberInput(attrs={'min': '0', 'placeholder': 'Días límite alerta amarilla'}),
             'primary_color': forms.TextInput(attrs={'type': 'color'}),

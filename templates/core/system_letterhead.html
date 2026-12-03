@@ -118,19 +118,36 @@
 
                 <div class="detail-card-body">
                     <div class="graphic-identity-container">
-                        <!-- Preview Logo -->
-                        <div class="logo-box">
-                            <span class="box-title">Logo Institucional</span>
-                            <div class="logo-render-area">
-                                {% if configuration and configuration.logo %}
-                                    <img src="{{ configuration.logo.url }}?v={{ configuration.updated_at|date:'U' }}"
-                                         alt="Logo institucional">
-                                {% else %}
-                                    <div class="empty-render">
-                                        <i class="fa-solid fa-image"></i>
-                                        <span>Sin logo cargado</span>
-                                    </div>
-                                {% endif %}
+                        <!-- Preview Logo y Marca de Agua -->
+                        <div class="grid-2-cols">
+                            <div class="logo-box">
+                                <span class="box-title">Logo Institucional</span>
+                                <div class="logo-render-area">
+                                    {% if configuration and configuration.logo %}
+                                        <img src="{{ configuration.logo.url }}?v={{ configuration.updated_at|date:'U' }}"
+                                             alt="Logo institucional">
+                                    {% else %}
+                                        <div class="empty-render">
+                                            <i class="fa-solid fa-image"></i>
+                                            <span>Sin logo cargado</span>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="logo-box">
+                                <span class="box-title">Marca de Agua (Fondo)</span>
+                                <div class="logo-render-area">
+                                    {% if configuration and configuration.watermark %}
+                                        <img src="{{ configuration.watermark.url }}?v={{ configuration.updated_at|date:'U' }}"
+                                             alt="Marca de agua institucional">
+                                    {% else %}
+                                        <div class="empty-render">
+                                            <i class="fa-solid fa-leaf"></i>
+                                            <span>Sin marca de agua</span>
+                                        </div>
+                                    {% endif %}
+                                </div>
                             </div>
                         </div>
 
@@ -199,7 +216,7 @@
                         </div>
                         <h3 class="header-title">Configuración General e Identidad Gráfica</h3>
                     </div>
-                    <button type="button" class="btn-close-circle js-close-config-modal" title="Cerrar">
+                    <button type="button" id="btnCloseConfigModalHeader" class="btn-close-circle" title="Cerrar">
                         <i class="fas fa-times"></i>
                     </button>
                 </div>
@@ -337,9 +354,9 @@
                             <i class="fa-solid fa-palette text-green"></i> Archivos de Identidad Gráfica
                         </div>
 
-                        <div class="grid-2-cols">
+                        <div class="grid-3-cols">
                             <!-- Dropzone Logo -->
-                            <div class="form-group">
+                            <div class="form-group mb-0">
                                 <label class="form-label">Logo Institucional</label>
                                 <div class="dropzone-file" id="dropzoneLogo">
                                     <input type="file" name="logo" id="{{ config_form.logo.id_for_label }}"
@@ -352,10 +369,7 @@
                                     </div>
                                     <div class="dropzone-preview {% if not configuration or not configuration.logo %}d-none{% endif %}"
                                          id="previewBoxLogo">
-                                        <img id="imgPreviewLogo"
-                                             src="
-                                                     {% if configuration and configuration.logo %}{{ configuration.logo.url }}?v={{ configuration.updated_at|date:'U' }}{% endif %}"
-                                             alt="Preview Logo">
+                                        <img id="imgPreviewLogo" src="{% if configuration and configuration.logo %}{{ configuration.logo.url }}?v={{ configuration.updated_at|date:'U' }}{% endif %}" alt="Preview Logo">
                                         <span class="dropzone-filename" id="filenameLogo">Logo actual</span>
                                         <button type="button" class="btn-change-file" id="btnChangeLogo">Cambiar
                                             archivo
@@ -364,8 +378,32 @@
                                 </div>
                             </div>
 
+                            <!-- Dropzone Marca de Agua -->
+                            <div class="form-group mb-0">
+                                <label class="form-label">Marca de Agua (Hoja / Isotipo)</label>
+                                <div class="dropzone-file" id="dropzoneWatermark">
+                                    <input type="file" name="watermark" id="{{ config_form.watermark.id_for_label }}"
+                                           accept="image/*" class="dropzone-input">
+                                    <div class="dropzone-placeholder {% if configuration and configuration.watermark %}d-none{% endif %}"
+                                         id="placeholderWatermark">
+                                        <i class="fa-solid fa-leaf dropzone-icon"></i>
+                                        <span class="dropzone-text">Arrastra la marca o <strong>haz clic aquí</strong></span>
+                                        <span class="dropzone-hint">PNG o SVG con transparencia</span>
+                                    </div>
+                                    <div class="dropzone-preview {% if not configuration or not configuration.watermark %}d-none{% endif %}"
+                                         id="previewBoxWatermark">
+                                        <img id="imgPreviewWatermark" src="{% if configuration and configuration.watermark %}{{ configuration.watermark.url }}?v={{ configuration.updated_at|date:'U' }}{% endif %}" alt="Preview Marca de Agua">
+                                        <span class="dropzone-filename"
+                                              id="filenameWatermark">Marca de agua actual</span>
+                                        <button type="button" class="btn-change-file" id="btnChangeWatermark">Cambiar
+                                            archivo
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
                             <!-- Dropzone Membretada -->
-                            <div class="form-group">
+                            <div class="form-group mb-0">
                                 <label class="form-label">Hoja Membretada (Fondo A4 de Reportes)</label>
                                 <div class="dropzone-file" id="dropzoneLetterhead">
                                     <input type="file" name="letterhead" id="{{ config_form.letterhead.id_for_label }}"
@@ -378,9 +416,7 @@
                                     </div>
                                     <div class="dropzone-preview {% if not configuration or not configuration.letterhead %}d-none{% endif %}"
                                          id="previewBoxLetterhead">
-                                        <img id="imgPreviewLetterhead"
-                                             src="{% if configuration and configuration.letterhead %}{{ configuration.letterhead.url }}?v={{ configuration.updated_at|date:'U' }}{% endif %}"
-                                             alt="Preview Membretada">
+                                       <img id="imgPreviewLetterhead" src="{% if configuration and configuration.letterhead %}{{ configuration.letterhead.url }}?v={{ configuration.updated_at|date:'U' }}{% endif %}" alt="Preview Membretada">
                                         <span class="dropzone-filename" id="filenameLetterhead">Membretada actual</span>
                                         <button type="button" class="btn-change-file" id="btnChangeLetterhead">Cambiar
                                             archivo
@@ -435,7 +471,7 @@
 
                 <!-- FOOTER FIJO -->
                 <div class="modal-footer-fixed">
-                    <button type="button" class="btn-dark-blue-rectangle-outline js-close-config-modal">
+                    <button type="button" id="btnCancelConfigModal" class="btn-dark-blue-rectangle-outline">
                         <i class="fa-solid fa-xmark me-1"></i> CANCELAR
                     </button>
                     <button type="submit" class="btn-dark-blue-rectangle">

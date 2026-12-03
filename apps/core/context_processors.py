@@ -9,6 +9,7 @@ def system_branding(request):
     defaults = {
         'current_system_configuration': None,
         'sidebar_logo_url': None,
+        'watermark_url': None,
         'theme_primary_color': '#0F2C59',
         'theme_secondary_color': '#1E4E8C',
         'theme_sidebar_bg_color': '#0B1F3F',
@@ -23,16 +24,25 @@ def system_branding(request):
         if not current_config:
             return defaults
 
+        version_ts = int(current_config.updated_at.timestamp())
         logo_url = None
         if getattr(current_config, 'logo', None):
             try:
-                logo_url = f"{current_config.logo.url}?v={int(current_config.updated_at.timestamp())}"
+                logo_url = f"{current_config.logo.url}?v={version_ts}"
             except Exception:
                 logo_url = None
+
+        watermark_url = None
+        if getattr(current_config, 'watermark', None):
+            try:
+                watermark_url = f"{current_config.watermark.url}?v={version_ts}"
+            except Exception:
+                watermark_url = None
 
         return {
             'current_system_configuration': current_config,
             'sidebar_logo_url': logo_url,
+            'watermark_url': watermark_url,
             'theme_primary_color': current_config.primary_color or defaults['theme_primary_color'],
             'theme_secondary_color': current_config.secondary_color or defaults['theme_secondary_color'],
             'theme_sidebar_bg_color': current_config.sidebar_bg_color or defaults['theme_sidebar_bg_color'],

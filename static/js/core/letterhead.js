@@ -6,39 +6,50 @@
 document.addEventListener('DOMContentLoaded', () => {
     initConfigurationModal();
     initDropzone('dropzoneLogo', 'placeholderLogo', 'previewBoxLogo', 'imgPreviewLogo', 'filenameLogo');
+    initDropzone('dropzoneWatermark', 'placeholderWatermark', 'previewBoxWatermark', 'imgPreviewWatermark', 'filenameWatermark');
     initDropzone('dropzoneLetterhead', 'placeholderLetterhead', 'previewBoxLetterhead', 'imgPreviewLetterhead', 'filenameLetterhead');
 });
 
 function initConfigurationModal() {
     const modal = document.getElementById('configGeneralModal');
     const openBtn = document.getElementById('btn-open-config-modal');
-    const closeBtns = document.querySelectorAll('.js-close-config-modal');
+    const closeHeaderBtn = document.getElementById('btnCloseConfigModalHeader');
+    const cancelFooterBtn = document.getElementById('btnCancelConfigModal');
 
     if (!modal) return;
+
+    const closeModal = (e) => {
+        if (e) e.preventDefault();
+        modal.classList.add('hidden');
+    };
 
     if (openBtn) {
         openBtn.addEventListener('click', (e) => {
             e.preventDefault();
+            const effectiveDateInput = modal.querySelector('input[name="effective_date"]');
+            if (effectiveDateInput) {
+                const today = new Date();
+                const yyyy = today.getFullYear();
+                const mm = String(today.getMonth() + 1).padStart(2, '0');
+                const dd = String(today.getDate()).padStart(2, '0');
+                effectiveDateInput.value = `${yyyy}-${mm}-${dd}`;
+            }
             modal.classList.remove('hidden');
         });
     }
 
-    closeBtns.forEach((btn) => {
-        btn.addEventListener('click', (e) => {
-            e.preventDefault();
-            modal.classList.add('hidden');
-        });
-    });
+    if (closeHeaderBtn) closeHeaderBtn.addEventListener('click', closeModal);
+    if (cancelFooterBtn) cancelFooterBtn.addEventListener('click', closeModal);
 
     modal.addEventListener('click', (e) => {
         if (e.target === modal) {
-            modal.classList.add('hidden');
+            closeModal();
         }
     });
 
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
-            modal.classList.add('hidden');
+            closeModal();
         }
     });
 }
@@ -69,12 +80,11 @@ function initDropzone(dropzoneId, placeholderId, previewBoxId, imgPreviewId, fil
         }
     });
 
-    // Feedback visual al arrastrar archivos
-    ['dragenter', 'dragover'].forEach(eventName => {
+    ['dragenter', 'dragover'].forEach((eventName) => {
         dropzone.addEventListener(eventName, () => dropzone.classList.add('dragover'), false);
     });
 
-    ['dragleave', 'drop'].forEach(eventName => {
+    ['dragleave', 'drop'].forEach((eventName) => {
         dropzone.addEventListener(eventName, () => dropzone.classList.remove('dragover'), false);
     });
 }

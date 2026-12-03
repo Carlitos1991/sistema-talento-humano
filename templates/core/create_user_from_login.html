@@ -18,12 +18,14 @@
 </head>
 <body data-theme-primary="{{ theme_primary_color|default:'#0F2C59' }}"
       data-theme-secondary="{{ theme_secondary_color|default:'#1E4E8C' }}"
-      data-theme-sidebar="{{ theme_sidebar_bg_color|default:'#0B1F3F' }}">
+      data-theme-sidebar="{{ theme_sidebar_bg_color|default:'#0B1F3F' }}"
+      data-theme-watermark="{{ watermark_url|default:'' }}">
 
 <div class="login-container">
     <div class="login-card">
         <div class="login-header">
-            <img src="{% if sidebar_logo_url %}{{ sidebar_logo_url }}{% else %}{% static 'img/LOGO2027.png' %}{% endif %}"
+            <img src="
+                    {% if sidebar_logo_url %}{{ sidebar_logo_url }}{% else %}{% static 'img/LOGO2027.png' %}{% endif %}"
                  alt="{{ current_system_configuration.institution_name|default:'Logo Institucional' }}"
                  class="login-logo">
             <h2>Crear Usuario</h2>

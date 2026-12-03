@@ -37,6 +37,7 @@
       data-theme-primary="{{ theme_primary_color|default:'#0F2C59' }}"
       data-theme-secondary="{{ theme_secondary_color|default:'#1E4E8C' }}"
       data-theme-sidebar="{{ theme_sidebar_bg_color|default:'#0B1F3F' }}"
+      data-theme-watermark="{{ watermark_url|default:'' }}"
       {% if request.user.is_authenticated and request.session.force_change_on_login %}data-force-change="1"{% endif %}>
 
 <div class="layout-wrapper" id="mainWrapper">
