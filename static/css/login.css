@@ -99,12 +99,6 @@
     font-weight: 500;
 }
 
-.login-back-link {
-    margin-top: 0.85rem;
-    text-align: right;
-}
-
-/* Modal de carga moderno para solicitudes AJAX de autenticación */
 .swal2-loading-modern {
     border-radius: 18px !important;
     padding: 1.5rem 1.4rem !important;
@@ -124,7 +118,7 @@
     height: 44px;
     border-radius: 50%;
     border: 4px solid #dbeafe;
-    border-top-color: #203c7d;
+    border-top-color: var(--primary-color);
     animation: spinLoading 0.85s linear infinite;
 }
 
@@ -207,7 +201,7 @@
 }
 
 .login-back-link .btn-link:hover {
-    color: #162b5b;
+    color: var(--primary-dark);
     text-decoration: underline;
 }
 

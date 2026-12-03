@@ -1,0 +1,46 @@
+/* =====================================================================
+   COMPONENTE: FOOTER INSTITUCIONAL FIJO
+   ===================================================================== */
+.footer {
+    position: fixed;
+    bottom: 0;
+    left: var(--sidebar-width);
+    right: 0;
+    height: 40px;
+    background-color: #ffffff;
+    border-top: 1px solid #e2e8f0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 1.5rem;
+    z-index: 30;
+    transition: left 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+.layout-wrapper.is-collapsed .footer {
+    left: var(--sidebar-collapsed-width);
+}
+
+.footer-content {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 0.8rem;
+    color: #64748b;
+    font-family: var(--font-body), sans-serif;
+    letter-spacing: var(--tracking-bricolage);
+}
+
+.footer-content strong {
+    color: var(--primary-color);
+}
+
+.footer-version {
+    color: #94a3b8;
+    text-align: right;
+    font-size: 0.75rem;
+    font-family: monospace;
+    background-color: #f1f5f9;
+    padding: 2px 6px;
+    border-radius: 4px;
+}

@@ -1,0 +1,528 @@
+/**
+ * SIGETH - Núcleo JavaScript Modular
+ * Prohibido incluir lógica de módulos específicos o URLs quemadas.
+ */
+import {TableManager, refreshCurrentTable, initTables} from './core/table-manager.js';
+
+export {TableManager, refreshCurrentTable, initTables};
+
+// ─── 1. SEGURIDAD & CSRF ─────────────────────────────────────────────────────
+export function getCSRF() {
+    const input = document.querySelector('[name=csrfmiddlewaretoken]');
+    if (input?.value) return input.value;
+
+    const cookie = document.cookie
+        .split(';')
+        .map(c => c.trim())
+        .find(c => c.startsWith('csrftoken='));
+
+    return cookie ? decodeURIComponent(cookie.substring(10)) : '';
+}
+
+// ─── 2. CLIENTE HTTP ESTÁNDAR (FETCH + CSRF + SESIÓN) ───────────────────────
+export async function apiFetch(url, options = {}) {
+    const method = (options.method || 'GET').toUpperCase();
+    const headers = new Headers(options.headers || {});
+    headers.set('X-Requested-With', 'XMLHttpRequest');
+
+    if (!['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method)) {
+        headers.set('X-CSRFToken', getCSRF());
+    }
+
+    const response = await fetch(url, {...options, method, headers});
+
+    if (response.status === 401 || response.redirected) {
+        const loginUrl = document.body.dataset.loginUrl || '/';
+        await Swal.fire({
+            icon: 'warning',
+            title: 'Sesión expirada',
+            text: 'Su sesión ha caducado o se inició en otro dispositivo.',
+            confirmButtonText: 'Ir al inicio de sesión',
+            allowOutsideClick: false
+        });
+        window.location.href = loginUrl;
+        throw new Error('SESSION_EXPIRED');
+    }
+
+    const contentType = (response.headers.get('content-type') || '').toLowerCase();
+    if (contentType.includes('application/json')) {
+        const data = await response.json();
+        if (data.session_expired) {
+            window.location.href = data.login_url || document.body.dataset.loginUrl || '/';
+            throw new Error('SESSION_EXPIRED');
+        }
+        return {ok: response.ok, status: response.status, type: 'json', data};
+    }
+
+    const html = await response.text();
+    return {ok: response.ok, status: response.status, type: 'html', html};
+}
+
+// ─── 3. NOTIFICACIONES & ALERTAS ─────────────────────────────────────────────
+export function showToast(message, type = 'success') {
+    document.querySelector('.custom-toast-pill')?.remove();
+
+    const icons = {
+        success: '<i class="fas fa-check-circle"></i>',
+        error: '<i class="fas fa-circle-exclamation"></i>',
+        warning: '<i class="fas fa-triangle-exclamation"></i>',
+        info: '<i class="fas fa-circle-info"></i>'
+    };
+
+    const toast = document.createElement('div');
+    toast.className = `custom-toast-pill custom-toast-${type}`;
+    toast.innerHTML = `
+        <div class="toast-indicator-strip"></div>
+        <div class="toast-content-body">
+            <span class="toast-icon">${icons[type] || icons.success}</span>
+            <span class="toast-message-text"></span>
+        </div>
+        <div class="toast-progress-bar"></div>
+    `;
+    toast.querySelector('.toast-message-text').textContent = message;
+
+    document.body.appendChild(toast);
+    requestAnimationFrame(() => toast.classList.add('show'));
+
+    setTimeout(() => {
+        toast.classList.remove('show');
+        setTimeout(() => toast.remove(), 320);
+    }, 2800);
+}
+
+export async function confirmAction({
+                                        title,
+                                        text = '',
+                                        icon = 'question',
+                                        confirmText = 'Sí, continuar',
+                                        cancelText = 'Cancelar',
+                                        danger = false
+                                    }) {
+    const result = await Swal.fire({
+        title,
+        text,
+        icon,
+        showCancelButton: true,
+        confirmButtonText: confirmText,
+        cancelButtonText: cancelText,
+        customClass: {
+            confirmButton: `swal2-confirm ${danger ? 'btn-swal-danger' : 'btn-swal-success'}`,
+            cancelButton: 'swal2-cancel btn-swal-cancel'
+        }
+    });
+    return result.isConfirmed;
+}
+
+function configureSweetAlertDefaults() {
+    if (typeof window.Swal === 'undefined') return;
+    const nativeFire = window.Swal.fire.bind(window.Swal);
+
+    window.Swal.fire = function (...args) {
+        const opts = (args.length === 1 && typeof args[0] === 'object' && args[0] !== null)
+            ? {...args[0]}
+            : {title: args[0] || '', text: args[1] || '', icon: args[2]};
+
+        opts.scrollbarPadding = false;
+        opts.heightAuto = false;
+        opts.buttonsStyling = false;
+
+        if (opts.timer && Number(opts.timer) > 0) {
+            opts.showConfirmButton = false;
+            opts.showCancelButton = false;
+            opts.showCloseButton = false;
+        } else if (opts.showCancelButton !== true) {
+            opts.showCancelButton = false;
+        }
+
+        return nativeFire(opts);
+    };
+}
+
+// ─── 4. INICIALIZACIÓN SCOPED DE WIDGETS (SELECT2) ───────────────────────────
+export function initWidgets(container = document) {
+    if (!window.$ || !window.$.fn?.select2) return;
+
+    const modalParent = container.closest?.('.modal-overlay')
+        || container.querySelector?.('.modal-overlay')
+        || null;
+
+    const selector = modalParent ? 'select' : 'select[data-select2]';
+
+    container.querySelectorAll(selector).forEach((selectEl) => {
+        const $select = window.$(selectEl);
+        if ($select.hasClass('select2-hidden-accessible')) return;
+
+        const ajaxUrl = selectEl.dataset.ajaxUrl;
+        const options = {
+            width: '100%',
+            placeholder: selectEl.dataset.placeholder || 'Seleccione...',
+            allowClear: selectEl.dataset.allowClear === 'true',
+            minimumResultsForSearch: selectEl.dataset.noSearch === 'true' ? Infinity : 0
+        };
+
+        if (modalParent) {
+            options.dropdownParent = window.$(modalParent);
+        }
+
+        if (ajaxUrl) {
+            options.minimumInputLength = Number(selectEl.dataset.minInput || selectEl.dataset.minimumInputLength || 0);
+            options.ajax = {
+                url: ajaxUrl,
+                dataType: 'json',
+                delay: 250,
+                data: params => ({q: params.term || '', page: params.page || 1}),
+                processResults: data => ({
+                    results: data.results || [],
+                    pagination: data.pagination || {more: false}
+                }),
+                cache: true
+            };
+        }
+
+        $select.select2(options);
+    });
+}
+
+// ─── 5. GESTOR DE MODALES (ESTÁTICOS Y AJAX) ─────────────────────────────────
+let savedScrollY = 0;
+
+export function openModal(modalId) {
+    const modal = document.getElementById(modalId);
+    if (!modal) return;
+
+    savedScrollY = window.scrollY;
+    document.body.classList.add('no-scroll');
+    modal.classList.remove('hidden');
+    initWidgets(modal);
+    initTables(modal);
+}
+
+export async function openAjaxModal(url, onLoaded = null) {
+    savedScrollY = window.scrollY;
+    document.body.classList.add('no-scroll');
+
+    try {
+        const res = await apiFetch(url);
+        if (!res.ok) throw new Error('HTTP_ERROR');
+
+        const html = res.type === 'json' ? res.data.html : res.html;
+        const root = document.getElementById('modal-root');
+        if (!root) return;
+
+        root.innerHTML = html;
+        const modal = root.querySelector('.modal-overlay');
+        if (modal) {
+            modal.classList.remove('hidden');
+            initWidgets(modal);
+            initTables(modal);
+        }
+
+        if (typeof onLoaded === 'function') onLoaded(root);
+    } catch (err) {
+        if (err.message === 'SESSION_EXPIRED') return;
+        document.body.classList.remove('no-scroll');
+        window.scrollTo(0, savedScrollY);
+        Swal.fire({icon: 'error', title: 'Error', text: 'No se pudo cargar la ventana.'});
+    }
+}
+
+export function closeModal(modalId = null) {
+    const destroySelect2 = (scope) => {
+        if (!window.$ || !window.$.fn?.select2) return;
+        window.$(scope).find('select.select2-hidden-accessible').each(function () {
+            window.$(this).select2('close').select2('destroy');
+        });
+    };
+
+    if (modalId) {
+        const modal = document.getElementById(modalId);
+        if (modal) {
+            destroySelect2(modal);
+            modal.classList.add('hidden');
+        }
+    }
+
+    const root = document.getElementById('modal-root');
+    if (root) {
+        destroySelect2(root);
+        root.innerHTML = '';
+    }
+
+    document.body.classList.remove('no-scroll');
+    window.scrollTo(0, savedScrollY);
+}
+
+// ─── 6. OPERACIONES AJAX CRUD GENÉRICAS ──────────────────────────────────────
+export async function submitAjaxForm(formOrEvent, onSuccess = null) {
+    const form = formOrEvent?.target ? formOrEvent.target : formOrEvent;
+    if (formOrEvent?.preventDefault) formOrEvent.preventDefault();
+    if (!form) return;
+
+    form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+    form.querySelectorAll('.invalid-feedback').forEach(el => {
+        el.textContent = '';
+        el.style.display = 'none';
+    });
+
+    try {
+        const res = await apiFetch(form.action, {
+            method: 'POST',
+            body: new FormData(form)
+        });
+
+        if (res.type === 'html') {
+            const root = document.getElementById('modal-root');
+            if (root && root.innerHTML !== '') {
+                root.innerHTML = res.html;
+                initWidgets(root);
+            }
+            Swal.fire({icon: 'warning', title: 'Atención', text: 'Corrija los errores en el formulario.'});
+            return;
+        }
+
+        const data = res.data;
+        if (res.ok && (data.ok || data.success || data.status === 'success')) {
+            closeModal();
+            showToast(data.message || 'Operación realizada correctamente.', 'success');
+            if (typeof onSuccess === 'function') {
+                onSuccess(data);
+            } else {
+                refreshCurrentTable();
+            }
+            return;
+        }
+
+        renderFormErrors(form, data);
+    } catch (err) {
+        if (err.message === 'SESSION_EXPIRED') return;
+        Swal.fire({icon: 'error', title: 'Error', text: 'Problema de comunicación con el servidor.'});
+    }
+}
+
+export async function toggleStatusAjax(url, itemName, currentStatus, onSuccess = null) {
+    const actionText = currentStatus ? 'desactivar' : 'activar';
+    const confirmed = await confirmAction({
+        title: `¿Desea ${actionText} ${itemName}?`,
+        confirmText: `Sí, ${actionText}`,
+        danger: Boolean(currentStatus)
+    });
+    if (!confirmed) return;
+
+    try {
+        const res = await apiFetch(url, {method: 'POST'});
+        const data = res.data || {};
+        if (res.ok && (data.ok || data.success)) {
+            showToast(data.message || 'Estado actualizado correctamente.', 'success');
+            if (typeof onSuccess === 'function') onSuccess(data);
+            else refreshCurrentTable();
+        } else {
+            Swal.fire({icon: 'warning', title: 'Atención', text: data.message || 'No se pudo cambiar el estado.'});
+        }
+    } catch (err) {
+        if (err.message !== 'SESSION_EXPIRED') {
+            Swal.fire({icon: 'error', title: 'Error', text: 'Problema de comunicación con el servidor.'});
+        }
+    }
+}
+
+export async function deleteRecordAjax(url, itemName, onSuccess = null) {
+    const confirmed = await confirmAction({
+        title: `¿Eliminar ${itemName}?`,
+        text: 'Esta acción no se puede deshacer.',
+        icon: 'warning',
+        confirmText: 'Sí, eliminar',
+        danger: true
+    });
+    if (!confirmed) return;
+
+    try {
+        const res = await apiFetch(url, {method: 'POST'});
+        const data = res.data || {};
+        if (res.ok && (data.ok || data.success)) {
+            showToast(data.message || 'Registro eliminado.', 'success');
+            if (typeof onSuccess === 'function') onSuccess(data);
+            else refreshCurrentTable();
+        } else {
+            Swal.fire({icon: 'error', title: 'Error', text: data.message || 'No se pudo eliminar el registro.'});
+        }
+    } catch (err) {
+        if (err.message !== 'SESSION_EXPIRED') {
+            Swal.fire({icon: 'error', title: 'Error', text: 'Error de comunicación con el servidor.'});
+        }
+    }
+}
+
+function renderFormErrors(form, data) {
+    let errorHtml = data.message || 'Existen errores en el formulario.';
+    if (data.errors) {
+        const items = Object.entries(data.errors).map(([field, rawMsg]) => {
+            const msg = Array.isArray(rawMsg) ? rawMsg[0] : rawMsg;
+            const input = form.querySelector(`[name="${field}"]`);
+            let labelText = field;
+
+            if (input) {
+                input.classList.add('is-invalid');
+                const container = input.closest('.form-group') || input.parentElement;
+                const feedback = container?.querySelector('.invalid-feedback');
+                if (feedback) {
+                    feedback.textContent = msg;
+                    feedback.style.display = 'block';
+                }
+                const label = container?.querySelector('label') || form.querySelector(`label[for="${input.id}"]`);
+                if (label) labelText = label.textContent.replace(/[*:]/g, '').trim();
+            }
+            return `• <b>${labelText}:</b> ${msg}`;
+        });
+        if (items.length) errorHtml = items.join('<br>');
+    }
+
+    Swal.fire({icon: 'warning', title: 'Atención', html: errorHtml, confirmButtonText: 'Entendido'});
+}
+
+// ─── 7. UTILIDADES UI TRANSVERSALES ──────────────────────────────────────────
+export function handleModalPhotoPreview(input) {
+    if (!input.files?.[0]) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        const img = document.getElementById('photo-preview-img');
+        const placeholder = document.getElementById('photo-placeholder');
+        if (img) {
+            img.src = e.target.result;
+            img.style.display = 'block';
+        }
+        if (placeholder) placeholder.style.display = 'none';
+    };
+    reader.readAsDataURL(input.files[0]);
+}
+
+export function syncToggleView(checkbox, targetContentId) {
+    const target = document.getElementById(targetContentId);
+    const header = checkbox.closest('.toggle-header');
+    const labelText = checkbox.parentElement?.querySelector('.switch-text');
+
+    if (checkbox.checked) {
+        target?.classList.remove('hidden');
+        header?.classList.add('active-header');
+        if (labelText) labelText.textContent = 'Sí';
+    } else {
+        target?.classList.add('hidden');
+        header?.classList.remove('active-header');
+        if (labelText) labelText.textContent = 'No';
+    }
+}
+
+export function toggleAccordionSection(targetContentId) {
+    const target = document.getElementById(targetContentId);
+    if (!target) return;
+    const checkbox = target.previousElementSibling?.querySelector('.switch-input');
+    if (checkbox) {
+        checkbox.checked = !checkbox.checked;
+        syncToggleView(checkbox, targetContentId);
+    }
+}
+
+export async function handleLocationCascade(selectElement, targetSelectId) {
+    const parentId = selectElement.value;
+    const targetSelect = window.$(`#${targetSelectId}`);
+    const baseUrl = selectElement.dataset.locationsUrl;
+    if (!baseUrl) return;
+
+    targetSelect.empty().append('<option value="">Cargando...</option>').trigger('change');
+
+    if (!parentId) {
+        targetSelect.empty().append('<option value="">-- Seleccione --</option>').trigger('change');
+        return;
+    }
+
+    try {
+        const res = await apiFetch(`${baseUrl}?parent_id=${parentId}`);
+        targetSelect.empty().append('<option value="">-- Seleccione --</option>');
+        const items = res.data?.data || res.data || [];
+        if (Array.isArray(items)) {
+            items.forEach(item => targetSelect.append(new Option(item.name, item.id)));
+        }
+        targetSelect.trigger('change');
+    } catch (err) {
+        if (err.message !== 'SESSION_EXPIRED') {
+            console.error('Error cargando ubicaciones:', err);
+            targetSelect.empty().append('<option value="">-- Error al cargar --</option>').trigger('change');
+        }
+    }
+}
+
+// ─── 8. INICIALIZACIÓN GLOBAL & DELEGACIÓN DE EVENTOS ────────────────────────
+function processDjangoMessages() {
+    const island = document.getElementById('django-messages');
+    if (!island) return;
+    try {
+        const messages = JSON.parse(island.textContent);
+        messages.forEach(m => {
+            const type = m.tag.includes('error') ? 'error'
+                : m.tag.includes('warning') ? 'warning'
+                    : m.tag.includes('info') ? 'info' : 'success';
+            showToast(m.text, type);
+        });
+    } catch (_) { /* Ignorar JSON vacío */
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    configureSweetAlertDefaults();
+    initWidgets(document);
+    initTables(document);
+    processDjangoMessages();
+});
+
+document.addEventListener('change', (e) => {
+    const el = e.target;
+    if (el?.type === 'checkbox' && (el.id?.toLowerCase().includes('inactive') || el.name?.toLowerCase().includes('inactive'))) {
+        const url = new URL(window.location.href);
+        url.searchParams.set('show_inactive', el.checked);
+        if (url.searchParams.has('page')) url.searchParams.set('page', 1);
+        refreshCurrentTable({show_inactive: el.checked});
+    }
+});
+
+document.addEventListener('click', (event) => {
+    const closeBtn = event.target.closest('[data-action="close-modal"], [data-close-modal], [data-modal-close]');
+    if (closeBtn) {
+        event.preventDefault();
+        closeModal(closeBtn.dataset.target || null);
+        return;
+    }
+
+    if (event.target.classList?.contains('modal-overlay')) {
+        closeModal();
+        return;
+    }
+
+    const modalTrigger = event.target.closest('[data-modal-url]');
+    if (modalTrigger && !event.defaultPrevented && !modalTrigger.dataset.customModal) {
+        event.preventDefault();
+        openAjaxModal(modalTrigger.dataset.modalUrl);
+    }
+});
+
+// ─── 9. PUENTE TEMPORAL PARA PLANTILLAS LEGACY (Eliminar al migrar vistas) ───
+window.App = window.App || {};
+window.App.Security = {getCSRF};
+window.App.Toast = {showToast};
+window.App.Modal = {openModal, openAjaxModal, closeModal, closeAjaxModal: closeModal};
+window.App.Ajax = {submitAjaxForm, toggleStatusAjax, deleteRecordAjax, refreshCurrentTable};
+window.App.UI = {handleModalPhotoPreview, syncToggleView, toggleAccordionSection, handleLocationCascade};
+
+window.TableManager = TableManager;
+window.getCSRF = getCSRF;
+window.showToast = showToast;
+window.openModal = openModal;
+window.openAjaxModal = openAjaxModal;
+window.closeModal = closeModal;
+window.closeAjaxModal = closeModal;
+window.submitAjaxForm = submitAjaxForm;
+window.toggleStatusAjax = toggleStatusAjax;
+window.deleteRecordAjax = deleteRecordAjax;
+window.refreshCurrentTable = refreshCurrentTable;
+window.handleModalPhotoPreview = handleModalPhotoPreview;
+window.syncToggleView = syncToggleView;
+window.toggleAccordionSection = toggleAccordionSection;
+window.handleLocationCascade = handleLocationCascade;

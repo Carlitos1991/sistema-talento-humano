@@ -21,16 +21,17 @@
     <!-- Select2 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet"/>
 
-    <!-- CSS Personalizado Consolidado -->
-    <link rel="stylesheet" href="{% static 'css/swal2-toast-font-sm.css' %}">
-    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <!-- Núcleo Global & Componentes Estructurales SIGETH -->
+    <link rel="stylesheet" href="{% static 'css/sigeth.css' %}">
+    <link rel="stylesheet" href="{% static 'css/components/navbar.css' %}">
+    <link rel="stylesheet" href="{% static 'css/components/footer.css' %}">
     <link rel="stylesheet" href="{% static 'css/sidebar.css' %}">
-    <link rel="stylesheet" href="{% static 'css/table-export.css' %}">
     <link rel="stylesheet" href="{% static 'css/table-manager.css' %}">
     <link rel="stylesheet" href="{% static 'css/modal-change-password.css' %}">
     {% block extra_css %}{% endblock %}
 </head>
-<body {% if request.user.is_authenticated and request.session.force_change_on_login %}data-force-change="1"{% endif %}>
+<body data-login-url="{% url 'core:login' %}"
+      {% if request.user.is_authenticated and request.session.force_change_on_login %}data-force-change="1"{% endif %}>
 
 <div class="layout-wrapper" id="mainWrapper">
     <!-- Sidebar -->
@@ -78,17 +79,14 @@
 <!-- 3. SweetAlert2 -->
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
-<!-- 4. ExcelJS -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
-
-<!-- 5. Motor Central SIGETH -->
-<script src="{% static 'js/main.js' %}?v={% now 'U' %}"></script>
+<!-- 4. Motor Central SIGETH -->
+<script type="module" src="{% static 'js/sigeth.js' %}"></script>
 <script src="{% static 'js/core/modal-change-password.js' %}"></script>
 
-<!-- 6. Scripts Específicos de cada vista -->
+<!-- 5. Scripts Específicos de cada vista -->
 {% block extra_js %}{% endblock %}
 
-<!-- 7. Scripts complementarios del Layout -->
+<!-- 6. Scripts complementarios del Layout -->
 <script src="{% static 'js/table-export.js' %}"></script>
 <script src="{% static 'js/sidebar.js' %}"></script>
 <script src="{% static 'js/dashboard.js' %}"></script>
