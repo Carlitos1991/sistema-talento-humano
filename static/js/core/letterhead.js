@@ -2,13 +2,7 @@
  * SIGETH - Manejo de Configuración General e Identidad Gráfica
  * ES6 Module: Modal AJAX en #modal-root, Dropzones con preview y guardado vía fetch.
  */
-import {
-    apiFetch,
-    clearFieldErrors,
-    closeModal,
-    displayFieldErrors,
-    showToast
-} from '../sigeth.js';
+import {submitAjaxForm} from '../sigeth.js';
 
 document.addEventListener('DOMContentLoaded', () => {
     const modalRoot = document.getElementById('modal-root');
@@ -24,10 +18,16 @@ document.addEventListener('DOMContentLoaded', () => {
     observer.observe(modalRoot, {childList: true, subtree: true});
 
     document.addEventListener('submit', async (event) => {
-        if (event.target?.id !== 'systemConfigForm') return;
+        const form = event.target;
+        if (!form || form.id !== 'systemConfigForm') return;
         event.preventDefault();
-        await submitConfigurationForm(event.target);
-    });
+        event.stopPropagation();
+        await submitAjaxForm(form, () => {
+            window.setTimeout(() => {
+                window.location.reload();
+            }, 600);
+        });
+    }, true);
 });
 
 function initConfigurationForm(form) {
@@ -90,33 +90,4 @@ function initDropzone(dropzoneId, placeholderId, previewBoxId, imgPreviewId, fil
     ['dragleave', 'drop'].forEach((eventName) => {
         dropzone.addEventListener(eventName, () => dropzone.classList.remove('dragover'), false);
     });
-}
-
-async function submitConfigurationForm(form) {
-    clearFieldErrors(form);
-    const submitBtn = document.getElementById('btnSaveConfigModal');
-    if (submitBtn) submitBtn.disabled = true;
-
-    try {
-        const res = await apiFetch(form.action, {
-            method: 'POST',
-            body: new FormData(form)
-        });
-        const data = res.data || {};
-
-        if (res.ok && (data.ok || data.success)) {
-            closeModal();
-            showToast(data.message || 'Configuración guardada correctamente.', 'success');
-            window.setTimeout(() => {
-                window.location.reload();
-            }, 600);
-        } else if (data.errors) {
-            displayFieldErrors(form, data.errors);
-            showToast('Verifique los campos marcados en rojo.', 'warning');
-        } else {
-            showToast(data.message || 'No se pudo guardar la configuración.', 'error');
-        }
-    } finally {
-        if (submitBtn) submitBtn.disabled = false;
-    }
 }
