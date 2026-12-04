@@ -20,7 +20,7 @@ urlpatterns = [
     path('units/change-parent/<int:pk>/', views.UnitChangeParentView.as_view(), name='unit_change_parent'),
     path('units/assign-boss/<int:pk>/', views.UnitAssignBossView.as_view(), name='unit_assign_boss'),
 
-    # Vista integral de detalle de unidad (rutas con y sin sufijo view)
+    # Vista integral de detalle de unidad
     path('units/detail/<int:pk>/', views.UnitDetailView.as_view(), name='unit_detail'),
     path('units/detail/<int:pk>/json/', views.UnitDetailJsonView.as_view(), name='unit_detail_json'),
 

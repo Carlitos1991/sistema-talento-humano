@@ -1,5 +1,4 @@
-{% extends 'base.html' %}
-{% load static %}
+{% extends 'base.html' %}{% load static %}
 {% block title %}Estructura Organizacional | SIGETH{% endblock %}
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'css/institution.css' %}">
@@ -13,6 +12,16 @@
     </div>
     <div class="content-table">
         <div class="table-controls toolbar-row">
+            <div class="toolbar-left">
+                <div class="table-export-btns" data-role="export-buttons">
+                    <button type="button" class="btn-export-excel" data-action="export-excel" title="Exportar a Excel">
+                        <i class="fas fa-file-excel"></i> <span>Excel</span>
+                    </button>
+                    <button type="button" class="btn-export-pdf" data-action="export-pdf" title="Exportar a PDF">
+                        <i class="fas fa-file-pdf"></i> <span>PDF</span>
+                    </button>
+                </div>
+            </div>
             <div class="toolbar-center">
                 <input class="switch-input switch-red" type="checkbox" id="toggleInactiveUnits">
                 <label class="switch-wrapper" for="toggleInactiveUnits">
@@ -21,11 +30,10 @@
                 </label>
             </div>
             <div class="toolbar-right">
-                <input type="text" class="table-search-input table-search-input--large"
-                       placeholder="Buscar por nombre">
+                <input type="text" class="table-search-input table-search-input--large" placeholder="Buscar por nombre">
             </div>
         </div>
-        <div id="table-content-wrapper">
+        <div id="table-content-wrapper" data-partial-url="{% url 'institution:unit_partial_table' %}">
             {% include 'institution/partials/partial_unit_table.html' %}
         </div>
     </div>

@@ -1,6 +1,6 @@
 <div class="modal-overlay hidden">
     <div class="modal-container-medium deliverable-modal-container">
-        <form action="{{ request.path }}" method="POST" id="deliverableForm">
+        <form action="{{ request.path }}" method="POST" id="deliverableForm" novalidate>
             {% csrf_token %}
 
             <div class="modal-header-medium">
@@ -8,7 +8,7 @@
                     <i class="fa-solid fa-box"></i>
                     <span>{% if object %}Editar Entregable{% else %}Nuevo Entregable{% endif %}</span>
                 </h3>
-                <button type="button" class="btn-close-circle" onclick="closeModal()" aria-label="Cerrar">
+                <button type="button" class="btn-close-circle" data-close-modal aria-label="Cerrar">
                     <i class="fas fa-times"></i>
                 </button>
             </div>
@@ -46,7 +46,7 @@
             </div>
 
             <div class="modal-footer-medium modal-footer-spaced">
-                <button type="button" class="btn-dark-blue-rectangle-outline" onclick="closeModal()">
+                <button type="button" class="btn-dark-blue-rectangle-outline" data-close-modal>
                     Cancelar
                 </button>
                 <button type="submit" class="btn-dark-blue-rectangle">

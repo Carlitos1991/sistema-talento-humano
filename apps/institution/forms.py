@@ -89,10 +89,12 @@ class AdministrativeUnitForm(BaseFormMixin, forms.ModelForm):
 
     def clean_name(self):
         name = self.cleaned_data.get('name')
-        return name.strip().upper() if name else name
+        if not name:
+            return name
+        return str(name).strip().upper()
 
     def clean_code(self):
-        """Valida que el código no esté repetido entre unidades activas."""
+        """Válida que el código no esté repetido entre unidades activas."""
         code = self.cleaned_data.get('code')
         if code:
             qs = AdministrativeUnit.objects.filter(code=code, is_active=True)
@@ -135,25 +137,9 @@ class OrganizationalLevelForm(BaseFormMixin, forms.ModelForm):
 
     def clean_name(self):
         name = self.cleaned_data.get('name')
-        return name.strip().upper() if name else name
-
-    def save(self, commit=True):
-        """Calcula el siguiente level_order disponible si se trata de un registro nuevo."""
-        instance = super().save(commit=False)
-        if not instance.pk:
-            active_orders = set(
-                OrganizationalLevel.objects.filter(is_active=True)
-                .values_list('level_order', flat=True)
-            )
-            next_order = 1
-            while next_order in active_orders:
-                next_order += 1
-            instance.level_order = next_order
-            instance.is_active = True
-
-        if commit:
-            instance.save()
-        return instance
+        if not name:
+            return name
+        return str(name).strip().upper()
 
 
 class DeliverableForm(BaseFormMixin, forms.ModelForm):

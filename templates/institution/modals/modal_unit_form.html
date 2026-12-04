@@ -1,6 +1,6 @@
 <div class="modal-overlay hidden" id="unitModal">
     <div class="modal-container-medium">
-        <form action="{{ request.path }}" method="POST" id="unitForm" onsubmit="submitAjaxForm(event)">
+        <form action="{{ request.path }}" method="POST" id="unitForm" novalidate data-ajax-form="true">
             {% csrf_token %}
 
             <!-- CAMPOS OCULTOS DE CONTEXTO -->
@@ -8,7 +8,7 @@
                 {{ form.level }}
                 {{ form.parent }}
                 {{ form.boss }}
-                <input type="hidden" id="modal-context-parent" value="{{ request.GET.parent_id|default:'' }}">
+                <input type="hidden" id="modal-context-parent" value="{{ request.GET.parent_id|default:'' }}" data-next-code-url="{% url 'institution:api_next_code' %}">
             </div>
 
             <div class="modal-header-medium">
@@ -16,7 +16,7 @@
                     <i class="fa-solid fa-building"></i>
                     <span>{% if form.instance.pk %}Editar Unidad{% else %}Nueva Unidad{% endif %}</span>
                 </h3>
-                <button type="button" class="btn-close-circle" onclick="closeModal()">
+                <button type="button" class="btn-close-circle" data-close-modal>
                     <i class="fas fa-times"></i>
                 </button>
             </div>
@@ -32,7 +32,7 @@
 
                 <!-- DATOS PRINCIPALES -->
                 <div class="form-section-card">
-                    <div class="form-grid-2">
+                    <div class="grid-2-cols">
                         <div class="form-group">
                             <label class="form-label">
                                 Código <span class="text-red">*</span>
@@ -50,7 +50,7 @@
                             {% endif %}
                         </div>
                     </div>
-                    <div class="form-grid-2">
+                    <div class="grid-2-cols">
                         <div class="form-group">
                             <label class="form-label">Ubicación</label>
                             {{ form.address }}
@@ -82,8 +82,7 @@
 
                         <!-- 2. DEPENDENCIA PRINCIPAL -->
                         <div class="unit-switch-box">
-                            <label for="id_is_main_unit" class="unit-switch-title"
-                                   title="Dependencia Principal Cabecera">
+                            <label for="id_is_main_unit" class="unit-switch-title" title="Dependencia Principal Cabecera">
                                 <i class="fa-solid fa-sitemap text-blue"></i> Cabecera
                             </label>
                             <div class="unit-switch-control">
@@ -97,8 +96,7 @@
 
                         <!-- 3. UNIDAD DE TALENTO HUMANO -->
                         <div class="unit-switch-box">
-                            <label for="id_is_human_resources" class="unit-switch-title"
-                                   title="Unidad de Talento Humano y sus dependencias">
+                            <label for="id_is_human_resources" class="unit-switch-title" title="Unidad de Talento Humano y sus dependencias">
                                 <i class="fa-solid fa-users-gear text-amber"></i> ¿Es TTHH?
                             </label>
                             <div class="unit-switch-control">
@@ -116,7 +114,7 @@
             </div>
 
             <div class="modal-footer-medium modal-footer-spaced">
-                <button type="button" class="btn-dark-blue-rectangle-outline" onclick="closeModal()">Cancelar</button>
+                <button type="button" class="btn-dark-blue-rectangle-outline" data-close-modal>Cancelar</button>
                 <button type="submit" class="btn-dark-blue-rectangle">
                     <i class="fas fa-save"></i> {% if form.instance.pk %}Actualizar{% else %}Guardar{% endif %}
                 </button>

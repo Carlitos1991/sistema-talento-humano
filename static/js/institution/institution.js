@@ -30,8 +30,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 height = Math.round(width * photo.naturalHeight / photo.naturalWidth);
             }
 
-            photo.style.width = `${width}px`;
-            photo.style.height = `${height}px`;
+            photo.dataset.photoWidth = String(width);
+            photo.dataset.photoHeight = String(height);
         };
 
         photo.addEventListener('load', fitNominaPhoto);
@@ -115,13 +115,17 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function loadUnitsPartial({parentId = null, showInactive = false, query = ''} = {}) {
+        const tableWrapper = document.getElementById('table-content-wrapper');
+        const baseUrl = tableWrapper?.dataset.partialUrl;
+        if (!tableWrapper || !baseUrl) return;
+
         const requestId = ++unitSearchRequestId;
         const requestParams = new URLSearchParams();
         if (parentId) requestParams.set('parent_id', parentId);
         if (showInactive) requestParams.set('show_inactive', 'true');
         if (query) requestParams.set('q', query);
 
-        const requestUrl = '/institution/units/partial_table/?' + requestParams.toString();
+        const requestUrl = `${baseUrl}?${requestParams.toString()}`;
         try {
             const response = await fetch(requestUrl, {
                 headers: {'X-Requested-With': 'XMLHttpRequest'}
@@ -130,14 +134,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (requestId !== unitSearchRequestId) return;
 
-            const tableWrapper = document.getElementById('table-content-wrapper');
-            if (tableWrapper) {
-                tableWrapper.innerHTML = htmlContent;
-
-                const newTable = tableWrapper.querySelector('.managed-table');
-                if (newTable && typeof TableManager !== 'undefined') {
-                    new TableManager(newTable);
-                }
+            tableWrapper.innerHTML = htmlContent;
+            const newTable = document.getElementById('unit-managed-table');
+            if (newTable && typeof TableManager !== 'undefined') {
+                new TableManager(newTable);
             }
         } catch (error) {
             console.error('Error cargando tabla parcial de unidades:', error);
@@ -193,7 +193,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const btnAddUnit = document.getElementById('btn-add-unit');
     if (btnAddUnit) {
-        btnAddUnit.onclick = () => openAjaxModal('/institution/units/create/', window.initUnitModal);
+        btnAddUnit.addEventListener('click', () => {
+            const createUrl = btnAddUnit.dataset.createUrl;
+            if (createUrl) openAjaxModal(createUrl, window.initUnitModal);
+        });
     }
 
     // =========================================================================
@@ -223,9 +226,11 @@ document.addEventListener('DOMContentLoaded', () => {
         let startX, startY, translateX = 0, translateY = 0;
 
         function updateTransform() {
-            if (imgElement) {
-                imgElement.style.transform = `translate(${translateX}px, ${translateY}px) scale(${currentScale})`;
-            }
+            if (!imgElement) return;
+            imgElement.dataset.scale = String(currentScale);
+            imgElement.dataset.translateX = String(translateX);
+            imgElement.dataset.translateY = String(translateY);
+            imgElement.classList.toggle('is-dragging', isDragging);
         }
 
         function zoomImage(amount) {
@@ -394,19 +399,21 @@ window.initUnitModal = function () {
     }
 };
 
-window.bindUnitCreateModal = function () {
+window.bindUnitModalForm = function () {
     window.initUnitModal();
     const form = document.getElementById('unitForm');
     if (form) {
         form.onsubmit = function (e) {
             submitAjaxForm(e, (data) => {
                 closeModal();
-                showToast(data.message || 'Dependencia creada correctamente.', 'success');
+                showToast(data.message || 'Unidad guardada correctamente.', 'success');
                 setTimeout(() => location.reload(), 600);
             });
         };
     }
 };
+
+window.bindUnitCreateModal = window.bindUnitModalForm;
 
 // =========================================================================
 // 5. GESTIÓN AISLADA DE ENTREGABLES (ACORDEÓN Y AJAX)
@@ -564,8 +571,74 @@ window.initRelocateUnitModal = function (unitId) {
 };
 
 // =========================================================================
-// 7. EXPORTACIONES
+// 7. EXPORTACIONES Y DELEGACIÓN DE ACCIONES
 // =========================================================================
-window.exportUnitEmployees = function (unitId, statusCode) {
-    window.location.href = `/institution/units/${unitId}/export-employees/?status=${statusCode}`;
+window.exportUnitEmployees = function (_unitId, statusCode) {
+    const detailContainer = document.getElementById('institutionUnitDetail');
+    const exportBaseUrl = detailContainer?.dataset.exportEmployeesUrl;
+    if (!exportBaseUrl || !statusCode) return;
+    window.location.href = `${exportBaseUrl}?status=${encodeURIComponent(statusCode)}`;
 };
+
+document.addEventListener('click', (event) => {
+    const exportBtn = event.target.closest('[data-export-status]');
+    if (exportBtn) {
+        const statusCode = exportBtn.dataset.exportStatus;
+        if (statusCode) window.exportUnitEmployees(null, statusCode);
+        return;
+    }
+
+    const parentTrigger = event.target.closest('[data-action="filter-parent"]');
+    if (parentTrigger && typeof window.filterByParent === 'function') {
+        event.preventDefault();
+        window.filterByParent(
+            parentTrigger.dataset.parentId || '',
+            parentTrigger.dataset.nextLevel || null
+        );
+        return;
+    }
+
+    const modalTrigger = event.target.closest('[data-modal-url]');
+    if (modalTrigger && typeof window.openAjaxModal === 'function') {
+        event.preventDefault();
+        const modalUrl = modalTrigger.dataset.modalUrl;
+        const initName = modalTrigger.dataset.modalInit;
+        const callbackType = modalTrigger.dataset.modalCallback;
+        const unitId = modalTrigger.dataset.unitId;
+
+        if (!modalUrl) return;
+
+        if (callbackType === 'deliverable-form' && typeof window.bindDeliverableForm === 'function') {
+            window.openAjaxModal(modalUrl, () => window.bindDeliverableForm(unitId));
+            return;
+        }
+
+        const initFn = initName && typeof window[initName] === 'function' ? window[initName] : null;
+        window.openAjaxModal(modalUrl, initFn);
+        return;
+    }
+
+    const toggleTrigger = event.target.closest('[data-toggle-url]');
+    if (toggleTrigger && typeof window.toggleStatusAjax === 'function') {
+        event.preventDefault();
+        if (toggleTrigger.dataset.toggleUrl) {
+            window.toggleStatusAjax(
+                toggleTrigger.dataset.toggleUrl,
+                toggleTrigger.dataset.itemName || 'este registro',
+                toggleTrigger.dataset.currentStatus === 'true'
+            );
+        }
+        return;
+    }
+
+    const deleteTrigger = event.target.closest('[data-delete-url]');
+    if (deleteTrigger && typeof window.deleteRecordAjax === 'function') {
+        event.preventDefault();
+        if (deleteTrigger.dataset.deleteUrl) {
+            window.deleteRecordAjax(
+                deleteTrigger.dataset.deleteUrl,
+                deleteTrigger.dataset.itemName || 'este registro'
+            );
+        }
+    }
+});

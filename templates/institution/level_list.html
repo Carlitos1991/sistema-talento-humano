@@ -1,5 +1,4 @@
-{% extends 'base.html' %}
-{% load static %}
+{% extends 'base.html' %}{% load static %}
 {% block title %}Niveles Jerárquicos | SIGETH{% endblock %}
 {% block content %}
     <div class="header-card">
@@ -8,14 +7,23 @@
             <p>Definición de la estructura de mando (Direcciones, Jefaturas, etc).</p>
         </div>
         {% if perms.institution.add_organizationallevel %}
-            <button type="button" class="btn-white-rectangle"
-                    onclick="openAjaxModal('{% url 'institution:level_create' %}')">
+            <button type="button" class="btn-white-rectangle" data-modal-url="{% url 'institution:level_create' %}">
                 <i class="fas fa-plus"></i> Nuevo Nivel
             </button>
         {% endif %}
     </div>
     <div class="content-table">
         <div class="table-controls toolbar-row">
+            <div class="toolbar-left">
+                <div class="table-export-btns" data-role="export-buttons">
+                    <button type="button" class="btn-export-excel" data-action="export-excel" title="Exportar a Excel">
+                        <i class="fas fa-file-excel"></i> <span>Excel</span>
+                    </button>
+                    <button type="button" class="btn-export-pdf" data-action="export-pdf" title="Exportar a PDF">
+                        <i class="fas fa-file-pdf"></i> <span>PDF</span>
+                    </button>
+                </div>
+            </div>
             <div class="toolbar-center">
                 <input class="switch-input switch-red" type="checkbox" id="toggleInactiveLevels">
                 <label class="switch-wrapper" for="toggleInactiveLevels">
@@ -24,12 +32,15 @@
                 </label>
             </div>
             <div class="toolbar-right">
-                <input type="text" class="table-search-input table-search-input--large"
-                       placeholder="Buscar por nombre">
+                <input type="text" class="table-search-input table-search-input--large" placeholder="Buscar por nombre">
             </div>
         </div>
         <div id="table-content-wrapper">
             {% include 'institution/partials/partial_level_table.html' %}
         </div>
     </div>
+{% endblock %}
+
+{% block extra_js %}
+    <script src="{% static 'js/institution/institution.js' %}"></script>
 {% endblock %}

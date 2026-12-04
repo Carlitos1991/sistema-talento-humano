@@ -1,9 +1,7 @@
 {% load static %}
 <div class="table-container">
     <div class="table-scroll-top">
-        <table class="managed-table exportable-table" data-title="Reporte Niveles Jerárquicos"
-               data-filename="Reporte_Niveles"
-               data-page-size="10">
+        <table id="levels-table" class="managed-table exportable-table" data-managed-table data-list-url="{% url 'institution:level_list' %}" data-title="Reporte Niveles Jerárquicos" data-filename="Reporte_Niveles" data-page-size="10">
             <thead>
             <tr>
                 <th class="no-sort width-10">Orden</th>
@@ -21,28 +19,22 @@
                         <td class="bold text-center">{{ lvl.level_order }}</td>
                         <td>{{ lvl.name }}</td>
                         <td>
-                        <span id="badge-{{ lvl.id }}"
-                              class="badge {% if lvl.is_active %}badge-green{% else %}badge-red{% endif %}">
+                        <span id="badge-{{ lvl.id }}" class="badge {% if lvl.is_active %}badge-green{% else %}badge-red{% endif %}">
                             {% if lvl.is_active %}Activo{% else %}Inactivo{% endif %}
                         </span>
                         </td>
                         {% if perms.institution.change_organizationallevel %}
                             <td class="actions text-center">
                                 <div class="actions-wrapper">
-                                    <button type="button" class="btn-yellow-circle"
-                                            onclick="openAjaxModal('{% url 'institution:level_update' lvl.id %}')">
+                                    <button type="button" class="btn-yellow-circle" data-modal-url="{% url 'institution:level_update' lvl.id %}" title="Editar Nivel">
                                         <i class="fas fa-pencil"></i>
                                     </button>
                                     {% if lvl.is_active %}
-                                        <button type="button" class="btn-red-circle"
-                                                onclick="toggleStatusAjax('{% url 'institution:level_toggle' lvl.id %}', 'el nivel {{ lvl.name|escapejs }}', true)"
-                                                title="Desactivar">
+                                        <button type="button" class="btn-red-circle" data-toggle-url="{% url 'institution:level_toggle' lvl.id %}" data-item-name="el nivel {{ lvl.name }}" data-current-status="true" title="Desactivar">
                                             <i class="fas fa-toggle-off"></i>
                                         </button>
                                     {% else %}
-                                        <button type="button" class="btn-green-circle"
-                                                onclick="toggleStatusAjax('{% url 'institution:level_toggle' lvl.id %}', 'el nivel {{ lvl.name|escapejs }}', false)"
-                                                title="Activar">
+                                        <button type="button" class="btn-green-circle" data-toggle-url="{% url 'institution:level_toggle' lvl.id %}" data-item-name="el nivel {{ lvl.name }}" data-current-status="false" title="Activar">
                                             <i class="fas fa-toggle-on"></i>
                                         </button>
                                     {% endif %}
@@ -55,4 +47,4 @@
             </tbody>
         </table>
     </div>
-</div>
+</div>{% include 'partials/pagination.html' %}

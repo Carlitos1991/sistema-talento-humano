@@ -1,8 +1,7 @@
 {% load static %}
 <div class="table-container">
     <div class="table-scroll-top">
-        <table class="managed-table exportable-table" data-title="Reporte Estructura Organizacional"
-               data-filename="Reporte_Estructura" data-page-size="10">
+        <table id="unit-managed-table" class="managed-table exportable-table" data-managed-table data-list-url="{% url 'institution:unit_list' %}" data-title="Reporte Estructura Organizacional" data-filename="Reporte_Estructura" data-page-size="10">
             <thead>
             <tr>
                 <th class="width-7"> Código</th>
@@ -19,15 +18,13 @@
             <tbody id="table-body">
             {% if units %}
                 {% for unit in units %}
-                    <tr id="row-{{ unit.id }}" data-status="{{ unit.is_active|yesno:'true,false' }}"
-                        data-level="{{ unit.level.id }}" data-parent="{{ unit.parent.id|default:'' }}">
+                    <tr id="row-{{ unit.id }}" data-status="{{ unit.is_active|yesno:'true,false' }}" data-level="{{ unit.level.id }}" data-parent="{{ unit.parent.id|default:'' }}">
                         <td><span class="badge badge-blue">{{ unit.code|default:"--" }}</span></td>
                         <td>
                             {% if unit.children_count > 0 %}
-                                <a href="javascript:void(0);"
-                                   onclick="filterByParent('{{ unit.id }}', '{{ unit.level.level_order|add:"1" }}')"
-                                   class="btn-link" title="Ver dependencias de {{ unit.name }}"> {{ unit.name }}
-                                </a>
+                                <button type="button" class="btn-link" data-action="filter-parent" data-parent-id="{{ unit.id }}" data-next-level="{{ unit.level.level_order|add:'1' }}" title="Ver dependencias de {{ unit.name }}">
+                                    {{ unit.name }}
+                                </button>
                             {% else %}
                                 <span class="text-muted" title="Sin dependencias">{{ unit.name }}</span>
                             {% endif %}
@@ -37,12 +34,10 @@
                         </td>
                         <td>
                             {% if unit.parent %}
-                                <a href="javascript:void(0);"
-                                   onclick="filterByParent('{{ unit.parent.parent_id|default:'' }}')" class="btn-link"
-                                   title="Ir al nivel de {{ unit.parent.name }}">
-                                    <i class="fas fa-level-up-alt me-1 small"></i>
+                                <button type="button" class="btn-link" data-action="filter-parent" data-parent-id="{{ unit.parent.parent_id|default:'' }}" title="Ir al nivel de {{ unit.parent.name }}">
+                                    <i class="fas fa-level-up-alt"></i>
                                     {{ unit.parent.name }}
-                                </a>
+                                </button>
                             {% else %}
                                 <span class="text-muted" title="Nivel Raíz">-Raíz-</span>
                             {% endif %}
@@ -63,12 +58,11 @@
                                     </div>
                                 </div>
                             {% else %}
-                                <span class="badge-dark-sm">SIN ASIGNAR</span>
+                                <span class="badge badge-dark-sm">SIN ASIGNAR</span>
                             {% endif %}
                         </td>
                         <td class="text-center">
-                    <span id="badge-{{ unit.id }}"
-                          class="badge badge-{% if unit.is_active %}green{% else %}red{% endif %}">
+                    <span id="badge-{{ unit.id }}" class="badge badge-{% if unit.is_active %}green{% else %}red{% endif %}">
                         {% if unit.is_active %}Activo{% else %}Inactivo{% endif %}
                     </span>
                         </td>
@@ -76,28 +70,22 @@
                             <td class="actions text-center">
                                 <div class="actions-wrapper">
                                     {% if perms.institution.change_administrativeunit %}
-                                        <button type="button" class="btn-thirteenth"
-                                                onclick="openAjaxModal('{% url 'institution:unit_assign_boss' unit.id %}')"
-                                                title="Asignar Jefe Inmediato"><i class="fas fa-user-tie"></i>
+                                        <button type="button" class="btn-thirteenth" data-modal-url="{% url 'institution:unit_assign_boss' unit.id %}" title="Asignar Jefe Inmediato">
+                                            <i class="fas fa-user-tie"></i>
                                         </button>
                                     {% endif %}
-                                    <button type="button" class="btn-yellow-circle"
-                                            onclick="openAjaxModal('{% url 'institution:unit_update' unit.pk %}', window.initUnitModal)">
+                                    <button type="button" class="btn-yellow-circle" data-modal-url="{% url 'institution:unit_update' unit.pk %}" data-modal-init="bindUnitModalForm" title="Editar Unidad">
                                         <i class="fas fa-edit"></i>
                                     </button>
-                                    <a href="{% url 'institution:unit_detail' unit.id %}" class="btn-blue-circle"
-                                       title="Ver Detalle"> <i class="fas fa-eye"></i>
+                                    <a href="{% url 'institution:unit_detail' unit.id %}" class="btn-blue-circle" title="Ver Detalle">
+                                        <i class="fas fa-eye"></i>
                                     </a>
                                     {% if unit.is_active %}
-                                        <button type="button" class="btn-red-circle"
-                                                onclick="toggleStatusAjax('{% url 'institution:unit_toggle' unit.id %}', 'la unidad {{ unit.name|escapejs }}', true)"
-                                                title="Desactivar">
+                                        <button type="button" class="btn-red-circle" data-toggle-url="{% url 'institution:unit_toggle' unit.id %}" data-item-name="la unidad {{ unit.name }}" data-current-status="true" title="Desactivar">
                                             <i class="fa-solid fa-toggle-off"></i>
                                         </button>
                                     {% else %}
-                                        <button type="button" class="btn-green-circle"
-                                                onclick="toggleStatusAjax('{% url 'institution:unit_toggle' unit.id %}', 'la unidad {{ unit.name|escapejs }}', false)"
-                                                title="Activar">
+                                        <button type="button" class="btn-green-circle" data-toggle-url="{% url 'institution:unit_toggle' unit.id %}" data-item-name="la unidad {{ unit.name }}" data-current-status="false" title="Activar">
                                             <i class="fas fa-toggle-on"></i>
                                         </button>
                                     {% endif %}
@@ -112,4 +100,4 @@
             </tbody>
         </table>
     </div>
-</div>
+</div>{% include 'partials/pagination.html' %}

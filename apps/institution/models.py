@@ -4,8 +4,7 @@ Define los niveles jerárquicos, las unidades administrativas (árbol organizaci
 los entregables por dependencia y el organigrama oficial institucional.
 """
 
-from django.apps import apps
-from django.db import models, transaction
+from django.db import models
 from core.models import BaseModel
 
 
@@ -129,14 +128,6 @@ class AdministrativeUnit(BaseModel):
             current = current.parent
         return self
 
-    def get_descendant_ids(self):
-        """Retorna una lista con el ID actual y todos los IDs de sus subdependencias recursivamente."""
-        descendants = [self.id]
-        children = AdministrativeUnit.objects.filter(parent=self, is_active=True)
-        for child in children:
-            descendants.extend(child.get_descendant_ids())
-        return descendants
-
     class Meta:
         verbose_name = "Unidad Administrativa"
         verbose_name_plural = "Unidades Administrativas"
@@ -165,41 +156,6 @@ class AdministrativeUnit(BaseModel):
             current = current.parent
 
         return " > ".join(reversed(path))
-
-    def save(self, *args, **kwargs):
-        """
-        Regla de negocio garantizada:
-        1. Por defecto, un funcionario solo puede ser jefe titular de UNA unidad.
-        2. Una asignación explícita puede conservar sus jefaturas anteriores.
-        3. El flag `Employee.is_boss` se actualiza atómicamente de forma consistente.
-        """
-        allow_multiple_boss_units = kwargs.pop('allow_multiple_boss_units', False)
-        previous_boss_id = None
-        if self.pk:
-            previous_boss_id = AdministrativeUnit.objects.filter(pk=self.pk).values_list('boss_id', flat=True).first()
-
-        with transaction.atomic():
-            super().save(*args, **kwargs)
-
-            Employee = apps.get_model('employee', 'Employee')
-
-            # 1. Si se asignó un jefe a esta unidad:
-            if self.boss_id:
-                if not allow_multiple_boss_units:
-                    # El comportamiento normal transfiere la jefatura a la nueva unidad.
-                    AdministrativeUnit.objects.filter(
-                        boss_id=self.boss_id
-                    ).exclude(pk=self.pk).update(boss=None)
-
-                # Asegurar que el empleado esté marcado como jefe
-                Employee.objects.filter(pk=self.boss_id).update(is_boss=True)
-
-            # 2. Si se quitó o cambió el jefe anterior:
-            if previous_boss_id and previous_boss_id != self.boss_id:
-                # Verificar si aún tiene a cargo otra unidad activa
-                still_manages = AdministrativeUnit.objects.filter(boss_id=previous_boss_id, is_active=True).exists()
-                if not still_manages:
-                    Employee.objects.filter(pk=previous_boss_id).update(is_boss=False)
 
 
 # ==============================================================================
@@ -241,7 +197,7 @@ class Deliverable(BaseModel):
 # ==============================================================================
 # 4. ORGANIGRAMA INSTITUCIONAL GRÁFICO
 # ==============================================================================
-class InstitutionOrganigram(models.Model):
+class InstitutionOrganigram(BaseModel):
     """
     Conserva la versión gráfica oficial aprobada del organigrama institucional
     para visualización con visor zoom/pan y descarga en alta resolución.
@@ -256,9 +212,10 @@ class InstitutionOrganigram(models.Model):
     )
     updated_by = models.ForeignKey(
         'core.User',
-        on_delete=models.SET_NULL,
+        on_delete=models.PROTECT,
         null=True,
         blank=True,
+        related_name='updated_organigrams',
         verbose_name="Subido por"
     )
 
@@ -266,6 +223,9 @@ class InstitutionOrganigram(models.Model):
         verbose_name = "Organigrama Posicional"
         verbose_name_plural = "Organigramas"
         ordering = ['-uploaded_at']
+        indexes = [
+            models.Index(fields=['is_active', '-uploaded_at'], name='idx_organigram_active_date'),
+        ]
 
     def __str__(self):
         return f"Organigrama - {self.uploaded_at.strftime('%d/%m/%Y')}"

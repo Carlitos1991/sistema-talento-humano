@@ -1,6 +1,6 @@
 <div id="relocate-modal-container" class="modal-overlay hidden">
     <div class="modal-container-small">
-        <form id="relocateForm">
+        <form id="relocateForm" novalidate data-detail-url-template="{% url 'institution:unit_detail_json' 0 %}" data-parents-url="{% url 'institution:api_parents' %}" data-change-parent-url-template="{% url 'institution:unit_change_parent' 0 %}">
             {% csrf_token %}
 
             <div class="modal-header-medium">
@@ -8,7 +8,7 @@
                     <i class="fa-solid fa-arrows-alt-v"></i>
                     <span>Reubicar Unidad</span>
                 </h3>
-                <button type="button" class="btn-close-circle" onclick="closeModal('relocate-modal-container')">
+                <button type="button" class="btn-close-circle" data-close-modal="relocate-modal-container">
                     <i class="fas fa-times"></i>
                 </button>
             </div>
@@ -27,7 +27,7 @@
 
                     <div class="form-group">
                         <label class="form-label">Nueva Unidad Padre <span class="text-red">*</span></label>
-                        <select id="id_new_parent" class="form-control" required>
+                        <select id="id_new_parent" class="form-control">
                             <option value="">--- Cargando padres disponibles ---</option>
                         </select>
                         <div class="text-error" id="errorParent"></div>
@@ -38,8 +38,7 @@
             </div>
 
             <div class="modal-footer-medium modal-footer-spaced">
-                <button type="button" class="btn-dark-blue-rectangle-outline"
-                        onclick="closeModal('relocate-modal-container')">
+                <button type="button" class="btn-dark-blue-rectangle-outline" data-close-modal="relocate-modal-container">
                     Cancelar
                 </button>
                 <button type="submit" class="btn-dark-blue-rectangle">

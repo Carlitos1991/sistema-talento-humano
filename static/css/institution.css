@@ -2,53 +2,6 @@
    SIGETH - ESTILOS ESPECÍFICOS DEL MÓDULO INSTITUCIÓN
    (Unificación de institution.css e institution_detail.css)
    ========================================================================= */
-
-/* --- 1. ESTADO VACÍO DE TABLA (EMPTY STATE) --- */
-.empty-state-row {
-    background-color: transparent !important;
-}
-
-.empty-state-cell {
-    padding: 3rem 1rem;
-    text-align: center;
-    background-color: #f9fafb;
-    border-bottom: 1px solid #e5e7eb;
-}
-
-.empty-state-content {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    color: #6b7280;
-}
-
-.empty-state-cell .empty-state-icon {
-    font-size: 2.5rem;
-    margin-bottom: 1rem;
-    opacity: 0.5;
-    color: #9ca3af;
-}
-
-.empty-state-cell .empty-state-text {
-    font-size: 1.1rem;
-    font-weight: 500;
-    margin: 0;
-    color: #4b5563;
-}
-
-.btn-empty-reset {
-    margin-top: 15px;
-    background: transparent;
-    border: 1px solid #d1d5db;
-    padding: 6px 16px;
-    border-radius: 20px;
-    color: #6b7280;
-    cursor: pointer;
-    font-size: 0.85rem;
-    font-weight: 500;
-    transition: all 0.2s ease-in-out;
-}
-
 .btn-empty-reset:hover {
     border-color: #374151;
     color: #374151;
@@ -322,15 +275,6 @@
     margin-bottom: 1.2rem;
 }
 
-.badge-gray-dark {
-    background-color: #6b7280;
-    color: white;
-    padding: 0.25rem 0.8rem;
-    border-radius: 50px;
-    font-size: 0.75rem;
-    font-weight: 700;
-    text-transform: uppercase;
-}
 
 .card-unit-title {
     font-size: 1.1rem;
@@ -1393,12 +1337,6 @@
 }
 
 /* --- 13. MODALES DEL MÓDULO INSTITUCIÓN --- */
-.form-grid-2 {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1rem;
-    margin-bottom: 0.75rem;
-}
 
 .form-grid-2:last-child {
     margin-bottom: 0;
@@ -1448,9 +1386,6 @@
     padding: 4px 10px;
 }
 
-.text-amber {
-    color: #d97706;
-}
 
 .modal-check-group {
     margin-top: 1rem;
@@ -1474,9 +1409,29 @@
     margin-top: 2px;
 }
 
-@media (max-width: 768px) {
-    .form-grid-2,
-    .unit-switches-grid {
-        grid-template-columns: 1fr;
-    }
+.managed-table .btn-link {
+    background: transparent;
+    border: none;
+    padding: 0;
+    color: var(--primary-color, #0f294a);
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.managed-table .btn-link:hover {
+    text-decoration: underline;
+    color: var(--accent-color, #1d4ed8);
+}
+
+.managed-table .actions-wrapper {
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex-wrap: nowrap;
 }

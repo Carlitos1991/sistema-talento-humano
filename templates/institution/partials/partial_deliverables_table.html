@@ -14,12 +14,10 @@
                 <td>{{ deliverable.description|default:'-' }}</td>
                 <td class="actions">
                     <div class="actions-wrapper">
-                        <button type="button" class="btn-yellow-circle" title="Editar Entregable"
-                                onclick="openAjaxModal('{% url 'institution:api_deliverable_update' unit.id deliverable.id %}', () => bindDeliverableForm('{{ unit.id }}'))">
+                        <button type="button" class="btn-yellow-circle" title="Editar Entregable" data-modal-url="{% url 'institution:api_deliverable_update' unit.id deliverable.id %}" data-modal-callback="deliverable-form" data-unit-id="{{ unit.id }}">
                             <i class="fa-solid fa-pen"></i>
                         </button>
-                        <button type="button" class="btn-red-circle" title="Eliminar Entregable"
-                                onclick="deleteRecordAjax('{% url 'institution:api_deliverable_delete' deliverable.id %}', 'el entregable {{ deliverable.name|escapejs }}')">
+                        <button type="button" class="btn-red-circle" title="Eliminar Entregable" data-delete-url="{% url 'institution:api_deliverable_delete' deliverable.id %}" data-item-name="el entregable {{ deliverable.name }}">
                             <i class="fa-solid fa-trash-alt"></i>
                         </button>
                     </div>
