@@ -4,7 +4,7 @@
     <div class="header-card">
         <div>
             <h1>Niveles Jerárquicos</h1>
-            <p>Definición de la estructura de mando (Direcciones, Jefaturas, etc).</p>
+            <p>Definición de la estructura de mando (Direcciones, Jefaturas, etc.)</p>
         </div>
         {% if perms.institution.add_organizationallevel %}
             <button type="button" class="btn-white-rectangle" data-modal-url="{% url 'institution:level_create' %}">
@@ -25,14 +25,14 @@
                 </div>
             </div>
             <div class="toolbar-center">
-                <input class="switch-input switch-red" type="checkbox" id="toggleInactiveLevels">
-                <label class="switch-wrapper" for="toggleInactiveLevels">
-                    <div class="switch-circle"></div>
+                <input class="switch-input switch-red" type="checkbox" id="show-inactive">
+                <label class="switch-wrapper" for="show-inactive">
+                    <span class="switch-circle"></span>
                     <span class="switch-text">Mostrar Niveles Inactivos</span>
                 </label>
             </div>
             <div class="toolbar-right">
-                <input type="text" class="table-search-input table-search-input--large" placeholder="Buscar por nombre">
+                <input type="text" id="table-search" class="table-search-input table-search-input--large" placeholder="Buscar por nombre" aria-label="Buscar por nombre">
             </div>
         </div>
         <div id="table-content-wrapper">

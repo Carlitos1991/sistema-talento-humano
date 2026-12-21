@@ -7,7 +7,7 @@ gestión atómica de entregables y exportación a Excel.
 from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.paginator import Paginator
-from django.http import HttpResponse, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, render, redirect
 from django.template.loader import render_to_string
 from django.utils.decorators import method_decorator
@@ -268,7 +268,15 @@ class UnitAssignBossView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView
         self.object = self.get_object()
         form = self.get_form()
         if form.is_valid():
-            _, message = assign_unit_boss(form=form, actor=request.user)
+            try:
+                _, message = assign_unit_boss(
+                    unit_id=self.object.pk,
+                    boss=form.cleaned_data.get('boss'),
+                    keep_previous_assignment=form.cleaned_data.get('keep_previous_assignment', False),
+                    actor=request.user,
+                )
+            except DomainError as exc:
+                return JsonResponse({'success': False, 'message': exc.message, 'field': exc.field}, status=400)
             return JsonResponse({'success': True, 'message': message})
         return JsonResponse({'success': False, 'errors': form.errors}, status=400)
 
@@ -285,6 +293,8 @@ class LevelListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
         return get_levels_queryset(
             q=self.request.GET.get('q'),
             show_inactive=self.request.GET.get('show_inactive') == 'true',
+            sort_field=self.request.GET.get('sort_field'),
+            sort_dir=self.request.GET.get('sort_dir'),
         )
 
     def get_context_data(self, **kwargs):
@@ -323,7 +333,10 @@ class LevelCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
     def post(self, request, *args, **kwargs):
         form = self.get_form()
         if form.is_valid():
-            create_organizational_level(form=form, actor=request.user)
+            try:
+                create_organizational_level(name=form.cleaned_data['name'], actor=request.user)
+            except DomainError as exc:
+                return JsonResponse({'success': False, 'message': exc.message, 'field': exc.field}, status=400)
             return JsonResponse({
                 'success': True,
                 'message': 'Nivel jerárquico creado.',

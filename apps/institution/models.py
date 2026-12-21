@@ -6,6 +6,7 @@ los entregables por dependencia y el organigrama oficial institucional.
 
 from django.db import models
 from core.models import BaseModel
+from django.db.models import Q
 
 
 # ==============================================================================
@@ -34,6 +35,13 @@ class OrganizationalLevel(BaseModel):
         ordering = ['level_order']
         indexes = [
             models.Index(fields=['level_order', 'is_active'], name='idx_orglevel_order_active'),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=['level_order'],
+                condition=Q(is_active=True),
+                name='uq_orglevel_active_order',
+            ),
         ]
 
     def __str__(self):
@@ -137,6 +145,13 @@ class AdministrativeUnit(BaseModel):
             models.Index(fields=['boss', 'is_active'], name='idx_unit_boss_active'),
             models.Index(fields=['code', 'is_active'], name='idx_unit_code_active'),
         ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=['code'],
+                condition=Q(is_active=True) & Q(code__isnull=False) & ~Q(code=''),
+                name='uq_unit_active_code',
+            ),
+        ]
 
     def __str__(self):
         return f"{self.name} ({self.level.name})"
@@ -168,7 +183,7 @@ class Deliverable(BaseModel):
     """
     unit = models.ForeignKey(
         AdministrativeUnit,
-        on_delete=models.CASCADE,
+        on_delete=models.PROTECT,
         related_name='deliverables',
         verbose_name="Unidad Administrativa"
     )

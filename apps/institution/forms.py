@@ -94,17 +94,8 @@ class AdministrativeUnitForm(BaseFormMixin, forms.ModelForm):
         return str(name).strip().upper()
 
     def clean_code(self):
-        """Válida que el código no esté repetido entre unidades activas."""
         code = self.cleaned_data.get('code')
-        if code:
-            qs = AdministrativeUnit.objects.filter(code=code, is_active=True)
-            if self.instance.pk:
-                qs = qs.exclude(pk=self.instance.pk)
-            if qs.exists():
-                raise forms.ValidationError(
-                    f"El código '{code}' ya pertenece a otra unidad administrativa."
-                )
-        return code
+        return code.strip().upper() if code else code
 
     def clean(self):
         """Mantiene el nivel jerárquico previo en caso de edición parcial."""
@@ -143,8 +134,6 @@ class OrganizationalLevelForm(BaseFormMixin, forms.ModelForm):
 
 
 class DeliverableForm(BaseFormMixin, forms.ModelForm):
-    """Formulario de entregables asociados a una unidad administrativa."""
-
     class Meta:
         model = Deliverable
         fields = ['name', 'description']
@@ -152,32 +141,18 @@ class DeliverableForm(BaseFormMixin, forms.ModelForm):
             'name': forms.TextInput(attrs={
                 'class': 'input-field',
                 'placeholder': 'Ej: Reporte Mensual de Nómina',
-                'autocomplete': 'off'
+                'autocomplete': 'off',
             }),
             'description': forms.Textarea(attrs={
                 'class': 'input-field',
                 'placeholder': 'Detalle los requisitos y especificaciones del entregable...',
-                'rows': 3
+                'rows': 3,
             }),
         }
         labels = {
             'name': 'Nombre del Entregable',
-            'description': 'Descripción / Alcance'
+            'description': 'Descripción / Alcance',
         }
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields['name'].widget.attrs.update({
-            'class': 'input-field',
-            'placeholder': 'Ej: Reporte Mensual de Nómina',
-            'autocomplete': 'off'
-        })
-        self.fields['description'].widget.attrs.update({
-            'class': 'input-field',
-            'placeholder': 'Detalle los requisitos y especificaciones del entregable...',
-            'rows': '3'
-        })
-
 
 class OrganigramForm(BaseFormMixin, forms.ModelForm):
     """Formulario para la carga del organigrama gráfico institucional."""

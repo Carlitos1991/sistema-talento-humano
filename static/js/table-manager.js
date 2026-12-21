@@ -29,12 +29,17 @@ export class TableManager {
             if (th.hasAttribute('data-no-sort') || th.classList.contains('no-sort')) return;
             th.classList.add('sortable-header');
 
+            const isSorted = this.sortCol === index;
+            if (isSorted) {
+                th.classList.add(this.sortAsc ? 'sorted-asc' : 'sorted-desc');
+            }
+
             if (!th.querySelector('[data-sort-indicator]')) {
                 const spacer = document.createTextNode(' ');
                 const indicator = document.createElement('span');
                 indicator.className = 'sort-arrow';
                 indicator.setAttribute('data-sort-indicator', 'true');
-                indicator.textContent = '⇅';
+                indicator.textContent = isSorted ? (this.sortAsc ? '↑' : '↓') : '⇅';
                 th.appendChild(spacer);
                 th.appendChild(indicator);
             }
@@ -84,7 +89,7 @@ export class TableManager {
 
     sortDomRows() {
         if (this.sortCol === null) return;
-        const rows = Array.from(this.tbody.querySelectorAll('tr[data-row]'));
+        const rows = Array.from(this.tbody.querySelectorAll('tr[data-row], tr:not([data-empty-row])'));
         if (rows.length === 0) return;
 
         rows.sort((rowA, rowB) => {
@@ -182,7 +187,7 @@ export async function fetchTablePage(extraParams = {}, targetTable = null, callb
         }
     });
 
-    wrapper.classList.add('is-loading');
+    const loadingTimer = setTimeout(() => wrapper.classList.add('is-loading'), 180);
 
     try {
         const res = await apiFetch(requestUrl.toString());
@@ -195,15 +200,6 @@ export async function fetchTablePage(extraParams = {}, targetTable = null, callb
         const newTable = wrapper.querySelector('[data-managed-table]');
         if (newTable) {
             const manager = new TableManager(newTable);
-            if (window._currentTableSort) {
-                const s = window._currentTableSort;
-                const ths = newTable.querySelectorAll('thead th');
-                if (ths[s.col]) {
-                    ths[s.col].classList.add(s.asc ? 'sorted-asc' : 'sorted-desc');
-                    const ind = ths[s.col].querySelector('[data-sort-indicator]');
-                    if (ind) ind.textContent = s.asc ? '↑' : '↓';
-                }
-            }
             document.dispatchEvent(new CustomEvent('sigeth:table:updated', {
                 detail: {table: newTable, manager, data: fullData}
             }));
@@ -215,6 +211,7 @@ export async function fetchTablePage(extraParams = {}, targetTable = null, callb
             console.error('Error al actualizar tabla:', err);
         }
     } finally {
+        clearTimeout(loadingTimer);
         wrapper.classList.remove('is-loading');
     }
 }

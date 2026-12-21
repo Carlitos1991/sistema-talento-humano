@@ -123,18 +123,21 @@ def get_unit_deliverables(unit):
     return Deliverable.objects.filter(unit=unit, is_active=True).order_by('-created_at', 'name')
 
 
-def get_deliverable_by_pk(pk, unit_id=None):
-    filters = {'pk': pk}
-    if unit_id is not None:
-        filters['unit_id'] = unit_id
-    return Deliverable.objects.get(**filters)
-
-
-def get_levels_queryset(q=None, show_inactive=False):
-    qs = OrganizationalLevel.objects.filter(is_active=not bool(show_inactive)).order_by('level_order')
+def get_levels_queryset(q=None, show_inactive=False, sort_field=None, sort_dir=None):
+    qs = OrganizationalLevel.objects.filter(is_active=not bool(show_inactive))
     if q:
         qs = qs.filter(name__icontains=q)
-    return qs
+
+    allowed_sort_fields = {
+        'level_order': 'level_order',
+        'name': 'name',
+        'is_active': 'is_active',
+    }
+    order_field = allowed_sort_fields.get(sort_field, 'level_order')
+    if sort_dir == 'desc':
+        order_field = f'-{order_field}'
+
+    return qs.order_by(order_field, 'pk')
 
 
 def get_level_counts():
@@ -144,13 +147,12 @@ def get_level_counts():
         'inactive': OrganizationalLevel.objects.filter(is_active=False).count(),
     }
 
-
-def get_level_by_pk(pk):
-    return OrganizationalLevel.objects.get(pk=pk)
-
-
 def get_active_levels_for_stats(limit=5):
-    return OrganizationalLevel.objects.filter(is_active=True).order_by('level_order')[:limit]
+    return (
+        OrganizationalLevel.objects.filter(is_active=True)
+        .annotate(active_units_count=Count('units', filter=Q(units__is_active=True)))
+        .order_by('level_order')[:limit]
+    )
 
 
 def get_parent_candidates(level_id, direct_parent_only=False):

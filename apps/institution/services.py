@@ -53,9 +53,9 @@ def build_level_stats_payload():
             'id': lvl.id,
             'name': lvl.name,
             'order': lvl.level_order,
-            'count': AdministrativeUnit.objects.filter(level=lvl, is_active=True).count(),
+            'count': lvl.active_units_count,
             'color': colors[i] if i < len(colors) else 'color-one',
-            'icon': icons[i] if i < len(icons) else 'fa-sitemap'
+            'icon': icons[i] if i < len(icons) else 'fa-sitemap',
         })
 
     result = {'level_stats': stats}
@@ -149,33 +149,38 @@ def toggle_unit_status(*, unit, actor):
 
 
 @transaction.atomic
-def assign_unit_boss(*, form, actor):
-    unit = AdministrativeUnit.objects.select_for_update().get(pk=form.instance.pk)
-    selected_boss = form.cleaned_data.get('boss')
-    keep_previous_assignment = form.cleaned_data.get('keep_previous_assignment', False)
+def assign_unit_boss(*, unit_id, boss, keep_previous_assignment, actor):
+    unit = AdministrativeUnit.objects.select_for_update().get(pk=unit_id)
     reassigned_from = []
 
-    if not keep_previous_assignment:
-        reassigned_from = get_reassigned_unit_names_for_boss(selected_boss, exclude_unit_id=unit.id)
+    if boss and not keep_previous_assignment:
+        previous_units = list(
+            AdministrativeUnit.objects.select_for_update()
+            .order_by('id')
+            .filter(boss=boss, is_active=True)
+            .exclude(pk=unit.pk)
+        )
+        reassigned_from = [u.name for u in previous_units]
+        if previous_units:
+            AdministrativeUnit.objects.filter(
+                pk__in=[u.pk for u in previous_units]
+            ).update(boss=None, updated_by=actor)
 
-    if selected_boss:
-        list(AdministrativeUnit.objects.select_for_update().order_by('id').filter(boss=selected_boss, is_active=True))
+    unit.boss = boss
+    if hasattr(unit, 'updated_by'):
+        unit.updated_by = actor
+    unit.save()
 
-    updated_unit = form.save(commit=False)
-    if hasattr(updated_unit, 'updated_by'):
-        updated_unit.updated_by = actor
-    updated_unit.save(allow_multiple_boss_units=keep_previous_assignment)
-
-    message = f'Jefe asignado correctamente a {updated_unit.name}.'
+    message = f'Jefe asignado correctamente a {unit.name}.'
     if reassigned_from:
         message += f" Reasignado automáticamente desde: {', '.join(reassigned_from)}."
-    elif keep_previous_assignment and selected_boss:
+    elif keep_previous_assignment and boss:
         message += ' Se mantuvieron sus asignaciones anteriores.'
-    return updated_unit, message
+    return unit, message
 
 
 @transaction.atomic
-def create_organizational_level(*, form, actor):
+def create_organizational_level(*, name, actor):
     locked_orders = set(
         OrganizationalLevel.objects.select_for_update()
         .order_by('id')
@@ -186,9 +191,7 @@ def create_organizational_level(*, form, actor):
     while next_order in locked_orders:
         next_order += 1
 
-    level = form.save(commit=False)
-    level.level_order = next_order
-    level.is_active = True
+    level = OrganizationalLevel(name=name, level_order=next_order, is_active=True)
     if hasattr(level, 'updated_by'):
         level.updated_by = actor
     level.save()

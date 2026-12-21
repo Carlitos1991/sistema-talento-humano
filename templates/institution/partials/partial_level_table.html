@@ -4,9 +4,9 @@
         <table id="levels-table" class="managed-table exportable-table" data-managed-table data-list-url="{% url 'institution:level_list' %}" data-title="Reporte Niveles Jerárquicos" data-filename="Reporte_Niveles" data-page-size="10">
             <thead>
             <tr>
-                <th class="no-sort width-10">Orden</th>
-                <th class="width-55">Nombre del Nivel</th>
-                <th class="width-15">Estado</th>
+                <th class="width-10" data-sort-field="level_order">Orden</th>
+                <th class="width-55" data-sort-field="name">Nombre del Nivel</th>
+                <th class="width-15 no-sort">Estado</th>
                 {% if perms.institution.change_organizationallevel %}
                     <th class="no-sort width-25"><i class="fas fa-cogs"></i> Acciones</th>
                 {% endif %}

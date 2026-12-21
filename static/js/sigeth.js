@@ -554,14 +554,9 @@ document.addEventListener('click', (event) => {
     }
 
     const closeBtn = event.target.closest('[data-action="close-modal"], [data-close-modal], [data-modal-close]');
-    if (closeBtn) {
+    if (closeBtn && !closeBtn.classList.contains('modal-overlay')) {
         event.preventDefault();
         closeModal(closeBtn.dataset.target || null);
-        return;
-    }
-
-    if (event.target.classList?.contains('modal-overlay')) {
-        closeModal();
         return;
     }
 
@@ -570,6 +565,12 @@ document.addEventListener('click', (event) => {
         event.preventDefault();
         openAjaxModal(modalTrigger.dataset.modalUrl);
     }
+});
+
+document.addEventListener('submit', (event) => {
+    const form = event.target.closest('form[data-ajax-form="true"]');
+    if (!form || event.defaultPrevented) return;
+    void submitAjaxForm(event);
 });
 
 document.addEventListener('keydown', (event) => {

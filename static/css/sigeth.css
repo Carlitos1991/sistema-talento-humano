@@ -911,7 +911,8 @@ select.input-field:focus {
 }
 
 /* Errores de validación inline en formularios */
-.form-control.is-invalid {
+.form-control.is-invalid,
+.input-field.is-invalid {
     border-color: #dc2626 !important;
     background-color: #fef2f2 !important;
 }
@@ -922,6 +923,7 @@ select.input-field:focus {
     font-size: 0.82rem;
     font-weight: 600;
     color: #dc2626;
+    text-decoration: underline;
 }
 
 .invalid-feedback.hidden,
@@ -1547,11 +1549,6 @@ textarea.is-valid:focus,
 
 .btn-dark-blue-rectangle {
     background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-dark) 100%);
-    color: #ffffff;
-}
-
-.btn-dark-blue-rectangle {
-    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
     color: #ffffff;
 }
 

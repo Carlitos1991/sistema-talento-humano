@@ -23,11 +23,11 @@
 
                 <div class="form-section-card">
                     <div class="form-group">
-                        <label class="form-label">Nombre del Nivel <span class="text-red">*</span></label>
+                        <label class="form-label" for="{{ form.name.id_for_label }}">Nombre del Nivel <span class="text-red">*</span></label>
                         {{ form.name }}
-                        {% if form.name.errors %}
-                            <div class="text-error">{{ form.name.errors.0 }}</div>
-                        {% endif %}
+                        <div class="invalid-feedback{% if not form.name.errors %} hidden{% endif %}">
+                            {% if form.name.errors %}{{ form.name.errors.0 }}{% endif %}
+                        </div>
                     </div>
                     <div class="alert alert-info">
                         <i class="fa-solid fa-circle-info"></i>

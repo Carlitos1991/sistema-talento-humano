@@ -74,7 +74,6 @@ urlpatterns = [
     # ==========================================================================
     path('organigram/positional/', views.OrganigramView.as_view(), name='organigram_view'),
     path('organigram/root-list/', views.RootLevelListView.as_view(), name='root_level_list'),
-    path('organigram/navigation/', views.RootLevelListView.as_view(), name='organigram_nav'),
     path('organigram/navigation/<int:pk>/', views.RootLevelListView.as_view(), name='organigram_nav_detail'),
 
     # ==========================================================================
