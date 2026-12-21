@@ -124,7 +124,7 @@ class AdministrativeUnit(BaseModel):
     def get_scheduling_root_unit(self):
         """
         Asciende en el árbol jerárquico hasta encontrar la unidad padre
-        más cercana que tenga marcado 'is_main_unit=True'.
+        más cercanos que tenga marcado 'is_main_unit=True'.
         Si ninguna está marcada, asciende hasta la unidad raíz (parent=None).
         """
         current = self
@@ -165,9 +165,11 @@ class AdministrativeUnit(BaseModel):
         current = self.parent
         visited = {self.pk}
 
-        while current and current.pk not in visited:
+        while current is not None and current.pk not in visited:
             visited.add(current.pk)
             path.append(current.name)
+            if current is None:
+                break
             current = current.parent
 
         return " > ".join(reversed(path))
@@ -215,7 +217,7 @@ class Deliverable(BaseModel):
 class InstitutionOrganigram(BaseModel):
     """
     Conserva la versión gráfica oficial aprobada del organigrama institucional
-    para visualización con visor zoom/pan y descarga en alta resolución.
+    para visualización con visor Zoom y descarga en alta resolución.
     """
     image = models.ImageField(
         upload_to='institution/organigram/',

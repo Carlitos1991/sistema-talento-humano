@@ -15,11 +15,9 @@ from .models import (
     AdministrativeUnit,
     OrganizationalLevel,
     Deliverable,
-    InstitutionOrganigram,
 )
 from .selectors import (
     get_descendant_unit_ids,
-    get_reassigned_unit_names_for_boss,
     get_active_levels_for_stats,
     get_unit_stats_counts,
 )
@@ -39,14 +37,16 @@ def build_level_stats_payload():
     icons = ['fa-globe', 'fa-building', 'fa-briefcase', 'fa-users', 'fa-user-tag']
     unit_counts = get_unit_stats_counts()
 
-    stats = [{
-        'id': 'total',
-        'name': 'Total',
-        'order': 0,
-        'count': unit_counts['active'],
-        'color': 'color-zero',
-        'icon': 'fa-layer-group'
-    }]
+    stats = [
+        {
+            'id': 'total',
+            'name': 'Total',
+            'order': 0,
+            'count': unit_counts['active'],
+            'color': 'color-zero',
+            'icon': 'fa-layer-group',
+        },
+    ]
 
     for i, lvl in enumerate(levels):
         stats.append({
@@ -66,11 +66,15 @@ def build_level_stats_payload():
 @transaction.atomic
 def create_administrative_unit(*, form, actor):
     selected_boss = form.cleaned_data.get('boss')
-    reassigned_from = get_reassigned_unit_names_for_boss(selected_boss)
+    reassigned_from = []
 
-    # Bloqueo ordenado para evitar condiciones de carrera en reasignación de jefatura
     if selected_boss:
-        list(AdministrativeUnit.objects.select_for_update().order_by('id').filter(boss=selected_boss, is_active=True))
+        previous_units = list(
+            AdministrativeUnit.objects.select_for_update()
+            .order_by('id')
+            .filter(boss=selected_boss, is_active=True),
+        )
+        reassigned_from = [u.name for u in previous_units]
 
     unit = form.save(commit=False)
     unit.is_active = True
@@ -81,7 +85,8 @@ def create_administrative_unit(*, form, actor):
 
     message = 'Unidad creada correctamente.'
     if reassigned_from:
-        message += f" El jefe fue reasignado automáticamente desde: {', '.join(reassigned_from)}."
+        message += (f" El jefe fue reasignado automáticamente desde: "
+                    f"{', '.join(reassigned_from)}.")
     return unit, message
 
 
@@ -89,10 +94,16 @@ def create_administrative_unit(*, form, actor):
 def update_administrative_unit(*, form, original_boss, actor):
     unit = form.instance
     selected_boss = form.cleaned_data.get('boss') or original_boss
-    reassigned_from = get_reassigned_unit_names_for_boss(selected_boss, exclude_unit_id=unit.id)
+    reassigned_from = []
 
     if selected_boss:
-        list(AdministrativeUnit.objects.select_for_update().order_by('id').filter(boss=selected_boss, is_active=True))
+        previous_units = list(
+            AdministrativeUnit.objects.select_for_update()
+            .order_by('id')
+            .filter(boss=selected_boss, is_active=True)
+            .exclude(pk=unit.id),
+        )
+        reassigned_from = [u.name for u in previous_units]
 
     updated_unit = form.save(commit=False)
     if hasattr(updated_unit, 'updated_by'):
@@ -102,30 +113,45 @@ def update_administrative_unit(*, form, original_boss, actor):
 
     message = 'Unidad actualizada correctamente.'
     if reassigned_from:
-        message += f" El jefe fue reasignado automáticamente desde: {', '.join(reassigned_from)}."
+        message += (f" El jefe fue reasignado automáticamente"
+                    f"ente desde: {', '.join(reassigned_from)}.")
     return updated_unit, message
 
 
 @transaction.atomic
 def change_unit_parent(*, unit, new_parent_id, actor):
-    locked_unit = AdministrativeUnit.objects.select_for_update().select_related('level').get(pk=unit.pk)
+    target_parent_id = (
+        int(new_parent_id) if new_parent_id and str(new_parent_id).isdigit() else None
+    )
+    ids_to_lock = [unit.pk]
+    if target_parent_id:
+        if target_parent_id == unit.pk:
+            raise DomainError(
+                'No puedes asignar la unidad como su propio padre.',
+                field='parent',
+            )
+        ids_to_lock.append(target_parent_id)
 
-    if new_parent_id and str(new_parent_id).isdigit():
-        new_parent = (
-            AdministrativeUnit.objects.select_for_update()
-            .select_related('level')
-            .filter(pk=int(new_parent_id), is_active=True)
-            .first()
-        )
-        if not new_parent:
-            raise DomainError('La unidad padre seleccionada no existe o no está activa.', field='parent')
+    # Bloqueo conjunto ordenado por ID para evitar interbloqueos en cambios cruzados
+    locked_units = {
+        u.pk: u
+        for u in AdministrativeUnit.objects.select_for_update()
+        .select_related('level')
+        .filter(pk__in=ids_to_lock)
+        .order_by('id')
+    }
+    locked_unit = locked_units[unit.pk]
 
-        if new_parent.id == locked_unit.id:
-            raise DomainError('No puedes asignar la unidad como su propio padre.', field='parent')
-
+    if target_parent_id:
+        new_parent = locked_units.get(target_parent_id)
+        if not new_parent or not new_parent.is_active:
+            raise DomainError(
+                'La unidad padre seleccionada no existe o no está activa.',
+            )
         if new_parent.level.level_order >= locked_unit.level.level_order:
-            raise DomainError('El padre debe pertenecer a un nivel jerárquico superior.', field='parent')
-
+            raise DomainError(
+                'El padre debe pertenecer a un nivel jerárquico superior.',
+            )
         locked_unit.parent = new_parent
     else:
         locked_unit.parent = None
@@ -158,13 +184,13 @@ def assign_unit_boss(*, unit_id, boss, keep_previous_assignment, actor):
             AdministrativeUnit.objects.select_for_update()
             .order_by('id')
             .filter(boss=boss, is_active=True)
-            .exclude(pk=unit.pk)
-        )
+            .exclude(pk=unit.pk), )
         reassigned_from = [u.name for u in previous_units]
         if previous_units:
             AdministrativeUnit.objects.filter(
-                pk__in=[u.pk for u in previous_units]
-            ).update(boss=None, updated_by=actor)
+                pk__in=[u.pk for u in previous_units], ).update(
+                boss=None, updated_by=actor,
+            )
 
     unit.boss = boss
     if hasattr(unit, 'updated_by'):
@@ -185,23 +211,13 @@ def create_organizational_level(*, name, actor):
         OrganizationalLevel.objects.select_for_update()
         .order_by('id')
         .filter(is_active=True)
-        .values_list('level_order', flat=True)
+        .values_list('level_order', flat=True),
     )
     next_order = 1
     while next_order in locked_orders:
         next_order += 1
 
     level = OrganizationalLevel(name=name, level_order=next_order, is_active=True)
-    if hasattr(level, 'updated_by'):
-        level.updated_by = actor
-    level.save()
-    invalidate_level_stats_cache()
-    return level
-
-
-@transaction.atomic
-def update_organizational_level(*, form, actor):
-    level = form.save(commit=False)
     if hasattr(level, 'updated_by'):
         level.updated_by = actor
     level.save()
@@ -224,7 +240,9 @@ def toggle_level_status(*, level, actor):
         )
         if conflict:
             raise DomainError(
-                f"Conflicto: Ya existe un nivel jerárquico #{locked_level.level_order} activo. Desactive el anterior primero."
+                f"Conflicto: Ya existe un nivel "
+                f"jerárquico #{locked_level.level_order} activo. "
+                f"Desactive el anterior primero.",
             )
 
     locked_level.is_active = next_status
@@ -233,16 +251,6 @@ def toggle_level_status(*, level, actor):
     locked_level.save()
     invalidate_level_stats_cache()
     return locked_level, build_level_stats_payload()
-
-
-@transaction.atomic
-def save_deliverable(*, form, unit_id, actor):
-    deliverable = form.save(commit=False)
-    deliverable.unit_id = unit_id
-    if hasattr(deliverable, 'updated_by'):
-        deliverable.updated_by = actor
-    deliverable.save()
-    return deliverable
 
 
 @transaction.atomic
@@ -255,69 +263,78 @@ def soft_delete_deliverable(*, deliverable, actor):
     return locked_item
 
 
-@transaction.atomic
-def save_organigram(*, form, actor):
-    organigram = form.save(commit=False)
-    organigram.updated_by = actor
-    organigram.save()
-    return organigram
-
-
 def get_consolidated_unit_employee_stats(unit):
-    """Calcula estadísticas consolidadas de personal de la unidad y sus subdependencias."""
     all_unit_ids = get_descendant_unit_ids(unit)
     all_employees = Employee.objects.filter(
-        area_id__in=all_unit_ids, is_active=True
+        area_id__in=all_unit_ids, is_active=True,
     ).exclude(employment_status__name__icontains='EX ')
 
     own_cond = (
-            Q(institutional_data__original_dependency=unit.pk) |
-            Q(institutional_data__original_dependency__isnull=True, area_id=unit.pk)
+        Q(institutional_data__original_dependency=unit.pk) |
+        Q(institutional_data__original_dependency__isnull=True, area_id=unit.pk)
     )
     relocated_cond = (
-            Q(institutional_data__original_dependency__isnull=False) &
-            ~Q(institutional_data__original_dependency=F('area'))
+        Q(institutional_data__original_dependency__isnull=False) &
+        ~Q(institutional_data__original_dependency=F('area'))
     )
 
     stats = all_employees.aggregate(
         total=Count('id'),
-        empleados=Count(Case(When(employment_status__code='EMPLEADO', then=1), output_field=IntegerField())),
-        trabajadores=Count(Case(When(employment_status__code='TRABAJADOR', then=1), output_field=IntegerField())),
-        contratados=Count(Case(When(employment_status__code='CONTRATADO', then=1), output_field=IntegerField())),
-        propios=Count(Case(When(own_cond, then=1), output_field=IntegerField())),
-        reubicados=Count(Case(When(relocated_cond, then=1), output_field=IntegerField())),
+        employees=Count(
+            Case(
+                When(employment_status__code='EMPLEADO', then=1),
+                output_field=IntegerField(),
+            ),
+        ),
+        workers=Count(
+            Case(
+                When(employment_status__code='TRABAJADOR', then=1),
+                output_field=IntegerField(),
+            ),
+        ),
+        contractors=Count(
+            Case(
+                When(employment_status__code='CONTRATADO', then=1),
+                output_field=IntegerField(),
+            ),
+        ),
+        own=Count(Case(When(own_cond, then=1), output_field=IntegerField())),
+        relocated=Count(
+            Case(When(relocated_cond, then=1), output_field=IntegerField()),
+        ),
     )
 
     return {
         'total': stats['total'] or 0,
-        'empleado': stats['empleados'] or 0,
-        'trabajador': stats['trabajadores'] or 0,
-        'contratado': stats['contratados'] or 0,
-        'propios': stats['propios'] or 0,
-        'reubicados': stats['reubicados'] or 0,
+        'employee': stats['employees'] or 0,
+        'worker': stats['workers'] or 0,
+        'contractor': stats['contractors'] or 0,
+        'own': stats['own'] or 0,
+        'relocated': stats['relocated'] or 0,
     }
 
 
 def build_unit_employees_workbook(unit, status_code='TOTAL'):
-    """Construye el libro Excel con la nómina filtrada de una unidad y sus descendientes."""
+    """Construye el libro Excel con la nómina filtrada de una unidad y sus
+    descendientes."""
     all_unit_ids = get_descendant_unit_ids(unit)
 
-    employees = Employee.objects.filter(
-        area_id__in=all_unit_ids, is_active=True
-    ).exclude(
-        employment_status__name__icontains='EX '
-    ).select_related(
-        'person',
-        'employment_status',
-        'area',
-        'institutional_data__original_dependency'
-    ).prefetch_related(
-        'current_budget_line__position_item'
-    ).order_by('area__name', 'person__last_name')
+    employees = (
+        Employee.objects.filter(area_id__in=all_unit_ids, is_active=True)
+        .exclude(employment_status__name__icontains='EX ')
+        .select_related(
+            'person',
+            'employment_status',
+            'area',
+            'institutional_data__original_dependency',
+        )
+        .prefetch_related('current_budget_line__position_item')
+        .order_by('area__name', 'person__last_name')
+    )
 
     own_cond = (
-            Q(institutional_data__original_dependency=unit.pk) |
-            Q(institutional_data__original_dependency__isnull=True, area_id=unit.pk)
+        Q(institutional_data__original_dependency=unit.pk) |
+        Q(institutional_data__original_dependency__isnull=True, area_id=unit.pk)
     )
 
     if status_code == 'PROPIOS':
@@ -329,15 +346,25 @@ def build_unit_employees_workbook(unit, status_code='TOTAL'):
 
     wb = Workbook()
     ws = wb.active
+    assert ws is not None
     ws.title = status_code if status_code != 'TOTAL' else "Todos"
 
     headers = [
-        'N°', 'Apellidos y Nombres', 'Cédula/Documento', 'Dependencia Actual',
-        'Dependencia Original', 'Cargo', 'Remuneración'
+        'N°',
+        'Apellidos y Nombres',
+        'Cédula/Documento',
+        'Dependencia Actual',
+        'Dependencia Original',
+        'Cargo',
+        'Remuneración',
     ]
     ws.append(headers)
 
-    header_fill = PatternFill(start_color="198754", end_color="198754", fill_type="solid")
+    header_fill = PatternFill(
+        start_color="198754",
+        end_color="198754",
+        fill_type="solid",
+    )
     header_font = Font(bold=True, color="FFFFFF", size=12)
     header_align = Alignment(horizontal="center", vertical="center")
 
@@ -353,19 +380,30 @@ def build_unit_employees_workbook(unit, status_code='TOTAL'):
         current_area = emp.area.name if emp.area else '-'
 
         orig_area = current_area
-        if getattr(emp, 'institutional_data', None) and emp.institutional_data.original_dependency:
+        if (
+                getattr(emp, 'institutional_data', None)
+                and emp.institutional_data.original_dependency
+        ):
             orig_area = emp.institutional_data.original_dependency.name
 
-        cargo = '-'
-        remuneracion = '-'
+        position_name = '-'
+        remuneration = '-'
         budget_line = emp.current_budget_line.first()
         if budget_line:
             if budget_line.position_item:
-                cargo = budget_line.position_item.name
+                position_name = budget_line.position_item.name
             if getattr(budget_line, 'remuneration', None):
-                remuneracion = f"${budget_line.remuneration:,.2f}"
+                remuneration = f"${budget_line.remuneration:,.2f}"
 
-        ws.append([idx, full_name, document, current_area, orig_area, cargo, remuneracion])
+        ws.append([
+            idx,
+            full_name,
+            document,
+            current_area,
+            orig_area,
+            position_name,
+            remuneration,
+        ])
 
     column_widths = [8, 40, 18, 35, 35, 35, 15]
     for i, width in enumerate(column_widths, start=1):

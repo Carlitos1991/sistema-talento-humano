@@ -49,11 +49,8 @@ from .services import (
     toggle_unit_status,
     assign_unit_boss,
     create_organizational_level,
-    update_organizational_level,
     toggle_level_status,
-    save_deliverable,
-    soft_delete_deliverable,
-    save_organigram,
+    soft_delete_deliverable,invalidate_level_stats_cache
 )
 
 
@@ -358,10 +355,13 @@ class LevelUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
         self.object = self.get_object()
         form = self.get_form()
         if form.is_valid():
-            update_organizational_level(form=form, actor=request.user)
+            level = form.save(commit=False)
+            if hasattr(level, 'updated_by'):
+                level.updated_by = request.user
+            level.save()
+            invalidate_level_stats_cache()
             return JsonResponse({'success': True, 'message': 'Nivel actualizado correctamente.'})
         return JsonResponse({'success': False, 'errors': form.errors}, status=400)
-
 
 @require_POST
 @login_required
@@ -417,7 +417,11 @@ class DeliverableCreateUpdateView(LoginRequiredMixin, PermissionRequiredMixin, V
         instance = get_object_or_404(Deliverable, pk=pk, unit_id=unit_id) if pk else None
         form = DeliverableForm(request.POST, instance=instance)
         if form.is_valid():
-            save_deliverable(form=form, unit_id=unit_id, actor=request.user)
+            deliverable = form.save(commit=False)
+            deliverable.unit_id = unit_id
+            if hasattr(deliverable, 'updated_by'):
+                deliverable.updated_by = request.user
+            deliverable.save()
             return JsonResponse({'success': True, 'message': 'Entregable guardado correctamente.'})
         return JsonResponse({'success': False, 'errors': form.errors}, status=400)
 
@@ -548,7 +552,9 @@ class OrganigramView(LoginRequiredMixin, PermissionRequiredMixin, View):
         instance = get_latest_organigram()
         form = OrganigramForm(request.POST, request.FILES, instance=instance)
         if form.is_valid():
-            save_organigram(form=form, actor=request.user)
+            organigram = form.save(commit=False)
+            organigram.updated_by = request.user
+            organigram.save()
             return redirect('institution:organigram_view')
 
         return render(request, self.template_name, {

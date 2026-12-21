@@ -1,5 +1,4 @@
 """
-Módulo de Formularios para Gestión Institucional (SIGETH).
 Contiene formularios para Unidades Administrativas, Niveles Organizacionales,
 Entregables, Organigrama Institucional y Asignación de Jefes Inmediatos.
 """
@@ -95,7 +94,9 @@ class AdministrativeUnitForm(BaseFormMixin, forms.ModelForm):
 
     def clean_code(self):
         code = self.cleaned_data.get('code')
-        return code.strip().upper() if code else code
+        if not code:
+            return code
+        return str(code).strip().upper()
 
     def clean(self):
         """Mantiene el nivel jerárquico previo en caso de edición parcial."""
