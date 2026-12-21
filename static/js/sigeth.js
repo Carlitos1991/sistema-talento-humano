@@ -157,7 +157,18 @@ export function initWidgets(container = document) {
             width: '100%',
             placeholder: selectEl.dataset.placeholder || 'Seleccione...',
             allowClear: selectEl.dataset.allowClear === 'true',
-            minimumResultsForSearch: selectEl.dataset.noSearch === 'true' ? Infinity : 0
+            minimumResultsForSearch: selectEl.dataset.noSearch === 'true' ? Infinity : 0,
+            language: {
+                inputTooShort: (args) => {
+                    const remaining = args.minimum - args.input.length;
+                    return `Por favor, introduzca ${remaining} o más caracteres`;
+                },
+                searching: () => 'Buscando...',
+                noResults: () => 'No se encontraron resultados',
+                errorLoading: () => 'No se pudieron cargar los resultados',
+                loadingMore: () => 'Cargando más resultados...',
+                removeAllItems: () => 'Eliminar todos los elementos'
+            }
         };
 
         if (modalParent) {
@@ -177,6 +188,10 @@ export function initWidgets(container = document) {
                 }),
                 cache: true
             };
+        }
+        if (typeof selectEl.dataset.select2 !== 'undefined') {
+            selectEl.removeAttribute('data-select2');
+            $select.removeData('select2');
         }
 
         $select.select2(options);
@@ -218,27 +233,34 @@ export function openModal(modalId) {
 export async function openAjaxModal(url, onLoaded = null) {
     lockBackgroundScroll();
 
+    let html = '';
     try {
         const res = await apiFetch(url);
-        if (!res.ok) throw new Error('HTTP_ERROR');
+        if (!res.ok) throw new Error(`HTTP_ERROR_${res.status}`);
+        html = res.type === 'json' ? res.data.html : res.html;
+    } catch (err) {
+        if (err.message === 'SESSION_EXPIRED') return;
+        console.error('Error cargando modal AJAX:', url, err);
+        unlockBackgroundScroll();
+        Swal.fire({icon: 'error', title: 'Error', text: 'No se pudo cargar la ventana.'});
+        return;
+    }
 
-        const html = res.type === 'json' ? res.data.html : res.html;
-        const root = document.getElementById('modal-root');
-        if (!root) return;
+    const root = document.getElementById('modal-root');
+    if (!root) return;
 
-        root.innerHTML = html;
-        const modal = root.querySelector('.modal-overlay');
+    root.innerHTML = html;
+    const modal = root.querySelector('.modal-overlay');
+
+    try {
         if (modal) {
             modal.classList.remove('hidden');
             initWidgets(modal);
             initTables(modal);
         }
-
         if (typeof onLoaded === 'function') onLoaded(root);
     } catch (err) {
-        if (err.message === 'SESSION_EXPIRED') return;
-        unlockBackgroundScroll();
-        Swal.fire({icon: 'error', title: 'Error', text: 'No se pudo cargar la ventana.'});
+        console.error('Error inicializando modal AJAX:', url, err);
     }
 }
 
@@ -370,19 +392,43 @@ export async function deleteRecordAjax(url, itemName, onSuccess = null) {
 function renderFormErrors(form, data) {
     let hasFieldErrors = false;
     let firstInvalidInput = null;
+    const generalErrors = [];
 
-    if (data.errors && typeof data.errors === 'object') {
-        Object.entries(data.errors).forEach(([field, rawMsg]) => {
-            const msg = Array.isArray(rawMsg) ? rawMsg[0] : rawMsg;
+    let errors = data?.errors;
+    if (typeof errors === 'string') {
+        try {
+            errors = JSON.parse(errors);
+        } catch (_) {
+            errors = null;
+        }
+    }
+
+    if (errors && typeof errors === 'object') {
+        Object.entries(errors).forEach(([field, rawMsg]) => {
+            const firstItem = Array.isArray(rawMsg) ? rawMsg[0] : rawMsg;
+            const msg = (firstItem && typeof firstItem === 'object')
+                ? (firstItem.message || JSON.stringify(firstItem))
+                : String(firstItem);
+
+            if (field === '__all__' || field === 'non_field_errors') {
+                generalErrors.push(msg);
+                return;
+            }
+
             const input = form.querySelector(`[name="${field}"]`);
 
-            if (input) {
+            if (input && input.type !== 'hidden') {
                 hasFieldErrors = true;
                 if (!firstInvalidInput) firstInvalidInput = input;
 
                 input.classList.add('is-invalid');
                 const container = input.closest('.form-group') || input.parentElement;
-                const feedback = container?.querySelector('.invalid-feedback');
+                let feedback = container?.querySelector('.invalid-feedback');
+                if (!feedback && container) {
+                    feedback = document.createElement('div');
+                    feedback.className = 'invalid-feedback';
+                    container.appendChild(feedback);
+                }
                 if (feedback) {
                     feedback.textContent = msg;
                     feedback.classList.remove('hidden');
@@ -399,7 +445,7 @@ function renderFormErrors(form, data) {
         Swal.fire({
             icon: 'warning',
             title: 'Atención',
-            text: data.message || 'Existen errores en el formulario.',
+            text: generalErrors[0] || data?.message || 'Existen errores en el formulario.',
             confirmButtonText: 'Entendido'
         });
     }
@@ -563,7 +609,9 @@ document.addEventListener('click', (event) => {
     const modalTrigger = event.target.closest('[data-modal-url]');
     if (modalTrigger && !event.defaultPrevented && !modalTrigger.dataset.customModal) {
         event.preventDefault();
-        openAjaxModal(modalTrigger.dataset.modalUrl);
+        const initName = modalTrigger.dataset.modalInit;
+        const initFn = initName && typeof window[initName] === 'function' ? window[initName] : null;
+        openAjaxModal(modalTrigger.dataset.modalUrl, initFn);
     }
 });
 

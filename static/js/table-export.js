@@ -46,6 +46,10 @@ async function ensureJsPDF() {
 }
 
 function getCleanText(element) {
+    if (element.dataset?.exportValue !== undefined) {
+        return element.dataset.exportValue.replace(/[\r\n\t]+/g, ' ').replace(/\s{2,}/g, ' ').trim();
+    }
+
     const clone = element.cloneNode(true);
 
     const personDetails = clone.querySelector('[data-role="person-details"], .person-details');
@@ -145,6 +149,13 @@ function collectActiveFilters(table) {
     const inactiveSwitch = document.getElementById('show-inactive');
     if (inactiveSwitch) {
         params.set('show_inactive', inactiveSwitch.checked);
+    }
+
+    const parentId = table.dataset.parentId?.trim();
+    if (parentId) {
+        params.set('parent_id', parentId);
+    } else {
+        params.delete('parent_id');
     }
 
     params.set('partial', 'true');

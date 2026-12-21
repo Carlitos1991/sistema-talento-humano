@@ -37,7 +37,8 @@ from .selectors import (
     get_administrative_children_candidates,
     get_suggested_next_code,
     get_latest_organigram,
-    get_root_active_units, get_unit_by_pk,
+    get_root_active_units,
+    get_unit_by_pk,
 )
 from .services import (
     get_consolidated_unit_employee_stats,
@@ -50,7 +51,8 @@ from .services import (
     assign_unit_boss,
     create_organizational_level,
     toggle_level_status,
-    soft_delete_deliverable,invalidate_level_stats_cache
+    soft_delete_deliverable,
+    invalidate_level_stats_cache,
 )
 
 
@@ -63,15 +65,19 @@ class UnitListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
     permission_required = 'institution.view_administrativeunit'
 
     def get_queryset(self):
+        q = self.request.GET.get('q')
+        parent_id = self.request.GET.get('parent_id')
         return get_unit_queryset(
-            q=self.request.GET.get('q'),
+            q=q,
             show_inactive=self.request.GET.get('show_inactive') == 'true',
-            root_only=True,
+            parent_id=parent_id,
+            root_only=not (q or parent_id),
         )
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['form'] = AdministrativeUnitForm()
+        context['current_parent_id'] = self.request.GET.get('parent_id') or ''
         return context
 
     def get(self, request, *args, **kwargs):
@@ -82,6 +88,7 @@ class UnitListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
                 'page_obj': page_obj,
                 'paginator': page_obj.paginator,
                 'form': AdministrativeUnitForm(),
+                'current_parent_id': request.GET.get('parent_id') or '',
             }
             html = render_to_string('institution/partials/partial_unit_table.html', context, request=request)
             return JsonResponse({'html': html})
@@ -118,7 +125,6 @@ class UnitDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView):
         try:
             return get_unit_by_pk(self.kwargs['pk'])
         except AdministrativeUnit.DoesNotExist:
-            from django.http import Http404
             raise Http404
 
     def get_context_data(self, **kwargs):
@@ -241,6 +247,7 @@ def unit_partial_table(request):
             'units': page_obj.object_list,
             'page_obj': page_obj,
             'paginator': page_obj.paginator,
+            'current_parent_id': parent_id or '',
         },
         request=request,
     )
@@ -362,6 +369,7 @@ class LevelUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
             invalidate_level_stats_cache()
             return JsonResponse({'success': True, 'message': 'Nivel actualizado correctamente.'})
         return JsonResponse({'success': False, 'errors': form.errors}, status=400)
+
 
 @require_POST
 @login_required
@@ -564,7 +572,6 @@ class OrganigramView(LoginRequiredMixin, PermissionRequiredMixin, View):
 
 
 class RootLevelListView(LoginRequiredMixin, PermissionRequiredMixin, View):
-    """Navegación posicional estructurada del organigrama en cuadrícula."""
     template_name = 'institution/root_level_list.html'
     permission_required = 'institution.view_administrativeunit'
 
@@ -573,7 +580,6 @@ class RootLevelListView(LoginRequiredMixin, PermissionRequiredMixin, View):
             try:
                 current_unit = get_unit_by_pk(pk)
             except AdministrativeUnit.DoesNotExist:
-                from django.http import Http404
                 raise Http404
             context = {
                 'mode': 'detail',

@@ -12,24 +12,25 @@ from .models import (
 
 
 def get_descendant_unit_ids(unit):
-    """Obtiene iterativamente el ID de la unidad y sus subdependencias activas evitando ciclos."""
+    """Obtiene iterativamente el ID de la unidad y sus subdependencias activas por nivel."""
     unit_id = getattr(unit, 'pk', unit)
     descendants = [unit_id]
     visited = {unit_id}
-    queue = deque(
-        AdministrativeUnit.objects.filter(parent_id=unit_id, is_active=True)
-        .values_list('id', flat=True)
-    )
+    current_level_ids = [unit_id]
 
-    while queue:
-        current_id = queue.popleft()
-        if current_id not in visited:
-            visited.add(current_id)
-            descendants.append(current_id)
-            children_ids = AdministrativeUnit.objects.filter(
-                parent_id=current_id, is_active=True
+    while current_level_ids:
+        children_ids = list(
+            AdministrativeUnit.objects.filter(
+                parent_id__in=current_level_ids,
+                is_active=True,
             ).values_list('id', flat=True)
-            queue.extend(children_ids)
+        )
+        next_level_ids = [cid for cid in children_ids if cid not in visited]
+        if not next_level_ids:
+            break
+        visited.update(next_level_ids)
+        descendants.extend(next_level_ids)
+        current_level_ids = next_level_ids
 
     return descendants
 
@@ -146,6 +147,7 @@ def get_level_counts():
         'active': OrganizationalLevel.objects.filter(is_active=True).count(),
         'inactive': OrganizationalLevel.objects.filter(is_active=False).count(),
     }
+
 
 def get_active_levels_for_stats(limit=5):
     return (

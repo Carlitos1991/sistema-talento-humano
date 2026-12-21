@@ -23,14 +23,21 @@
                 </div>
             </div>
             <div class="toolbar-center">
-                <input class="switch-input switch-red" type="checkbox" id="toggleInactiveUnits">
+                <input class="switch-input switch-red"
+                       type="checkbox"
+                       id="toggleInactiveUnits"
+                       data-filter-param="show_inactive">
                 <label class="switch-wrapper" for="toggleInactiveUnits">
                     <div class="switch-circle"></div>
                     <span class="switch-text">Mostrar Unidades Inactivas</span>
                 </label>
             </div>
             <div class="toolbar-right">
-                <input type="text" class="table-search-input table-search-input--large" placeholder="Buscar por nombre">
+                <input type="text"
+                       id="unitSearchInput"
+                       class="table-search-input table-search-input--large"
+                       data-filter-param="q"
+                       placeholder="Buscar por nombre">
             </div>
         </div>
         <div id="table-content-wrapper" data-partial-url="{% url 'institution:unit_partial_table' %}">

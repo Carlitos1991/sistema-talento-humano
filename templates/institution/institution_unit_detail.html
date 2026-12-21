@@ -3,7 +3,9 @@
     <link rel="stylesheet" href="{% static 'css/institution.css' %}">
 {% endblock %}
 {% block content %}
-    <div class="institution-detail-container" id="institutionUnitDetail" data-unit-id="{{ unit.id }}" data-deliverables-partial-url="{% url 'institution:deliverables_partial_table' unit.id %}" data-export-employees-url="{% url 'institution:unit_export_employees' unit.id %}">
+    <div class="institution-detail-container" id="institutionUnitDetail" data-unit-id="{{ unit.id }}"
+         data-deliverables-partial-url="{% url 'institution:deliverables_partial_table' unit.id %}"
+         data-export-employees-url="{% url 'institution:unit_export_employees' unit.id %}">
         <!-- Header -->
         <div class="header-card institution-header-card">
             <div class="header-left">
@@ -16,7 +18,8 @@
                 <div class="unit-title-wrapper">
                     <span class="title title-wide">{{ unit.name }}</span>
                     {% if unit.is_main_unit %}
-                        <span class="badge-main-unit" title="Dependencia Principal Cabecera (Agrupa Cronograma y Reportes)">
+                        <span class="badge-main-unit"
+                              title="Dependencia Principal Cabecera (Agrupa Cronograma y Reportes)">
                             <i class="fa-solid fa-crown"></i> Principal
                         </span>
                     {% endif %}
@@ -29,11 +32,14 @@
                         <div><b>Teléfono:</b> <span>{{ unit.phone|default:'Sin asignar' }}</span></div>
                         {% if perms.institution.change_administrativeunit %}
                             <div class="unit-actions">
-                                <button type="button" class="btn-warning" title="Editar Unidad" onclick="openAjaxModal('{% url 'institution:unit_update' unit.id %}', window.initUnitModal)">
+                                <button type="button" class="btn-warning" title="Editar Unidad"
+                                        onclick="openAjaxModal('{% url 'institution:unit_update' unit.id %}', window.initUnitModal)">
                                     <i class="fas fa-pencil"></i> Editar
                                 </button>
                                 {% if unit.level.level_order > 1 %}
-                                    <button type="button" class="btn-blue-rectangle" onclick="openModal('relocate-modal-container'); initRelocateUnitModal({{ unit.id }})" title="Cambiar Unidad Padre">
+                                    <button type="button" class="btn-blue-rectangle"
+                                            onclick="openModal('relocate-modal-container'); initRelocateUnitModal({{ unit.id }})"
+                                            title="Cambiar Unidad Padre">
                                         <i class="fas fa-arrows-alt-v"></i> Reubicar
                                     </button>
                                 {% endif %}
@@ -46,7 +52,8 @@
                 {% if unit.boss %}
                     <div class="boss-section header-boss-card">
                         {% if unit.boss.person.photo %}
-                            <img src="{{ unit.boss.person.photo.url }}" class="boss-photo boss-photo-xl" alt="Foto Jefe">
+                            <img src="{{ unit.boss.person.photo.url }}" class="boss-photo boss-photo-xl"
+                                 alt="Foto Jefe">
                         {% else %}
                             <div class="boss-photo boss-photo-xl boss-photo-initials">
                                 {{ unit.boss.person.first_name|first }}{{ unit.boss.person.last_name|first }}
@@ -62,10 +69,13 @@
                                 {% endif %}
                             </span>
                             <div class="nomina-actions">
-                                <a href="{% url 'employee:employee_detail' unit.boss.person.id %}" class="btn-boss-profile" title="Ver Detalle Completo">
+                                <a href="{% url 'employee:employee_detail' unit.boss.person.id %}"
+                                   class="btn-boss-profile" title="Ver Detalle Completo">
                                     <i class="fa-solid fa-user"></i> Ver perfil
                                 </a>
-                                <button type="button" class="btn-boss-profile" onclick="openAjaxModal('{% url 'institution:unit_assign_boss' unit.id %}')" title="Asignar Jefe Inmediato">
+                                <button type="button" class="btn-boss-profile"
+                                        onclick="openAjaxModal('{% url 'institution:unit_assign_boss' unit.id %}')"
+                                        title="Asignar Jefe Inmediato">
                                     <i class="fa-solid fa-retweet"></i> Cambiar
                                 </button>
                             </div>
@@ -76,7 +86,9 @@
                         <div class="boss-empty-content">
                             <h2 class="boss-name boss-empty-title">
                                 <i class="fa-solid fa-user-tie"></i> ASIGNAR JEFE INMEDIATO </h2>
-                            <button type="button" class="btn-red-circle" onclick="openAjaxModal('{% url 'institution:unit_assign_boss' unit.id %}')" title="Asignar Jefe Inmediato">
+                            <button type="button" class="btn-red-circle"
+                                    onclick="openAjaxModal('{% url 'institution:unit_assign_boss' unit.id %}')"
+                                    title="Asignar Jefe Inmediato">
                                 <i class="fas fa-user-tie"></i>
                             </button>
                         </div>
@@ -88,11 +100,73 @@
         <!-- Botones de Estadísticas -->
         <div class="stats-buttons-container">
             {% if unit_stats.total > 0 %}
-                <button type="button" class="stat-btn stat-btn-total" data-export-status="total" title="Total de empleados - Clic para exportar a Excel">
+                <button type="button" class="stat-btn stat-btn-total"
+                        data-export-status="total"
+                        title="Total de empleados - Clic para exportar a Excel">
                     <i class="fas fa-users"></i>
                     <div class="stat-btn-content">
                         <span class="stat-btn-label">Total</span>
                         <span class="stat-btn-count">{{ unit_stats.total }}</span>
+                    </div>
+                </button>
+            {% endif %}
+
+            {% if unit_stats.employee > 0 %}
+                <button type="button" class="stat-btn stat-btn-employee"
+                        data-export-status="EMPLEADO"
+                        title="Empleados - Clic para exportar a Excel">
+                    <i class="fas fa-user-tie"></i>
+                    <div class="stat-btn-content">
+                        <span class="stat-btn-label">Empleados</span>
+                        <span class="stat-btn-count">{{ unit_stats.employee }}</span>
+                    </div>
+                </button>
+            {% endif %}
+
+            {% if unit_stats.worker > 0 %}
+                <button type="button" class="stat-btn stat-btn-worker"
+                        data-export-status="TRABAJADOR"
+                        title="Trabajadores - Clic para exportar a Excel">
+                    <i class="fas fa-hard-hat"></i>
+                    <div class="stat-btn-content">
+                        <span class="stat-btn-label">Trabajadores</span>
+                        <span class="stat-btn-count">{{ unit_stats.worker }}</span>
+                    </div>
+                </button>
+            {% endif %}
+
+            {% if unit_stats.contractor > 0 %}
+                <button type="button" class="stat-btn stat-btn-contractor"
+                        data-export-status="CONTRATADO"
+                        title="Contratados - Clic para exportar a Excel">
+                    <i class="fas fa-user-clock"></i>
+                    <div class="stat-btn-content">
+                        <span class="stat-btn-label">Contratados</span>
+                        <span class="stat-btn-count">{{ unit_stats.contractor }}</span>
+                    </div>
+                </button>
+            {% endif %}
+
+            {% if unit_stats.own > 0 %}
+                <button type="button" class="stat-btn stat-btn-total"
+                        data-export-status="PROPIOS"
+                        title="Empleados originarios - Clic para exportar a Excel">
+                    <i class="fas fa-building-user"></i>
+                    <div class="stat-btn-content">
+                        <span class="stat-btn-label">Propios</span>
+                        <span class="stat-btn-count">{{ unit_stats.own }}</span>
+                    </div>
+                </button>
+            {% endif %}
+
+            {% if unit_stats.relocated > 0 %}
+                <button type="button" class="stat-btn stat-btn-changes"
+                        data-export-status="REUBICADOS"
+                        title="Empleados reubicados - Clic para exportar a Excel">
+                    <i class="fas fa-person-walking-luggage"></i>
+                    <div class="stat-btn-content">
+                        <span class="stat-btn-label">Reubicados</span>
+                        <span class="stat-btn-count">{{ unit_stats.relocated }}</span>
                     </div>
                 </button>
             {% endif %}
@@ -103,7 +177,8 @@
             <div class="card-section-header accordion-header" onclick="toggleDeliverablesAccordion(this)">
                 <span><i class="fa-solid fa-box"></i> Entregables</span>
                 <i class="fa-solid fa-chevron-down accordion-indicator"></i>
-                <button type="button" class="btn-nuevo-entregable" onclick="event.stopPropagation(); openAjaxModal('{% url 'institution:api_deliverable_create' unit.id %}', () => bindDeliverableForm('{{ unit.id }}'))">
+                <button type="button" class="btn-nuevo-entregable"
+                        onclick="event.stopPropagation(); openAjaxModal('{% url 'institution:api_deliverable_create' unit.id %}', () => bindDeliverableForm('{{ unit.id }}'))">
                     <i class="fa-solid fa-plus"></i> Nuevo Entregable
                 </button>
             </div>
@@ -123,7 +198,15 @@
                         {% if not unit.boss or emp.id != unit.boss.id %}
                             <div class="nomina-card {% if emp.institutional_data.original_dependency and emp.institutional_data.original_dependency.id != unit.id %}nomina-card-relocated{% endif %}">
                                 {% if emp.person.photo %}
-                                    <img src="{{ emp.person.photo.url }}" class="nomina-photo" alt="Foto">
+                                    <img src="{{ emp.person.photo.url }}"
+                                         class="nomina-photo"
+                                         data-role="nomina-photo"
+                                         alt="{{ emp.person.first_name }} {{ emp.person.last_name }}">
+                                    <div class="nomina-photo nomina-photo-initials hidden"
+                                         data-role="nomina-photo-fallback">
+                                        <i class="fa-solid fa-user" aria-hidden="true"></i>
+                                        <span>{{ emp.person.first_name|first }}{{ emp.person.last_name|first }}</span>
+                                    </div>
                                 {% else %}
                                     <div class="nomina-photo nomina-photo-initials">
                                         <i class="fa-solid fa-user" aria-hidden="true"></i>
@@ -141,17 +224,21 @@
                                 </span>
 
                                 {% if emp.institutional_data.original_dependency and emp.institutional_data.original_dependency.id != unit.id %}
-                                    <div class="badge-info" title="Motivo: {{ emp.institutional_data.original_dependency_reason|default:'Sin motivo detallado' }}">
+                                    <div class="badge-info"
+                                         title="Motivo: {{ emp.institutional_data.original_dependency_reason|default:'Sin motivo detallado' }}">
                                         <b>Origen:</b> {{ emp.institutional_data.original_dependency.name|truncatechars:20 }}
                                     </div>
                                 {% endif %}
 
                                 <div class="nomina-actions">
-                                    <a href="{% url 'employee:employee_detail' emp.person.id %}" class="action-btn btn-profile-blue" title="Ver Perfil Completo">
+                                    <a href="{% url 'employee:employee_detail' emp.person.id %}"
+                                       class="action-btn btn-profile-blue" title="Ver Perfil Completo">
                                         <i class="fa-solid fa-user"></i>
                                     </a>
 
-                                    <button type="button" class="action-btn btn-relocate-green" title="Reubicar Empleado" onclick="window.openRelocateEmployeeModal('{{ emp.person.id }}', '{{ emp.person.first_name|escapejs }} {{ emp.person.last_name|escapejs }}', '{{ unit.name|escapejs }}')">
+                                    <button type="button" class="action-btn btn-relocate-green"
+                                            title="Reubicar Empleado"
+                                            onclick="window.openRelocateEmployeeModal('{{ emp.person.id }}', '{{ emp.person.first_name|escapejs }} {{ emp.person.last_name|escapejs }}', '{{ unit.name|escapejs }}')">
                                         <i class="fa-solid fa-sitemap"></i>
                                     </button>
                                 </div>
@@ -172,7 +259,8 @@
                 <span><i class="fa-solid fa-sitemap"></i> Sub-dependencias / Áreas</span>
 
                 {% if perms.institution.add_administrativeunit %}
-                    <button type="button" class="btn-dark-blue-rectangle" onclick="openAjaxModal('{% url 'institution:unit_create' %}?parent_id={{ unit.id }}', window.bindUnitCreateModal)">
+                    <button type="button" class="btn-dark-blue-rectangle"
+                            onclick="openAjaxModal('{% url 'institution:unit_create' %}?parent_id={{ unit.id }}', window.bindUnitCreateModal)">
                         <i class="fas fa-plus"></i> Crear Dependencia
                     </button>
                 {% endif %}
@@ -181,7 +269,8 @@
                 {% if children and children|length > 0 %}
                     {% for sub in children %}
                         <!-- DESPUÉS -->
-                        <div class="sub-units-card-blue" onclick="window.location.href='{% url 'institution:unit_detail' sub.id %}'">
+                        <div class="sub-units-card-blue"
+                             onclick="window.location.href='{% url 'institution:unit_detail' sub.id %}'">
                             <i class="fa-solid fa-users"></i>
                             <span class="sub-name">{{ sub.name }}</span>
 

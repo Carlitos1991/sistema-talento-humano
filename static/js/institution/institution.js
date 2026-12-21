@@ -1,15 +1,19 @@
-/**
- * SIGETH - Módulo de Gestión Institucional y Estructura Organizacional
- * Archivo Maestro Unificado:
- * 1. Jerarquía, Niveles y Búsqueda (Drill-down)
- * 2. Entregables Atómicos
- * 3. Reubicación de Unidades y Personal
- * 4. Visor Interactivo de Organigrama (Zoom, Pan, Carga y Descarga)
- */
-
 document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('.nomina-card .nomina-photo').forEach(photo => {
+    initBossAvatarFallbacks(document);
+    document.querySelectorAll('[data-role="nomina-photo"]').forEach(photo => {
         if (!(photo instanceof HTMLImageElement)) return;
+
+        const showNominaFallback = () => {
+            photo.classList.add('hidden');
+            const fallback = photo.parentElement?.querySelector('[data-role="nomina-photo-fallback"]');
+            if (fallback) fallback.classList.remove('hidden');
+        };
+
+        photo.addEventListener('error', showNominaFallback, {once: true});
+        if (photo.complete && photo.naturalWidth === 0) {
+            showNominaFallback();
+            return;
+        }
 
         const fitNominaPhoto = () => {
             if (!photo.naturalWidth || !photo.naturalHeight) return;
@@ -58,17 +62,15 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // =========================================================================
-    // 1. STAT CARDS & FILTRADO DE NIVELES (VISTA GENERAL)
-    // =========================================================================
+    // 1. Stat cards y filtrado por nivel
     const levelCards = {};
-    document.querySelectorAll('.stat-card[id^="card-filter-"]').forEach(card => {
-        const levelId = card.id.replace('card-filter-', '');
-        levelCards[levelId] = card;
+    document.querySelectorAll('[data-level-filter]').forEach(card => {
+        const levelId = card.dataset.levelFilter;
+        if (levelId) levelCards[levelId] = card;
     });
 
     window.reloadInstitutionPageAtPosition = function () {
-        sessionStorage.setItem('institution-return-position', JSON.stringify({
+        sessionStorage.setItem(returnPositionKey, JSON.stringify({
             url: window.location.href,
             x: window.scrollX,
             y: window.scrollY
@@ -83,30 +85,29 @@ document.addEventListener('DOMContentLoaded', () => {
         const activeCard = clickedCard || levelCards[levelId];
         if (activeCard) activeCard.classList.remove('opacity-low');
 
-        const managedTable = document.querySelector('.managed-table');
+        const managedTable = document.querySelector('table[data-managed-table]');
         if (managedTable && managedTable._tableManager) {
-            if (levelId === 'total') {
-                managedTable._tableManager.filterByColumnData('level', 'all');
-            } else {
-                managedTable._tableManager.filterByColumnData('level', String(levelId));
-            }
+            const target = levelId === 'total' ? 'all' : String(levelId);
+            managedTable._tableManager.filterByColumnData('level', target);
         }
     };
 
-    // =========================================================================
-    // 2. NAVEGACIÓN JERÁRQUICA (DRILL-DOWN) Y BÚSQUEDA ASÍNCRONA
-    // =========================================================================
-    let currentParentId = null;
-    let currentLevelOrder = null;
+    // 2. Navegación jerárquica y búsqueda asíncrona con persistencia en URL
+    const initialParams = new URLSearchParams(window.location.search);
+    let currentParentId = initialParams.get('parent_id') || null;
     let unitSearchRequestId = 0;
     let unitSearchDebounceTimer = null;
 
     function getUnitSearchInputElement() {
-        return document.getElementById('unitSearchInput')
-            || document.querySelector('[data-search-role="unit-search"]')
-            || document.querySelector('#searchInput')
-            || document.querySelector('.table-search-input')
-            || document.querySelector('.search-input');
+        return document.querySelector('input[data-filter-param="q"]')
+            || document.getElementById('unitSearchInput')
+            || document.getElementById('table-search');
+    }
+
+    function getInactiveToggleElement() {
+        return document.querySelector('input[data-filter-param="show_inactive"]')
+            || document.getElementById('toggleInactiveUnits')
+            || document.getElementById('show-inactive');
     }
 
     function getCurrentUnitSearchQuery() {
@@ -114,18 +115,24 @@ document.addEventListener('DOMContentLoaded', () => {
         return searchInput ? searchInput.value.trim() : '';
     }
 
+    function getCurrentShowInactive() {
+        const toggle = getInactiveToggleElement();
+        return toggle ? toggle.checked : false;
+    }
+
     async function loadUnitsPartial({parentId = null, showInactive = false, query = ''} = {}) {
         const tableWrapper = document.getElementById('table-content-wrapper');
         const baseUrl = tableWrapper?.dataset.partialUrl;
         if (!tableWrapper || !baseUrl) return;
-
         const requestId = ++unitSearchRequestId;
         const requestParams = new URLSearchParams();
         if (parentId) requestParams.set('parent_id', parentId);
         if (showInactive) requestParams.set('show_inactive', 'true');
         if (query) requestParams.set('q', query);
 
-        const requestUrl = `${baseUrl}?${requestParams.toString()}`;
+        const queryString = requestParams.toString();
+        const requestUrl = queryString ? `${baseUrl}?${queryString}` : baseUrl;
+
         try {
             const response = await fetch(requestUrl, {
                 headers: {'X-Requested-With': 'XMLHttpRequest'}
@@ -135,52 +142,68 @@ document.addEventListener('DOMContentLoaded', () => {
             if (requestId !== unitSearchRequestId) return;
 
             tableWrapper.innerHTML = htmlContent;
+            initBossAvatarFallbacks(tableWrapper);
             const newTable = document.getElementById('unit-managed-table');
-            if (newTable && typeof TableManager !== 'undefined') {
-                new TableManager(newTable);
+            if (newTable) {
+                newTable.dataset.parentId = parentId || '';
+                if (typeof TableManager !== 'undefined') {
+                    new TableManager(newTable);
+                }
+            }
+
+            const nextUrl = queryString
+                ? `${window.location.pathname}?${queryString}`
+                : window.location.pathname;
+            window.history.replaceState({}, '', nextUrl);
+
+            if (typeof initWidgets === 'function') {
+                initWidgets(tableWrapper);
             }
         } catch (error) {
             console.error('Error cargando tabla parcial de unidades:', error);
         }
     }
 
-    window.filterByParent = function (parentId, nextLevelOrder) {
-        if (!parentId || parentId === '' || parentId === 'None') {
-            currentParentId = null;
-            currentLevelOrder = 1;
-        } else {
-            currentParentId = parentId;
-            currentLevelOrder = nextLevelOrder || null;
-        }
+    // Restaurar valores de controles desde la URL al cargar
+    const searchInput = getUnitSearchInputElement();
+    const inactiveToggle = getInactiveToggleElement();
+    if (searchInput && initialParams.has('q')) {
+        searchInput.value = initialParams.get('q') || '';
+    }
+    if (inactiveToggle && initialParams.has('show_inactive')) {
+        inactiveToggle.checked = initialParams.get('show_inactive') === 'true';
+    }
 
-        const toggleInactiveElement = document.getElementById('toggleInactiveUnits');
-        const showInactive = toggleInactiveElement ? toggleInactiveElement.checked : false;
-        const searchQuery = getCurrentUnitSearchQuery();
-
-        loadUnitsPartial({parentId: currentParentId, showInactive, query: searchQuery});
+    window.filterByParent = function (parentId) {
+        currentParentId = (!parentId || parentId === 'None') ? null : parentId;
+        loadUnitsPartial({
+            parentId: currentParentId,
+            showInactive: getCurrentShowInactive(),
+            query: getCurrentUnitSearchQuery()
+        });
     };
 
-    // Switch de Unidades Inactivas (stopImmediatePropagation previene doble petición con main.js)
-    const toggleInactiveElement = document.getElementById('toggleInactiveUnits');
-    if (toggleInactiveElement) {
-        toggleInactiveElement.addEventListener('change', function (e) {
+    if (inactiveToggle) {
+        inactiveToggle.addEventListener('change', function (e) {
             e.stopImmediatePropagation();
-            const showInactive = this.checked;
-            const searchQuery = getCurrentUnitSearchQuery();
-            loadUnitsPartial({parentId: currentParentId, showInactive, query: searchQuery});
+            loadUnitsPartial({
+                parentId: currentParentId,
+                showInactive: this.checked,
+                query: getCurrentUnitSearchQuery()
+            });
         });
     }
 
-    // Buscador con retardo (debounce)
-    const unitSearchInput = getUnitSearchInputElement();
-    if (unitSearchInput) {
-        unitSearchInput.addEventListener('input', function () {
-            const searchQuery = this.value.trim();
-            const showInactive = toggleInactiveElement ? toggleInactiveElement.checked : false;
-
+    if (searchInput) {
+        searchInput.addEventListener('input', function () {
+            const query = this.value.trim();
             clearTimeout(unitSearchDebounceTimer);
             unitSearchDebounceTimer = setTimeout(() => {
-                loadUnitsPartial({parentId: currentParentId, showInactive, query: searchQuery});
+                loadUnitsPartial({
+                    parentId: currentParentId,
+                    showInactive: getCurrentShowInactive(),
+                    query
+                });
             }, 250);
         });
     }
@@ -199,9 +222,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // =========================================================================
-    // 3. VISOR DE ORGANIGRAMA (ZOOM, PAN, DESCARGA Y SUBIDA)
-    // =========================================================================
+    // 3. Visor de organigrama
     const imgElement = document.getElementById('main-image');
     const uploadPlaceholder = document.getElementById('upload-placeholder');
     const toolbar = document.getElementById('toolbar');
@@ -210,7 +231,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const viewerBox = document.getElementById('viewer-box');
     const btnMunicipio = document.getElementById('btn-municipio-link');
 
-    // Solo se inicializa si la página actual tiene el visor de organigrama
     if (viewerBox) {
         if (btnMunicipio) {
             btnMunicipio.addEventListener('click', function () {
@@ -220,10 +240,12 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const fileInput = uploadForm ? uploadForm.querySelector('input[type="file"]') : null;
-
         let currentScale = 1;
         let isDragging = false;
-        let startX, startY, translateX = 0, translateY = 0;
+        let startX = 0;
+        let startY = 0;
+        let translateX = 0;
+        let translateY = 0;
 
         function updateTransform() {
             if (!imgElement) return;
@@ -235,9 +257,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         function zoomImage(amount) {
             if (!imgElement || imgElement.classList.contains('hidden')) return;
-            currentScale += amount;
-            if (currentScale < 0.1) currentScale = 0.1;
-            if (currentScale > 5) currentScale = 5;
+            currentScale = Math.min(5, Math.max(0.1, currentScale + amount));
             updateTransform();
         }
 
@@ -271,11 +291,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         function triggerUploadAction() {
-            if (fileInput) {
-                fileInput.click();
-            } else {
-                console.error("No se encontró el campo de archivo.");
-            }
+            if (fileInput) fileInput.click();
         }
 
         if (btnTriggerUpload) {
@@ -291,30 +307,27 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (fileInput) {
             fileInput.addEventListener('click', (e) => e.stopPropagation());
-
             fileInput.addEventListener('change', (e) => {
                 const file = e.target.files[0];
-                if (file) {
-                    const reader = new FileReader();
-                    reader.onload = function (evt) {
-                        if (imgElement) {
-                            imgElement.src = evt.target.result;
-                            imgElement.classList.remove('hidden');
-                        }
-                        if (uploadPlaceholder) uploadPlaceholder.classList.add('hidden');
-                        if (toolbar) toolbar.classList.remove('hidden');
-                        if (btnSave) btnSave.style.display = 'block';
+                if (!file) return;
 
-                        resetZoom();
-                    };
-                    reader.readAsDataURL(file);
-                }
+                const reader = new FileReader();
+                reader.onload = function (evt) {
+                    if (imgElement) {
+                        imgElement.src = evt.target.result;
+                        imgElement.classList.remove('hidden');
+                    }
+                    if (uploadPlaceholder) uploadPlaceholder.classList.add('hidden');
+                    if (toolbar) toolbar.classList.remove('hidden');
+                    if (btnSave) btnSave.classList.remove('hidden');
+                    resetZoom();
+                };
+                reader.readAsDataURL(file);
             });
         }
 
         if (btnSave && uploadForm) {
             btnSave.addEventListener('click', () => {
-                // Verificar que el input realmente tenga un archivo antes de hacer submit
                 if (fileInput && fileInput.files.length > 0) {
                     uploadForm.submit();
                 } else {
@@ -328,17 +341,16 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         viewerBox.addEventListener('mousedown', (e) => {
-            if (e.target.closest('.tool-btn') || e.target.closest('.btn-save-float')) return;
-
+            if (e.target.closest('[data-role="viewer-control"]')) return;
             isDragging = true;
             startX = e.clientX - translateX;
             startY = e.clientY - translateY;
-            if (imgElement) imgElement.style.cursor = 'grabbing';
+            if (imgElement) imgElement.classList.add('is-grabbing');
         });
 
         window.addEventListener('mouseup', () => {
             isDragging = false;
-            if (imgElement) imgElement.style.cursor = 'grab';
+            if (imgElement) imgElement.classList.remove('is-grabbing');
         });
 
         window.addEventListener('mousemove', (e) => {
@@ -352,50 +364,43 @@ document.addEventListener('DOMContentLoaded', () => {
         viewerBox.addEventListener('wheel', (e) => {
             if (!imgElement || imgElement.classList.contains('hidden')) return;
             e.preventDefault();
-            const delta = e.deltaY > 0 ? -0.1 : 0.1;
-            zoomImage(delta);
+            zoomImage(e.deltaY > 0 ? -0.1 : 0.1);
         });
     }
-
 });
 
-// =========================================================================
-// 4. MODAL FORM: CÓDIGO CORRELATIVO Y AUTO-COMPLETADO
-// =========================================================================
+// 4. Modal de unidad: código correlativo desde data-next-code-url
 window.initUnitModal = function () {
     const codeInput = document.getElementById('id_code');
     const levelInput = document.getElementById('id_level');
     const parentInput = document.getElementById('id_parent');
     const contextParentInput = document.getElementById('modal-context-parent');
     const contextParentId = contextParentInput ? contextParentInput.value : '';
-
     const formElement = document.getElementById('unitForm');
     if (!formElement) return;
 
-    const isEditing = formElement.action.includes('update');
+    const nextCodeBaseUrl = formElement.dataset.nextCodeUrl;
+    const isEditing = formElement.dataset.mode === 'update' || formElement.action.includes('update');
 
-    if (!isEditing && codeInput && codeInput.value === '') {
+    if (!isEditing && nextCodeBaseUrl && codeInput && codeInput.value === '') {
         codeInput.value = 'Calculando...';
-        const apiUrl = contextParentId
-            ? '/institution/ajax/next-code/?parent_id=' + contextParentId
-            : '/institution/ajax/next-code/?parent_id=null';
+        const params = new URLSearchParams({parent_id: contextParentId || 'null'});
 
-        fetch(apiUrl, {headers: {'X-Requested-With': 'XMLHttpRequest'}})
+        fetch(`${nextCodeBaseUrl}?${params.toString()}`, {
+            headers: {'X-Requested-With': 'XMLHttpRequest'}
+        })
             .then(res => res.json())
             .then(data => {
-                if (data.success) {
-                    codeInput.value = data.next_code;
-                    if (data.suggested_level && levelInput) {
-                        levelInput.value = data.suggested_level;
-                    }
-                    if (contextParentId && parentInput) {
-                        parentInput.value = contextParentId;
-                    } else if (parentInput) {
-                        parentInput.value = '';
-                    }
+                if (!data.success) return;
+                codeInput.value = data.next_code;
+                if (data.suggested_level && levelInput) {
+                    levelInput.value = data.suggested_level;
+                }
+                if (parentInput) {
+                    parentInput.value = contextParentId || '';
                 }
             })
-            .catch(err => console.error("Error calculando código correlativo:", err));
+            .catch(err => console.error('Error calculando código correlativo:', err));
     }
 };
 
@@ -415,25 +420,25 @@ window.bindUnitModalForm = function () {
 
 window.bindUnitCreateModal = window.bindUnitModalForm;
 
-// =========================================================================
-// 5. GESTIÓN AISLADA DE ENTREGABLES (ACORDEÓN Y AJAX)
-// =========================================================================
-window.refreshDeliverablesTable = function (unitId) {
+// 5. Entregables (acordeón y recarga parcial desde data-partial-url)
+window.refreshDeliverablesTable = function () {
     const wrapper = document.getElementById('deliverables-table-wrapper');
-    if (!wrapper) return;
+    const partialUrl = wrapper?.dataset.partialUrl;
+    if (!wrapper || !partialUrl) return;
 
-    fetch(`/institution/units/${unitId}/deliverables/partial/`, {
-        headers: {'X-Requested-With': 'XMLHttpRequest'}
-    })
+    fetch(partialUrl, {headers: {'X-Requested-With': 'XMLHttpRequest'}})
         .then(res => res.text())
         .then(html => {
             wrapper.innerHTML = html;
             wrapper.classList.remove('hidden');
+            if (typeof initWidgets === 'function') {
+                initWidgets(wrapper);
+            }
         })
         .catch(err => console.error('Error actualizando entregables:', err));
 };
 
-window.bindDeliverableForm = function (unitId) {
+window.bindDeliverableForm = function () {
     const root = document.getElementById('modal-root');
     const form = root ? root.querySelector('form') : null;
     if (form) {
@@ -441,7 +446,7 @@ window.bindDeliverableForm = function (unitId) {
             submitAjaxForm(e, (data) => {
                 closeModal();
                 showToast(data.message || 'Entregable guardado correctamente.', 'success');
-                window.refreshDeliverablesTable(unitId);
+                window.refreshDeliverablesTable();
             });
         };
     }
@@ -449,57 +454,68 @@ window.bindDeliverableForm = function (unitId) {
 
 window.toggleDeliverablesAccordion = function (headerElement) {
     const contentElement = document.getElementById('deliverables-table-wrapper');
-    const indicatorIcon = headerElement.querySelector('.accordion-indicator');
+    const indicatorIcon = headerElement.querySelector('[data-role="accordion-indicator"]');
     if (!contentElement) return;
 
     const isHidden = contentElement.classList.toggle('hidden');
-
     if (indicatorIcon) {
         indicatorIcon.classList.toggle('fa-chevron-up', !isHidden);
         indicatorIcon.classList.toggle('fa-chevron-down', isHidden);
     }
 };
 
-// =========================================================================
-// 6. MODAL ESTÁTICO: REUBICAR UNIDAD ADMINISTRATIVA
-// =========================================================================
-window.initRelocateUnitModal = function (unitId) {
+// 6. Modal estático: reubicar unidad (URLs desde data-*-url y <option> vía DOM)
+function setSelectPlaceholder(selectEl, text) {
+    const option = document.createElement('option');
+    option.value = '';
+    option.textContent = text;
+    selectEl.replaceChildren(option);
+}
+
+window.initRelocateUnitModal = function (unitId, triggerEl = null) {
     const modalEl = document.getElementById('relocate-modal-container');
     const formElement = document.getElementById('relocateForm');
     const parentSelect = document.getElementById('id_new_parent');
+    if (!modalEl || !formElement) return;
 
-    if (formElement) formElement.reset();
+    const detailUrl = triggerEl?.dataset.detailUrl || modalEl.dataset.detailUrl;
+    const parentsUrl = triggerEl?.dataset.parentsUrl || modalEl.dataset.parentsUrl;
+    const changeParentUrl = triggerEl?.dataset.changeParentUrl || modalEl.dataset.changeParentUrl;
+    if (!detailUrl || !parentsUrl || !changeParentUrl) return;
 
+    formElement.reset();
     const errorContainer = document.getElementById('errorContainer');
     if (errorContainer) errorContainer.classList.add('hidden');
 
     if (parentSelect) {
-        parentSelect.innerHTML = '<option value="">--- Cargando unidades disponibles ---</option>';
+        setSelectPlaceholder(parentSelect, '--- Cargando unidades disponibles ---');
         if (typeof $ !== 'undefined' && $(parentSelect).hasClass('select2-hidden-accessible')) {
             $(parentSelect).select2('destroy');
         }
     }
 
-    fetch(`/institution/units/detail/${unitId}/json/`, {
-        headers: {'X-Requested-With': 'XMLHttpRequest'}
-    })
+    fetch(detailUrl, {headers: {'X-Requested-With': 'XMLHttpRequest'}})
         .then(response => response.json())
         .then(res => {
-            if (res.success && res.data) {
-                const nameField = document.getElementById('unitNameField');
-                const parentField = document.getElementById('currentParentField');
-                if (nameField) nameField.value = res.data.name || '';
-                if (parentField) parentField.value = res.data.parent_name || 'Sin padre (Nivel Raíz)';
+            if (!res.success || !res.data) return null;
 
-                return fetch(`/institution/ajax/parents/?level_id=${res.data.level}&direct_parent_only=false`, {
-                    headers: {'X-Requested-With': 'XMLHttpRequest'}
-                });
-            }
+            const nameField = document.getElementById('unitNameField');
+            const parentField = document.getElementById('currentParentField');
+            if (nameField) nameField.value = res.data.name || '';
+            if (parentField) parentField.value = res.data.parent_name || 'Sin padre (Nivel Raíz)';
+
+            const params = new URLSearchParams({
+                level_id: String(res.data.level),
+                direct_parent_only: 'false'
+            });
+            return fetch(`${parentsUrl}?${params.toString()}`, {
+                headers: {'X-Requested-With': 'XMLHttpRequest'}
+            });
         })
         .then(response => (response ? response.json() : null))
         .then(data => {
-            if (parentSelect && data && data.results) {
-                parentSelect.innerHTML = '<option value="">--- Seleccione Nueva Unidad Padre ---</option>';
+            if (parentSelect && data && Array.isArray(data.results)) {
+                setSelectPlaceholder(parentSelect, '--- Seleccione Nueva Unidad Padre ---');
                 data.results.forEach(item => {
                     if (String(item.id) !== String(unitId)) {
                         const option = document.createElement('option');
@@ -509,7 +525,9 @@ window.initRelocateUnitModal = function (unitId) {
                     }
                 });
 
-                if (typeof $ !== 'undefined' && $.fn.select2) {
+                if (typeof initWidgets === 'function') {
+                    initWidgets(modalEl);
+                } else if (typeof $ !== 'undefined' && $.fn.select2) {
                     $(parentSelect).select2({
                         width: '100%',
                         dropdownParent: $(modalEl)
@@ -517,68 +535,82 @@ window.initRelocateUnitModal = function (unitId) {
                 }
             }
 
-            if (formElement) {
-                formElement.onsubmit = function (event) {
-                    event.preventDefault();
-                    const newParentId = document.getElementById('id_new_parent')?.value;
+            formElement.onsubmit = function (event) {
+                event.preventDefault();
+                const newParentId = document.getElementById('id_new_parent')?.value;
+                if (!newParentId) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Atención',
+                        text: 'Por favor seleccione la nueva unidad padre.'
+                    });
+                    return;
+                }
 
-                    if (!newParentId) {
-                        Swal.fire({
-                            icon: 'warning',
-                            title: 'Atención',
-                            text: 'Por favor seleccione la nueva unidad padre.'
-                        });
-                        return;
+                const formData = new FormData();
+                formData.append('parent', newParentId);
+
+                fetch(changeParentUrl, {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRFToken': typeof getCSRF === 'function' ? getCSRF() : ''
                     }
-
-                    const formData = new FormData();
-                    formData.append('parent', newParentId);
-
-                    fetch(`/institution/units/change-parent/${unitId}/`, {
-                        method: 'POST',
-                        body: formData,
-                        headers: {
-                            'X-Requested-With': 'XMLHttpRequest',
-                            'X-CSRFToken': typeof getCSRF === 'function' ? getCSRF() : ''
+                })
+                    .then(res => res.json())
+                    .then(payload => {
+                        if (payload.success) {
+                            closeModal('relocate-modal-container');
+                            showToast(payload.message || 'Unidad reubicada correctamente.', 'success');
+                            setTimeout(() => location.reload(), 600);
+                        } else {
+                            Swal.fire({
+                                icon: 'warning',
+                                title: 'Atención',
+                                text: payload.message || 'No se pudo reubicar la unidad.'
+                            });
                         }
                     })
-                        .then(res => res.json())
-                        .then(data => {
-                            if (data.success) {
-                                closeModal('relocate-modal-container');
-                                showToast(data.message || 'Unidad reubicada correctamente.', 'success');
-                                setTimeout(() => location.reload(), 600);
-                            } else {
-                                Swal.fire({
-                                    icon: 'warning',
-                                    title: 'Atención',
-                                    text: data.message || 'No se pudo reubicar la unidad.'
-                                });
-                            }
-                        })
-                        .catch(err => {
-                            console.error('Error reubicando unidad:', err);
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Error',
-                                text: 'Error de comunicación con el servidor.'
-                            });
+                    .catch(err => {
+                        console.error('Error reubicando unidad:', err);
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: 'Error de comunicación con el servidor.'
                         });
-                };
-            }
+                    });
+            };
         })
         .catch(err => console.error('Error inicializando modal de reubicación:', err));
 };
 
-// =========================================================================
-// 7. EXPORTACIONES Y DELEGACIÓN DE ACCIONES
-// =========================================================================
+// 7. Exportaciones y delegación de acciones
 window.exportUnitEmployees = function (_unitId, statusCode) {
     const detailContainer = document.getElementById('institutionUnitDetail');
     const exportBaseUrl = detailContainer?.dataset.exportEmployeesUrl;
     if (!exportBaseUrl || !statusCode) return;
     window.location.href = `${exportBaseUrl}?status=${encodeURIComponent(statusCode)}`;
 };
+
+function initBossAvatarFallbacks(scope = document) {
+    scope.querySelectorAll('img[data-role="boss-avatar"]').forEach((img) => {
+        if (img.dataset.fallbackBound === 'true') return;
+        img.dataset.fallbackBound = 'true';
+
+        const showFallback = () => {
+            img.classList.add('hidden');
+            const fallback = img.parentElement?.querySelector('[data-role="boss-avatar-fallback"]');
+            if (fallback) fallback.classList.remove('hidden');
+        };
+
+        img.addEventListener('error', showFallback, {once: true});
+
+        if (img.complete && img.naturalWidth === 0) {
+            showFallback();
+        }
+    });
+}
 
 document.addEventListener('click', (event) => {
     const exportBtn = event.target.closest('[data-export-status]');
@@ -591,54 +623,35 @@ document.addEventListener('click', (event) => {
     const parentTrigger = event.target.closest('[data-action="filter-parent"]');
     if (parentTrigger && typeof window.filterByParent === 'function') {
         event.preventDefault();
-        window.filterByParent(
-            parentTrigger.dataset.parentId || '',
-            parentTrigger.dataset.nextLevel || null
-        );
+        window.filterByParent(parentTrigger.dataset.parentId || '');
         return;
     }
 
-    const modalTrigger = event.target.closest('[data-modal-url]');
-    if (modalTrigger && typeof window.openAjaxModal === 'function') {
+    const relocateTrigger = event.target.closest('[data-action="relocate-unit"]');
+    if (relocateTrigger) {
         event.preventDefault();
-        const modalUrl = modalTrigger.dataset.modalUrl;
-        const initName = modalTrigger.dataset.modalInit;
-        const callbackType = modalTrigger.dataset.modalCallback;
-        const unitId = modalTrigger.dataset.unitId;
-
-        if (!modalUrl) return;
-
-        if (callbackType === 'deliverable-form' && typeof window.bindDeliverableForm === 'function') {
-            window.openAjaxModal(modalUrl, () => window.bindDeliverableForm(unitId));
-            return;
-        }
-
-        const initFn = initName && typeof window[initName] === 'function' ? window[initName] : null;
-        window.openAjaxModal(modalUrl, initFn);
+        window.initRelocateUnitModal(relocateTrigger.dataset.unitId, relocateTrigger);
         return;
     }
+
 
     const toggleTrigger = event.target.closest('[data-toggle-url]');
     if (toggleTrigger && typeof window.toggleStatusAjax === 'function') {
         event.preventDefault();
-        if (toggleTrigger.dataset.toggleUrl) {
-            window.toggleStatusAjax(
-                toggleTrigger.dataset.toggleUrl,
-                toggleTrigger.dataset.itemName || 'este registro',
-                toggleTrigger.dataset.currentStatus === 'true'
-            );
-        }
+        window.toggleStatusAjax(
+            toggleTrigger.dataset.toggleUrl,
+            toggleTrigger.dataset.itemName || 'este registro',
+            toggleTrigger.dataset.currentStatus === 'true'
+        );
         return;
     }
 
     const deleteTrigger = event.target.closest('[data-delete-url]');
     if (deleteTrigger && typeof window.deleteRecordAjax === 'function') {
         event.preventDefault();
-        if (deleteTrigger.dataset.deleteUrl) {
-            window.deleteRecordAjax(
-                deleteTrigger.dataset.deleteUrl,
-                deleteTrigger.dataset.itemName || 'este registro'
-            );
-        }
+        window.deleteRecordAjax(
+            deleteTrigger.dataset.deleteUrl,
+            deleteTrigger.dataset.itemName || 'este registro'
+        );
     }
 });

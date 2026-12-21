@@ -96,7 +96,15 @@ class AdministrativeUnitForm(BaseFormMixin, forms.ModelForm):
         code = self.cleaned_data.get('code')
         if not code:
             return code
-        return str(code).strip().upper()
+        code = str(code).strip().upper()
+
+        qs = AdministrativeUnit.objects.filter(code=code, is_active=True)
+        if self.instance.pk:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise forms.ValidationError('Ya existe una unidad administrativa activa con este código.')
+
+        return code
 
     def clean(self):
         """Mantiene el nivel jerárquico previo en caso de edición parcial."""
@@ -154,6 +162,7 @@ class DeliverableForm(BaseFormMixin, forms.ModelForm):
             'name': 'Nombre del Entregable',
             'description': 'Descripción / Alcance',
         }
+
 
 class OrganigramForm(BaseFormMixin, forms.ModelForm):
     """Formulario para la carga del organigrama gráfico institucional."""
