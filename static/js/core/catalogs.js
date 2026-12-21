@@ -6,8 +6,7 @@ import {
     openAjaxModal,
     submitAjaxForm,
     toggleStatusAjax,
-    refreshCurrentTable,
-    showToast
+    refreshCurrentTable
 } from '../sigeth.js';
 import {fetchTablePage} from '../table-manager.js';
 
@@ -84,12 +83,6 @@ class CatalogController {
                     refreshCurrentTable();
                     if (listUrl) openAjaxModal(listUrl);
                 });
-                return;
-            }
-
-            if (action === 'export-excel' || action === 'export-pdf') {
-                event.preventDefault();
-                this.exportCatalogsTable(action === 'export-excel' ? 'excel' : 'pdf');
             }
         });
     }
@@ -118,88 +111,6 @@ class CatalogController {
                 });
             }
         });
-    }
-
-    async loadScriptOnce(src) {
-        if (document.querySelector(`script[src="${src}"]`)) return;
-        await new Promise((resolve, reject) => {
-            const s = document.createElement('script');
-            s.src = src;
-            s.onload = resolve;
-            s.onerror = reject;
-            document.head.appendChild(s);
-        });
-    }
-
-    extractTableData() {
-        const table = document.getElementById('catalogs-table');
-        if (!table) return {headers: [], rows: [], title: 'Reporte', filename: 'Reporte'};
-
-        const headers = Array.from(table.querySelectorAll('thead th'))
-            .filter(th => !th.classList.contains('actions'))
-            .map(th => th.textContent.replace(/[⇅↑↓]/g, '').trim());
-
-        const rows = Array.from(table.querySelectorAll('tbody tr[data-row]')).map(tr =>
-            Array.from(tr.querySelectorAll('td'))
-                .filter(td => !td.classList.contains('actions'))
-                .map(td => td.textContent.trim())
-        );
-
-        return {
-            headers,
-            rows,
-            title: table.dataset.title || 'Reporte de Catálogos',
-            filename: table.dataset.filename || 'Reporte_Catalogos'
-        };
-    }
-
-    async exportCatalogsTable(format) {
-        const {headers, rows, title, filename} = this.extractTableData();
-        if (!rows.length) {
-            showToast('No existen registros en pantalla para exportar.', 'warning');
-            return;
-        }
-
-        if (format === 'excel') {
-            const excelUrl = document.body.dataset.exceljsUrl;
-            if (excelUrl && !window.ExcelJS) await this.loadScriptOnce(excelUrl);
-
-            const workbook = new window.ExcelJS.Workbook();
-            const sheet = workbook.addWorksheet('Catálogos');
-            sheet.addRow(headers).font = {bold: true};
-            rows.forEach(r => sheet.addRow(r));
-            sheet.columns.forEach(col => {
-                col.width = 26;
-            });
-
-            const buffer = await workbook.xlsx.writeBuffer();
-            const blob = new Blob([buffer], {
-                type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-            });
-            const link = document.createElement('a');
-            link.href = URL.createObjectURL(blob);
-            link.download = `${filename}.xlsx`;
-            link.click();
-            URL.revokeObjectURL(link.href);
-            return;
-        }
-
-        const jspdfUrl = document.body.dataset.jspdfUrl;
-        const autoTableUrl = document.body.dataset.jspdfAutotableUrl;
-        if (jspdfUrl && !window.jspdf) await this.loadScriptOnce(jspdfUrl);
-        if (autoTableUrl && !window.jspdf?.jsPDF?.API?.autoTable) await this.loadScriptOnce(autoTableUrl);
-
-        const {jsPDF} = window.jspdf;
-        const doc = new jsPDF({orientation: 'portrait', unit: 'pt', format: 'a4'});
-        doc.setFontSize(13);
-        doc.text(title, 40, 40);
-        doc.autoTable({
-            head: [headers],
-            body: rows,
-            startY: 58,
-            styles: {fontSize: 9}
-        });
-        doc.save(`${filename}.pdf`);
     }
 }
 

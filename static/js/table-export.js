@@ -2,7 +2,8 @@
  * =========================================================================
  * SIGETH - EXPORTADOR UNIVERSAL DE TABLAS (EXCEL NATIVO & PDF)
  * Desacoplado de estado global: lee filtros desde el DOM ([data-filter-form],
- * inputs [data-table-search]) y carga librerías desde static/vendor/.
+ * inputs [data-filter-param], #table-search, #show-inactive) y carga
+ * librerías desde static/vendor/.
  * =========================================================================
  */
 
@@ -75,7 +76,7 @@ function getExportableColumnIndices(table) {
     ths.forEach((th, index) => {
         const text = getCleanText(th).toLowerCase();
         const isActions = th.dataset.colType === 'actions' || th.classList.contains('actions') || text.includes('accion');
-        const isExcluded = th.dataset.noExport === 'true' || th.classList.contains('no-export') || text === 'estado';
+        const isExcluded = th.dataset.noExport === 'true'
 
         if (!isActions && !isExcluded) {
             validIndices.push(index);
@@ -133,7 +134,21 @@ function collectActiveFilters(table) {
         });
     }
 
+    // 3. Búsqueda global y switch de inactivos (sin data-filter-param)
+    const searchInput = document.getElementById('table-search');
+    if (searchInput) {
+        const q = searchInput.value.trim();
+        if (q) params.set('q', q);
+        else params.delete('q');
+    }
+
+    const inactiveSwitch = document.getElementById('show-inactive');
+    if (inactiveSwitch) {
+        params.set('show_inactive', inactiveSwitch.checked);
+    }
+
     params.set('partial', 'true');
+    params.delete('page');
     params.set('export', 'true');
     return params;
 }
@@ -150,11 +165,17 @@ async function getAllRowsFromServer(table) {
         });
         if (!resp.ok) return null;
 
-        const html = await resp.text();
+        const contentType = (resp.headers.get('content-type') || '').toLowerCase();
+        const html = contentType.includes('application/json')
+            ? ((await resp.json()).html || '')
+            : await resp.text();
+        if (!html) return null;
+
         const doc = new DOMParser().parseFromString(html, 'text/html');
         const rows = Array.from(doc.querySelectorAll('tbody tr')).filter(
             (tr) => tr.dataset.emptyRow !== 'true' && !tr.textContent.includes('No se encontraron') && tr.querySelectorAll('td').length > 1
         );
+        if (!rows.length) return null;
 
         const targetTable = doc.querySelector('table') || table;
         const validIndices = getExportableColumnIndices(targetTable);
@@ -375,31 +396,32 @@ export function initTableExports(root = document) {
         const controls = wrapper ? wrapper.querySelector('[data-role="table-controls"], .table-controls') : null;
         if (!controls || controls.dataset.manualExport === 'true') return;
 
-        const existing = controls.querySelector('[data-role="export-buttons"]');
-        if (existing) existing.remove();
+        // Si ya existen botones (inyectados o manuales), no los duplica
+        if (controls.querySelector('[data-role="export-buttons"]')) return;
 
         const fragment = template.content.cloneNode(true);
         const btnContainer = fragment.querySelector('[data-role="export-buttons"]');
-        const excelBtn = btnContainer.querySelector('[data-action="export-excel"]');
-        const pdfBtn = btnContainer.querySelector('[data-action="export-pdf"]');
-
-        const resolveCurrentTable = () => {
-            const currentWrapper = table.closest('[data-table-wrapper], .content-table');
-            return currentWrapper
-                ? currentWrapper.querySelector('table[data-exportable="true"], table.exportable-table')
-                : table;
-        };
-
-        if (excelBtn) {
-            excelBtn.addEventListener('click', () => exportTableToExcel(resolveCurrentTable(), excelBtn));
-        }
-        if (pdfBtn) {
-            pdfBtn.addEventListener('click', () => exportTableToPDF(resolveCurrentTable(), pdfBtn));
-        }
-
         controls.insertBefore(btnContainer, controls.firstChild);
     });
 }
+
+// Delegación global para todas las tablas del sistema
+document.addEventListener('click', (e) => {
+    const excelBtn = e.target.closest('[data-action="export-excel"]');
+    const pdfBtn = e.target.closest('[data-action="export-pdf"]');
+    const btn = excelBtn || pdfBtn;
+    if (!btn) return;
+
+    const wrapper = btn.closest('[data-table-wrapper], .content-table, #table-app');
+    const table = wrapper?.querySelector(
+        'table[data-exportable="true"], table.exportable-table, table[data-managed-table]'
+    );
+    if (!table) return;
+
+    e.preventDefault();
+    if (excelBtn) exportTableToExcel(table, excelBtn);
+    if (pdfBtn) exportTableToPDF(table, pdfBtn);
+});
 
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => initTableExports());

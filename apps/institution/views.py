@@ -6,14 +6,13 @@ gestión atómica de entregables y exportación a Excel.
 
 from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
-from django.core.paginator import Paginator
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, render, redirect
 from django.template.loader import render_to_string
 from django.utils.decorators import method_decorator
 from django.views.decorators.http import require_POST
 from django.views.generic import ListView, CreateView, UpdateView, DetailView, View
-
+from core.pagination import paginate_queryset
 from core.exceptions import DomainError
 from .forms import (
     AdministrativeUnitForm,
@@ -58,18 +57,12 @@ from .services import (
 )
 
 
-def _paginate_queryset(request, queryset, per_page=20):
-    paginator = Paginator(queryset, per_page)
-    page_number = request.GET.get('page') or 1
-    return paginator.get_page(page_number)
-
-
 class UnitListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
     """Vista principal de la estructura organizacional."""
     model = AdministrativeUnit
     template_name = 'institution/unit_list.html'
     context_object_name = 'units'
-    paginate_by = 20
+    paginate_by = 10
     permission_required = 'institution.view_administrativeunit'
 
     def get_queryset(self):
@@ -86,7 +79,7 @@ class UnitListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
 
     def get(self, request, *args, **kwargs):
         if request.headers.get('x-requested-with') == 'XMLHttpRequest':
-            page_obj = _paginate_queryset(request, self.get_queryset(), per_page=self.paginate_by)
+            page_obj = paginate_queryset(request, self.get_queryset(), per_page=self.paginate_by)
             context = {
                 'units': page_obj.object_list,
                 'page_obj': page_obj,
@@ -244,7 +237,7 @@ def unit_partial_table(request):
         parent_id=parent_id,
         root_only=not (q or parent_id),
     )
-    page_obj = _paginate_queryset(request, qs, per_page=20)
+    page_obj = paginate_queryset(request, qs, per_page=10)
     html = render_to_string(
         'institution/partials/partial_unit_table.html',
         {
@@ -286,7 +279,7 @@ class LevelListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
     model = OrganizationalLevel
     template_name = 'institution/level_list.html'
     context_object_name = 'levels'
-    paginate_by = 20
+    paginate_by = 10
     permission_required = 'institution.view_organizationallevel'
 
     def get_queryset(self):
@@ -306,7 +299,7 @@ class LevelListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
 
     def get(self, request, *args, **kwargs):
         if request.headers.get('x-requested-with') == 'XMLHttpRequest':
-            page_obj = _paginate_queryset(request, self.get_queryset(), per_page=self.paginate_by)
+            page_obj = paginate_queryset(request, self.get_queryset(), per_page=self.paginate_by)
             counts = get_level_counts()
             html = render_to_string(
                 'institution/partials/partial_level_table.html',
@@ -393,7 +386,7 @@ def level_toggle_status(request, pk):
 def level_partial_table(request):
     """Renderiza exclusivamente la tabla de niveles para recarga AJAX."""
     qs = get_levels_queryset(show_inactive=request.GET.get('show_inactive') == 'true')
-    page_obj = _paginate_queryset(request, qs, per_page=20)
+    page_obj = paginate_queryset(request, qs, per_page=10)
     html = render_to_string(
         'institution/partials/partial_level_table.html',
         {
