@@ -26,10 +26,9 @@
     <div class="login-card">
         <div class="login-header">
             <img src="
-                    {% if sidebar_logo_url %}{{ sidebar_logo_url }}{% else %}{% static 'img/LOGO2027.png' %}{% endif %}" alt="{{ current_system_configuration.institution_name|default:'Logo Institucional' }}" class="login-logo">
+                    {% if login_logo_url %}{{ login_logo_url }}{% else %}{% static 'img/LOGO2027.png' %}{% endif %}" alt="{{ current_system_configuration.institution_name|default:'Logo Institucional' }}" class="login-logo">
             <h2>Sistema de Gestión de Talento Humano</h2>
         </div>
-
         {% if messages %}
             {% for message in messages %}
                 <div class="login-alert {% if 'error' in message.tags %}login-alert-error{% else %}login-alert-success{% endif %}" role="alert">
@@ -39,7 +38,7 @@
             {% endfor %}
         {% endif %}
 
-        <form method="post">
+        <form method="post" novalidate>
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ next }}">
 

@@ -295,7 +295,14 @@ class SystemConfiguration(BaseModel):
         verbose_name="Logo Institucional",
         blank=True,
         null=True,
-        help_text="Logo de la institución para reportes"
+        help_text="Logo de la institución para barra lateral oscura y reportes"
+    )
+    login_logo = models.ImageField(
+        upload_to='logos/',
+        verbose_name="Logo de Inicio de Sesión",
+        blank=True,
+        null=True,
+        help_text="Versión oscura del logo para fondos claros (login). Si se omite, usa el logo principal."
     )
     watermark = models.ImageField(
         upload_to='watermarks/',

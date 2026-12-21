@@ -294,6 +294,7 @@ class SystemConfigurationSetupForm(BaseFormMixin, forms.ModelForm):
             'sanction_yellow_days',
             'effective_date',
             'logo',
+            'login_logo',
             'watermark',
             'letterhead',
             'primary_color',
@@ -315,13 +316,17 @@ class SystemConfigurationSetupForm(BaseFormMixin, forms.ModelForm):
                 attrs={'placeholder': 'Ej: DIRECTOR DE TALENTO HUMANO'}),
             'effective_date': forms.DateInput(attrs={'type': 'date'}),
             'logo': forms.FileInput(attrs={'class': 'form-control', 'accept': '.png,.jpg,.jpeg,.webp'}),
+            'login_logo': forms.FileInput(attrs={'class': 'form-control', 'accept': '.png,.jpg,.jpeg,.webp'}),
             'watermark': forms.FileInput(attrs={'class': 'form-control', 'accept': '.png,.jpg,.jpeg,.webp,.svg'}),
             'letterhead': forms.FileInput(attrs={'class': 'form-control', 'accept': '.png,.jpg,.jpeg,.webp'}),
             'sanction_green_days': forms.NumberInput(attrs={'min': '0', 'placeholder': 'Días límite alerta verde'}),
             'sanction_yellow_days': forms.NumberInput(attrs={'min': '0', 'placeholder': 'Días límite alerta amarilla'}),
-            'primary_color': forms.TextInput(attrs={'type': 'color'}),
-            'secondary_color': forms.TextInput(attrs={'type': 'color'}),
-            'sidebar_bg_color': forms.TextInput(attrs={'type': 'color'}),
+            'primary_color': forms.TextInput(
+                attrs={'type': 'color', 'data-color-target': 'primary_color', 'data-color-format': 'picker'}),
+            'secondary_color': forms.TextInput(
+                attrs={'type': 'color', 'data-color-target': 'secondary_color', 'data-color-format': 'picker'}),
+            'sidebar_bg_color': forms.TextInput(
+                attrs={'type': 'color', 'data-color-target': 'sidebar_bg_color', 'data-color-format': 'picker'}),
         }
 
     def clean_institution_ruc(self):

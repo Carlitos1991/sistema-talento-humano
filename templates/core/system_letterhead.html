@@ -119,8 +119,8 @@
 
                 <div class="detail-card-body">
                     <div class="graphic-identity-container">
-                        <!-- Preview Logo y Marca de Agua -->
-                        <div class="grid-2-cols">
+                        <!-- Preview Logo Principal, Logo Login y Marca de Agua -->
+                        <div class="grid-3-cols">
                             <div class="logo-box">
                                 <span class="box-title">Logo Institucional</span>
                                 <div class="logo-render-area">
@@ -130,6 +130,20 @@
                                         <div class="empty-render">
                                             <i class="fa-solid fa-image"></i>
                                             <span>Sin logo cargado</span>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="logo-box">
+                                <span class="box-title">Logo de Inicio de Sesión</span>
+                                <div class="logo-render-area">
+                                    {% if configuration and configuration.login_logo %}
+                                        <img src="{{ configuration.login_logo.url }}?v={{ configuration.updated_at|date:'U' }}" alt="Logo de inicio de sesión">
+                                    {% else %}
+                                        <div class="empty-render">
+                                            <i class="fa-solid fa-right-to-bracket"></i>
+                                            <span>Usa logo principal</span>
                                         </div>
                                     {% endif %}
                                 </div>

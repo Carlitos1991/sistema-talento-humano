@@ -287,7 +287,7 @@
     margin-top: auto;
     flex-shrink: 0;
     padding: 0.65rem 0.85rem;
-    background: #0b152b;
+    background: var(--sidebar-bg, #0B1F3F);
     border-top: 1px solid rgba(255, 255, 255, 0.08);
     display: flex;
     flex-direction: column;
@@ -375,7 +375,7 @@
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    box-shadow: 0 0 0 2px #172d61 !important;
+    box-shadow: 0 0 0 2px var(--sidebar-bg, #0B1F3F) !important;
     z-index: 5 !important;
 }
 

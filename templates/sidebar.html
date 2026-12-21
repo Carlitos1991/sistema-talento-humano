@@ -3,8 +3,7 @@
     <div class="sidebar-header">
         <a href="{% url 'core:dashboard' %}">
             {% if sidebar_logo_url %}
-                <img src="{{ sidebar_logo_url }}?v={{ current_system_configuration.updated_at|date:'U' }}"
-                     alt="Logo institucional" class="sidebar-logo-img">
+                <img src="{{ sidebar_logo_url }}?v={{ current_system_configuration.updated_at|date:'U' }}" alt="Logo institucional" class="sidebar-logo-img">
             {% else %}
                 <img src="{% static 'img/LOGO2027.png' %}" alt="Logo institucional" class="sidebar-logo-img">
             {% endif %}
@@ -15,8 +14,7 @@
         <ul class="sidebar-menu">
             <li class="sidebar-section-title">Navegación</li>
             <li>
-                <a href="{% url 'core:dashboard' %}"
-                   class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                <a href="{% url 'core:dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
                     <i class="fa-solid fa-home"></i>
                     <span class="menu-text">Inicio</span>
                 </a>
@@ -31,8 +29,7 @@
                     <ul class="submenu">
                         {% if perms.institution.view_organizationallevel %}
                             <li>
-                                <a href="{% url 'institution:level_list' %}"
-                                   class="{% if request.resolver_match.url_name == 'level_list' %}active-child{% endif %}">
+                                <a href="{% url 'institution:level_list' %}" class="{% if request.resolver_match.url_name == 'level_list' %}active-child{% endif %}">
                                     <i class="fa-solid fa-layer-group"></i>
                                     <span class="menu-text">Niveles Jerárquicos</span>
                                 </a>
@@ -40,16 +37,14 @@
                         {% endif %}
                         {% if perms.institution.view_administrativeunit %}
                             <li>
-                                <a href="{% url 'institution:unit_list' %}"
-                                   class="{% if request.resolver_match.url_name == 'unit_list' %}active-child{% endif %}">
+                                <a href="{% url 'institution:unit_list' %}" class="{% if request.resolver_match.url_name == 'unit_list' %}active-child{% endif %}">
                                     <i class="fa-solid fa-folder-tree"></i>
                                     <span class="menu-text">Estructura</span>
                                 </a>
                             </li>
                         {% endif %}
                         <li>
-                            <a href="{% url 'institution:organigram_view' %}"
-                               class="{% if request.resolver_match.url_name == 'organigram_view' %}active-child{% endif %}">
+                            <a href="{% url 'institution:organigram_view' %}" class="{% if request.resolver_match.url_name == 'organigram_view' %}active-child{% endif %}">
                                 <i class="fas fa-sitemap"></i>
                                 <span>Posicional</span>
                             </a>
@@ -66,15 +61,13 @@
                     </a>
                     <ul class="submenu">
                         <li>
-                            <a href="{% url 'person:person_list' %}"
-                               class="{% if request.resolver_match.url_name == 'person_list' %}active{% endif %}">
+                            <a href="{% url 'person:person_list' %}" class="{% if request.resolver_match.url_name == 'person_list' %}active{% endif %}">
                                 <i class="fa-solid fa-list-check"></i>
                                 Empleados
                             </a>
                         </li>
                         <li>
-                            <a href="{% url 'person:employee_report' %}"
-                               class="{% if request.resolver_match.url_name == 'employee_report' %}active{% endif %}">
+                            <a href="{% url 'person:employee_report' %}" class="{% if request.resolver_match.url_name == 'employee_report' %}active{% endif %}">
                                 <i class="fa-solid fa-file-excel"></i>
                                 Reporte
                             </a>
@@ -84,30 +77,26 @@
             {% endif %}
             {% if perms.personnel_actions.view_personnelaction or perms.personnel_actions.can_admin %}
                 <li class="has-submenu">
-                    <a href="#"
-                       class="{% if request.resolver_match.app_name == 'personnel_actions' %}active{% endif %}">
+                    <a href="#" class="{% if request.resolver_match.app_name == 'personnel_actions' %}active{% endif %}">
                         <i class="fa-solid fa-folder-open"></i>
                         <span class="menu-text">Acciones de Personal</span>
                         <i class="fa-solid fa-chevron-right chevron-icon"></i>
                     </a>
                     <ul class="submenu">
                         <li>
-                            <a href="{% url 'personnel_actions:action_employee_list' %}"
-                               class="{% if request.resolver_match.app_name == 'personnel_actions' and request.resolver_match.url_name == 'action_employee_list' %}active-child{% endif %}">
+                            <a href="{% url 'personnel_actions:action_employee_list' %}" class="{% if request.resolver_match.app_name == 'personnel_actions' and request.resolver_match.url_name == 'action_employee_list' %}active-child{% endif %}">
                                 <i class="fa-solid fa-user-plus"></i>
                                 <span class="menu-text">Generar acción</span>
                             </a>
                         </li>
                         <li>
-                            <a href="{% url 'personnel_actions:action_list' %}"
-                               class="{% if request.resolver_match.app_name == 'personnel_actions' and request.resolver_match.url_name == 'action_list' %}active-child{% endif %}">
+                            <a href="{% url 'personnel_actions:action_list' %}" class="{% if request.resolver_match.app_name == 'personnel_actions' and request.resolver_match.url_name == 'action_list' %}active-child{% endif %}">
                                 <i class="fa-solid fa-file-pen"></i>
                                 <span class="menu-text">Administrar acciones</span>
                             </a>
                         </li>
                         <li>
-                            <a href="{% url 'personnel_actions:action_type_list' %}"
-                               class="{% if request.resolver_match.app_name == 'personnel_actions' and request.resolver_match.url_name == 'action_type_list' %}active-child{% endif %}">
+                            <a href="{% url 'personnel_actions:action_type_list' %}" class="{% if request.resolver_match.app_name == 'personnel_actions' and request.resolver_match.url_name == 'action_type_list' %}active-child{% endif %}">
                                 <i class="fa-solid fa-list-check"></i>
                                 <span class="menu-text">Tipos de acciones</span>
                             </a>
@@ -128,8 +117,7 @@
                         <!-- Recepción / Ventanilla -->
                         {% if perms.documents.can_access_procedure_reception %}
                             <li>
-                                <a href="{% url 'documents:procedure_reception_list' %}"
-                                   class="{% if request.resolver_match.url_name == 'procedure_reception_list' %}active-child{% endif %}">
+                                <a href="{% url 'documents:procedure_reception_list' %}" class="{% if request.resolver_match.url_name == 'procedure_reception_list' %}active-child{% endif %}">
                                     <i class="fa-solid fa-inbox"></i>
                                     <span class="menu-text">Recepción / Ventanilla</span>
                                 </a>
@@ -139,15 +127,13 @@
                         <!-- Oficina Virtual -->
                         {% if perms.documents.view_virtualoffice %}
                             <li>
-                                <a href="{% url 'documents:virtual_office' %}"
-                                   class="sidebar-link-between {% if request.resolver_match.url_name == 'virtual_office' %}active-child{% endif %}">
+                                <a href="{% url 'documents:virtual_office' %}" class="sidebar-link-between {% if request.resolver_match.url_name == 'virtual_office' %}active-child{% endif %}">
                                     <span class="sidebar-link-content">
                                         <i class="fa-solid fa-desktop"></i>
                                         <span class="menu-text">Oficina Virtual</span>
                                     </span>
                                     {% if sidebar_pending_tramites_count and sidebar_pending_tramites_count > 0 %}
-                                        <span class="sidebar-badge sidebar-badge-danger"
-                                              title="{{ sidebar_pending_tramites_count }} trámites pendientes por despachar">
+                                        <span class="sidebar-badge sidebar-badge-danger" title="{{ sidebar_pending_tramites_count }} trámites pendientes por despachar">
                                             {{ sidebar_pending_tramites_count }}
                                         </span>
                                     {% endif %}
@@ -158,8 +144,7 @@
                         <!-- Documentos -->
                         {% if perms.documents.view_document %}
                             <li>
-                                <a href="{% url 'documents:document_list' %}"
-                                   class="{% if request.resolver_match.url_name == 'document_list' %}active-child{% endif %}">
+                                <a href="{% url 'documents:document_list' %}" class="{% if request.resolver_match.url_name == 'document_list' %}active-child{% endif %}">
                                     <i class="fa-solid fa-file-invoice"></i>
                                     <span class="menu-text">Documentos</span>
                                 </a>
@@ -169,8 +154,7 @@
                         <!-- Tipos de Documento -->
                         {% if perms.documents.view_documenttype %}
                             <li>
-                                <a href="{% url 'documents:doc_type_list' %}"
-                                   class="{% if request.resolver_match.url_name == 'doc_type_list' %}active-child{% endif %}">
+                                <a href="{% url 'documents:doc_type_list' %}" class="{% if request.resolver_match.url_name == 'doc_type_list' %}active-child{% endif %}">
                                     <i class="fa-solid fa-tags"></i>
                                     <span class="menu-text">Tipos de Documento</span>
                                 </a>
@@ -194,8 +178,7 @@
                     <ul class="submenu">
                         {% if perms.employee_archive.view_employeearchivedocument %}
                             <li>
-                                <a href="{% url 'employee_archive:employee_list' %}"
-                                   class="{% if request.resolver_match.app_name == 'employee_archive' and request.resolver_match.url_name == 'employee_list' %}active-child{% endif %}">
+                                <a href="{% url 'employee_archive:employee_list' %}" class="{% if request.resolver_match.app_name == 'employee_archive' and request.resolver_match.url_name == 'employee_list' %}active-child{% endif %}">
                                     <i class="fa-solid fa-user-tie"></i>
                                     <span class="menu-text">Expedientes</span>
                                 </a>
@@ -203,8 +186,7 @@
                         {% endif %}
                         {% if perms.employee_archive.view_employeedocumenttype %}
                             <li>
-                                <a href="{% url 'employee_archive:archive_type_list' %}"
-                                   class="{% if request.resolver_match.url_name == 'archive_type_list' %}active-child{% endif %}">
+                                <a href="{% url 'employee_archive:archive_type_list' %}" class="{% if request.resolver_match.url_name == 'archive_type_list' %}active-child{% endif %}">
                                     <i class="fa-solid fa-layer-group"></i>
                                     <span class="menu-text">Tipos de Documento</span>
                                 </a>
@@ -212,8 +194,7 @@
                         {% endif %}
                         {% if perms.employee_archive.view_employeearchiveloan %}
                             <li>
-                                <a href="{% url 'employee_archive:loan_list' %}"
-                                   class="{% if request.resolver_match.url_name == 'loan_list' %}active-child{% endif %}">
+                                <a href="{% url 'employee_archive:loan_list' %}" class="{% if request.resolver_match.url_name == 'loan_list' %}active-child{% endif %}">
                                     <i class="fa-solid fa-box-archive"></i>
                                     <span class="menu-text">Préstamos</span>
                                     {% if employee_archive_show_loan_counter and employee_archive_loan_requests_count > 0 %}
@@ -223,8 +204,7 @@
                             </li>
                         {% endif %}
                         <li>
-                            <a href="{% url 'employee_archive:notification_list' %}"
-                               class="{% if request.resolver_match.url_name == 'notification_list' %}active-child{% endif %}">
+                            <a href="{% url 'employee_archive:notification_list' %}" class="{% if request.resolver_match.url_name == 'notification_list' %}active-child{% endif %}">
                                 <i class="fa-solid fa-bell"></i>
                                 <span class="menu-text">Notificaciones</span>
                                 {% if employee_archive_show_return_counter and employee_archive_pending_returns_count > 0 %}
@@ -237,7 +217,7 @@
             {% endif %}
 
             {% if perms.licenses.view_medicallicense or perms.licenses.view_licensereception or perms.licenses.view_medicallicensetype or perms.budget.view_budgetline or perms.budget.view_program or perms.budget.view_groups_budget or perms.function_manual.view_jobprofile or perms.function_manual.can_admin or perms.function_manual.view_manualcatalog or perms.function_manual.view_occupationalmatrix or perms.function_manual.view_valuationnode or perms.function_manual.view_competency or perms.permitrequest.view_permitrequest or perms.permitrequest.change_permitrequest or perms.permitrequest.add_permitrequest or perms.permitrequest.view_permittype or perms.vacation.view_vacationrequest or perms.vacation.view_vacationperiod or perms.vacation.view_vacationscheduleplan or perms.vacation.view_vacationscheduleitem or perms.sanctions.view_sanction or perms.sanctions.add_sanction or perms.sanctions.view_sanctionnotification or perms.sanctions.view_sanctiontype or perms.sanctions.view_sanctionnotificationtype or perms.contract.view_laborregime or perms.contract.view_managementperiod or perms.schedule.can_manage_schedules or perms.schedule.can_manage_observations or perms.schedule.view_schedule or perms.schedule.view_scheduleobservation or perms.schedule.change_schedule or perms.payroll.view_payrollperiod or perms.payroll.view_payslip or perms.payroll.view_payrollconstant or perms.accounting.view_account or perms.payroll.view_income or perms.payroll.view_deduction or perms.payroll.view_institutionalcontribution or perms.biometric.view_biometricdevice or perms.biometric.view_biometricload or perms.biometric.view_attendanceregistry %}
-                <li class="sidebar-section-title">Gestion</li>
+                <li class="sidebar-section-title">Gestión</li>
 
                 {% if perms.budget.view_budgetline or perms.budget.view_program or perms.budget.view_groups_budget %}
                     <li class="has-submenu">
@@ -249,8 +229,7 @@
                         <ul class="submenu">
                             {% if perms.budget.view_budgetline %}
                                 <li>
-                                    <a href="{% url 'budget:budget_list' %}"
-                                       class="{% if 'budget' in request.resolver_match.app_name %}active{% endif %}">
+                                    <a href="{% url 'budget:budget_list' %}" class="{% if 'budget' in request.resolver_match.app_name %}active{% endif %}">
                                         <i class="fa-solid fa-file-invoice-dollar"></i>
                                         <span class="menu-text">Partidas </span>
                                     </a>
@@ -266,8 +245,7 @@
                             {% endif %}
                             {% if perms.budget.view_budgetgroup or perms.budget.view_groupbudget or perms.budget.view_groups_budget %}
                                 <li>
-                                    <a href="{% url 'budget:budget_group_list' %}"
-                                       class="sidebar-link {% if request.resolver_match.url_name == 'budget_group_list' %}active{% endif %}">
+                                    <a href="{% url 'budget:budget_group_list' %}" class="sidebar-link {% if request.resolver_match.url_name == 'budget_group_list' %}active{% endif %}">
                                         <i class="fas fa-layer-group sidebar-icon"></i>
                                         <span class="sidebar-text">Agrupaciones</span>
                                     </a>
@@ -297,7 +275,7 @@
                             <!-- Sub-sección Administración -->
                             {% if perms.function_manual.can_admin or perms.function_manual.view_manualcatalog or perms.function_manual.view_occupationalmatrix or perms.function_manual.view_valuationnode or perms.function_manual.view_competency %}
                                 <li class="has-inner-submenu" id="adminSubmenu">
-                                    <a href="javascript:void(0)" class="inner-toggle">
+                                    <a href="#" class="inner-toggle">
                                         <i class="fa-solid fa-gears"></i>
                                         <span class="menu-text">Administración</span>
                                         <i class="fa-solid fa-chevron-right inner-chevron"></i>
@@ -348,8 +326,7 @@
                             <i class="fa-solid fa-notes-medical"></i>
                             <span class="menu-text">Licencias Médicas</span>
                             {% if licenses_sidebar_count and licenses_sidebar_count > 0 %}
-                                <span class="sidebar-badge bg-danger"
-                                      title="{{ licenses_sidebar_count }} pendientes en total">
+                                <span class="sidebar-badge bg-danger" title="{{ licenses_sidebar_count }} pendientes en total">
                                     {{ licenses_sidebar_count }}
                                 </span>
                             {% endif %}
@@ -360,8 +337,7 @@
                             <!-- 1. Recepción de Licencias -->
                             {% if perms.licenses.view_licensereception %}
                                 <li>
-                                    <a href="{% url 'licenses:reception_list' %}"
-                                       class="{% if request.resolver_match.url_name == 'reception_list' %}active-child{% endif %}">
+                                    <a href="{% url 'licenses:reception_list' %}" class="{% if request.resolver_match.url_name == 'reception_list' %}active-child{% endif %}">
                                         <i class="fa-solid fa-inbox"></i>
                                         <span class="menu-text">Recepción de Documentos</span>
                                         {% if licenses_pending_reception_count and licenses_pending_reception_count > 0 %}
@@ -376,13 +352,11 @@
                             <!-- 2. Gestión de Licencias -->
                             {% if perms.licenses.view_medicallicense %}
                                 <li>
-                                    <a href="{% url 'licenses:list' %}"
-                                       class="{% if request.resolver_match.url_name == 'list' %}active-child{% endif %}">
+                                    <a href="{% url 'licenses:list' %}" class="{% if request.resolver_match.url_name == 'list' %}active-child{% endif %}">
                                         <i class="fa-solid fa-file-medical"></i>
                                         <span class="menu-text">Gestión de Licencias</span>
                                         {% if licenses_pending_management_count and licenses_pending_management_count > 0 %}
-                                            <span class="sidebar-badge bg-danger"
-                                                  title="{{ licenses_pending_management_count }} licencias pendientes por procesar">
+                                            <span class="sidebar-badge bg-danger" title="{{ licenses_pending_management_count }} licencias pendientes por procesar">
                                                 {{ licenses_pending_management_count }}
                                             </span>
                                         {% endif %}
@@ -393,8 +367,7 @@
                             <!-- 3. Tipos de Licencia -->
                             {% if perms.licenses.view_medicallicensetype %}
                                 <li>
-                                    <a href="{% url 'licenses:type_list' %}"
-                                       class="{% if request.resolver_match.url_name == 'type_list' %}active-child{% endif %}">
+                                    <a href="{% url 'licenses:type_list' %}" class="{% if request.resolver_match.url_name == 'type_list' %}active-child{% endif %}">
                                         <i class="fa-solid fa-list-check"></i>
                                         <span class="menu-text">Tipos de Licencia</span>
                                     </a>
@@ -417,8 +390,7 @@
                             <!-- 1. Administrar Permisos (Listado General) -->
                             {% if perms.permitrequest.change_permitrequest %}
                                 <li>
-                                    <a href="{% url 'permissions:permit_admin' %}"
-                                       class="{% if request.resolver_match.url_name == 'permit_admin' %}active-child{% endif %}">
+                                    <a href="{% url 'permissions:permit_admin' %}" class="{% if request.resolver_match.url_name == 'permit_admin' %}active-child{% endif %}">
                                         <i class="fa-solid fa-list-check"></i>
                                         <span class="menu-text">Administrar</span>
                                     </a>
@@ -428,8 +400,7 @@
                             <!-- 2. Generar Permisos (Listado de Empleados) -->
                             {% if perms.permitrequest.add_permitrequest %}
                                 <li>
-                                    <a href="{% url 'permissions:permit_employee_list' %}"
-                                       class="{% if request.resolver_match.app_name == 'permissions' and request.resolver_match.url_name == 'permit_employee_list' %}active-child{% endif %}">
+                                    <a href="{% url 'permissions:permit_employee_list' %}" class="{% if request.resolver_match.app_name == 'permissions' and request.resolver_match.url_name == 'permit_employee_list' %}active-child{% endif %}">
                                         <i class="fa-solid fa-plus-circle"></i>
                                         <span class="menu-text">{% if perms.permitrequest.change_permitrequest %}
                                             Permisos{% else %}Bitácora{% endif %}</span>
@@ -440,8 +411,7 @@
                             <!-- 3. Tipos de Permisos (Configuración) -->
                             {% if perms.permitrequest.view_permittype %}
                                 <li>
-                                    <a href="{% url 'permissions:permit_type_list' %}"
-                                       class="{% if request.resolver_match.url_name == 'permit_type_list' %}active-child{% endif %}">
+                                    <a href="{% url 'permissions:permit_type_list' %}" class="{% if request.resolver_match.url_name == 'permit_type_list' %}active-child{% endif %}">
                                         <i class="fa-solid fa-sliders"></i>
                                         <span class="menu-text">Tipos de Permiso</span>
                                     </a>
@@ -465,8 +435,7 @@
                             <!-- 1. Cronograma Anual -->
                             {% if perms.vacation.view_vacationscheduleplan or perms.vacation.view_vacationscheduleitem %}
                                 <li>
-                                    <a href="{% url 'vacation:schedule_plan_list' %}"
-                                       class="{% if request.resolver_match.app_name == 'vacation' and 'schedule' in request.resolver_match.url_name %}active-child{% endif %}">
+                                    <a href="{% url 'vacation:schedule_plan_list' %}" class="{% if request.resolver_match.app_name == 'vacation' and 'schedule' in request.resolver_match.url_name %}active-child{% endif %}">
                                         <i class="fa-solid fa-calendar-check"></i>
                                         <span class="menu-text">Cronograma Anual</span>
                                         {% if vacation_show_discrepancy_counter %}
@@ -479,8 +448,7 @@
                             <!-- 2. Administrar Solicitudes (Solo TH) -->
                             {% if perms.vacation.view_vacationrequest %}
                                 <li>
-                                    <a href="{% url 'vacation:request_list' %}"
-                                       class="{% if request.resolver_match.app_name == 'vacation' and request.resolver_match.url_name == 'request_list' %}active-child{% endif %}">
+                                    <a href="{% url 'vacation:request_list' %}" class="{% if request.resolver_match.app_name == 'vacation' and request.resolver_match.url_name == 'request_list' %}active-child{% endif %}">
                                         <i class="fa-solid fa-list-check"></i>
                                         <span class="menu-text">Administrar Solicitudes</span>
                                     </a>
@@ -490,8 +458,7 @@
                             <!-- 3. Periodos y Saldos (Solo TH) -->
                             {% if perms.vacation.view_vacationperiod %}
                                 <li>
-                                    <a href="{% url 'vacation:period_list' %}"
-                                       class="{% if request.resolver_match.app_name == 'vacation' and request.resolver_match.url_name == 'period_list' %}active-child{% endif %}">
+                                    <a href="{% url 'vacation:period_list' %}" class="{% if request.resolver_match.app_name == 'vacation' and request.resolver_match.url_name == 'period_list' %}active-child{% endif %}">
                                         <i class="fa-solid fa-calendar-days"></i>
                                         <span class="menu-text">Periodos y Saldos</span>
                                     </a>
@@ -515,8 +482,7 @@
                             <!-- 1. Generar Sanciones -->
                             {% if perms.sanctions.add_sanction %}
                                 <li>
-                                    <a href="{% url 'sanctions:sanction_employee_list' %}"
-                                       class="{% if request.resolver_match.app_name == 'sanctions' and request.resolver_match.url_name == 'sanction_employee_list' %}active-child{% endif %}">
+                                    <a href="{% url 'sanctions:sanction_employee_list' %}" class="{% if request.resolver_match.app_name == 'sanctions' and request.resolver_match.url_name == 'sanction_employee_list' %}active-child{% endif %}">
                                         <i class="fa-solid fa-plus-circle"></i>
                                         <span class="menu-text">Sanciones/Notificaciones</span>
                                     </a>
@@ -526,13 +492,11 @@
                             <!-- 2. Historial de Sanciones -->
                             {% if perms.sanctions.view_sanctionnotification %}
                                 <li>
-                                    <a href="{% url 'sanctions:sanction_history' %}"
-                                       class="{% if request.resolver_match.app_name == 'sanctions' and request.resolver_match.url_name == 'sanction_history' %}active-child{% endif %}">
+                                    <a href="{% url 'sanctions:sanction_history' %}" class="{% if request.resolver_match.app_name == 'sanctions' and request.resolver_match.url_name == 'sanction_history' %}active-child{% endif %}">
                                         <i class="fa-solid fa-clock-rotate-left"></i>
                                         <span class="menu-text">Asignaciones</span>
                                         {% if sanctions_pending_assignments_count > 0 %}
-                                            <span class="sidebar-badge"
-                                                  style="background-color: #ef4444; color: white;">{{ sanctions_pending_assignments_count }}</span>
+                                            <span class="sidebar-badge" style="background-color: #ef4444; color: white;">{{ sanctions_pending_assignments_count }}</span>
                                         {% endif %}
                                     </a>
                                 </li>
@@ -541,8 +505,7 @@
                             <!-- 3. Tipos de Sanciones -->
                             {% if perms.sanctions.view_sanctiontype %}
                                 <li>
-                                    <a href="{% url 'sanctions:sanction_type_list' %}"
-                                       class="{% if request.resolver_match.url_name == 'sanction_type_list' %}active-child{% endif %}">
+                                    <a href="{% url 'sanctions:sanction_type_list' %}" class="{% if request.resolver_match.url_name == 'sanction_type_list' %}active-child{% endif %}">
                                         <i class="fa-solid fa-sliders"></i>
                                         <span class="menu-text">Tipos de Sanción</span>
                                     </a>
@@ -551,8 +514,7 @@
 
                             {% if perms.sanctions.view_sanctionnotificationtype %}
                                 <li>
-                                    <a href="{% url 'sanctions:notification_type_list' %}"
-                                       class="{% if request.resolver_match.url_name == 'notification_type_list' %}active-child{% endif %}">
+                                    <a href="{% url 'sanctions:notification_type_list' %}" class="{% if request.resolver_match.url_name == 'notification_type_list' %}active-child{% endif %}">
                                         <i class="fa-solid fa-bell"></i>
                                         <span class="menu-text">Tipos de Notificaciones</span>
                                     </a>
@@ -575,8 +537,7 @@
                         <ul class="submenu">
                             {% if perms.contract.view_managementperiod %}
                                 <li>
-                                    <a href="{% url 'contract:period_list' %}"
-                                       class="{% if request.resolver_match.app_name == 'contract' and request.resolver_match.url_name == 'period_list' %}active-child{% endif %}">
+                                    <a href="{% url 'contract:period_list' %}" class="{% if request.resolver_match.app_name == 'contract' and request.resolver_match.url_name == 'period_list' %}active-child{% endif %}">
                                         <i class="fa-solid fa-file-signature"></i>
                                         <span class="menu-text">Inicios de Gestión</span>
                                     </a>
@@ -584,8 +545,7 @@
                             {% endif %}
                             {% if perms.contract.view_laborregime %}
                                 <li>
-                                    <a href="{% url 'contract:regime_list' %}"
-                                       class="{% if request.resolver_match.app_name == 'contract' and request.resolver_match.url_name == 'regime_list' %}active-child{% endif %}">
+                                    <a href="{% url 'contract:regime_list' %}" class="{% if request.resolver_match.app_name == 'contract' and request.resolver_match.url_name == 'regime_list' %}active-child{% endif %}">
                                         <i class="fa-solid fa-briefcase"></i>
                                         <span class="menu-text">Regímenes Laborales</span>
                                     </a>
@@ -593,8 +553,7 @@
                             {% endif %}
                             {% if perms.contract.view_managementperiod %}
                                 <li>
-                                    <a href="{% url 'contract:period_notification_list' %}"
-                                       class="{% if request.resolver_match.app_name == 'contract' and request.resolver_match.url_name == 'period_notification_list' %}active-child{% endif %}">
+                                    <a href="{% url 'contract:period_notification_list' %}" class="{% if request.resolver_match.app_name == 'contract' and request.resolver_match.url_name == 'period_notification_list' %}active-child{% endif %}">
                                         <i class="fa-solid fa-bell"></i>
                                         <span class="menu-text">Notificaciones</span>
                                         {% if contract_show_expiring_counter and contract_expiring_count > 0 %}
@@ -616,8 +575,7 @@
                         <ul class="submenu">
                             {% if perms.schedule.can_manage_schedules or perms.schedule.view_schedule %}
                                 <li>
-                                    <a href="{% url 'schedule:schedule_list' %}"
-                                       class="{% if request.resolver_match.url_name == 'schedule_list' %}active-child{% endif %}">
+                                    <a href="{% url 'schedule:schedule_list' %}" class="{% if request.resolver_match.url_name == 'schedule_list' %}active-child{% endif %}">
                                         <i class="fa-solid fa-calendar-days"></i>
                                         <span class="menu-text">Horarios</span>
                                     </a>
@@ -625,8 +583,7 @@
                             {% endif %}
                             {% if perms.schedule.can_manage_observations or perms.schedule.view_scheduleobservation %}
                                 <li>
-                                    <a href="{% url 'schedule:observation_list' %}"
-                                       class="{% if request.resolver_match.url_name == 'observation_list' %}active-child{% endif %}">
+                                    <a href="{% url 'schedule:observation_list' %}" class="{% if request.resolver_match.url_name == 'observation_list' %}active-child{% endif %}">
                                         <i class="fa-solid fa-umbrella-beach"></i>
                                         <span class="menu-text">Feriados y Obs.</span>
                                     </a>
@@ -634,8 +591,7 @@
                             {% endif %}
                             {% if perms.schedule.view_schedule or perms.schedule.change_schedule %}
                                 <li>
-                                    <a href="{% url 'schedule:assignment_list' %}"
-                                       class="{% if request.resolver_match.url_name == 'assignment_list' %}active-child{% endif %}">
+                                    <a href="{% url 'schedule:assignment_list' %}" class="{% if request.resolver_match.url_name == 'assignment_list' %}active-child{% endif %}">
                                         <i class="fa-solid fa-right-left"></i>
                                         <span class="menu-text">Asignar horario</span>
                                     </a>
@@ -654,8 +610,7 @@
                         <ul class="submenu">
                             {% if perms.payroll.view_payrollperiod or request.user.is_staff %}
                                 <li>
-                                    <a href="{% url 'payroll:period_list' %}"
-                                       class="{% if request.resolver_match.app_name == 'payroll' and request.resolver_match.url_name == 'period_list' %}active-child{% endif %}">
+                                    <a href="{% url 'payroll:period_list' %}" class="{% if request.resolver_match.app_name == 'payroll' and request.resolver_match.url_name == 'period_list' %}active-child{% endif %}">
                                         <i class="fa-solid fa-calendar-check"></i>
                                         <span class="menu-text">Gestión de Roles</span>
                                     </a>
@@ -666,8 +621,7 @@
                             {% if perms.payroll.view_payrollconstant %}
                                 <li>
                                     <!-- URL apuntando a nuestra nueva vista CBV -->
-                                    <a href="{% url 'payroll:constant_list' %}"
-                                       class="{% if request.resolver_match.url_name == 'constant_list' %}active-child{% endif %}">
+                                    <a href="{% url 'payroll:constant_list' %}" class="{% if request.resolver_match.url_name == 'constant_list' %}active-child{% endif %}">
                                         <i class="fa-solid fa-sliders"></i>
                                         <span class="menu-text">Constantes (SBU)</span>
                                     </a>
@@ -675,8 +629,7 @@
                             {% endif %}
                             {% if perms.accounting.view_account or request.user.is_staff %}
                                 <li>
-                                    <a href="{% url 'accounting:account_list' %}"
-                                       class="{% if request.resolver_match.app_name == 'accounting' %}active-child{% endif %}">
+                                    <a href="{% url 'accounting:account_list' %}" class="{% if request.resolver_match.app_name == 'accounting' %}active-child{% endif %}">
                                         <i class="fa-solid fa-book-open"></i>
                                         <span class="menu-text">Cuentas contables</span>
                                     </a>
@@ -684,8 +637,7 @@
                             {% endif %}
                             {% if perms.payroll.view_payrollrubric %}
                                 <li>
-                                    <a href="{% url 'payroll:rubric_list' %}"
-                                       class="{% if request.resolver_match.url_name == 'rubric_list' %}active-child{% endif %}">
+                                    <a href="{% url 'payroll:rubric_list' %}" class="{% if request.resolver_match.url_name == 'rubric_list' %}active-child{% endif %}">
                                         <i class="fa-solid fa-list-check"></i>
                                         <span class="menu-text">Mapeo de Rubros</span>
                                     </a>
@@ -693,8 +645,7 @@
                             {% endif %}
                             {% if perms.payroll.view_payslip %}
                                 <li>
-                                    <a href="{% url 'payroll:reserve_funds' %}"
-                                       class="{% if request.resolver_match.url_name == 'reserve_funds' %}active-child{% endif %}">
+                                    <a href="{% url 'payroll:reserve_funds' %}" class="{% if request.resolver_match.url_name == 'reserve_funds' %}active-child{% endif %}">
                                         <i class="fa-solid fa-piggy-bank"></i>
                                         <span class="menu-text">Fondos de Reserva</span>
                                     </a>
@@ -702,8 +653,7 @@
                             {% endif %}
                             {% if perms.payroll.view_payslip or request.user.is_staff %}
                                 <li>
-                                    <a href="{% url 'payroll:accounting_report' %}"
-                                       class="{% if request.resolver_match.url_name == 'accounting_report' %}active-child{% endif %}">
+                                    <a href="{% url 'payroll:accounting_report' %}" class="{% if request.resolver_match.url_name == 'accounting_report' %}active-child{% endif %}">
                                         <i class="fa-solid fa-file-excel"></i>
                                         <span class="menu-text">Reportes contables</span>
                                     </a>
@@ -729,8 +679,7 @@
                                 </li>
                             {% endif %}
                             <li>
-                                <a href="{% url 'biometric:employee_report_list' %}"
-                                   class="{% if 'reportes' in request.path %}active-child{% endif %}">
+                                <a href="{% url 'biometric:employee_report_list' %}" class="{% if 'reportes' in request.path %}active-child{% endif %}">
                                     <i class="fa-regular fa-file-lines"></i> Reportes
                                 </a>
                             </li>
@@ -739,7 +688,7 @@
                 {% endif %}
             {% endif %}
 
-            <li class="sidebar-section-title">Configuracion</li>
+            <li class="sidebar-section-title">Configuración</li>
             <!--  Ajustes -->
             {% if perms.core.view_user or perms.auth.view_group or perms.core.view_catalog or perms.core.view_location or perms.core.change_systemconfiguration or perms.core.view_systemconfiguration %}
                 <li class="has-submenu">
@@ -780,7 +729,7 @@
 
             {% if perms.core.view_user or perms.auth.view_user or perms.auth.view_group %}
                 <li class="has-submenu">
-                    <a href="#" class="{% if request.resolver_match.app_name == 'institution' %}active{% endif %}">
+                    <a href="#" class="{% if request.resolver_match.app_name == 'security' %}active{% endif %}">
                         <i class="fa-solid fa-users-gear"></i>
                         <span class="menu-text">Usuarios</span>
                         <i class="fa-solid fa-chevron-right chevron-icon"></i>
@@ -823,8 +772,7 @@
 
     </div>
     <div class="sidebar-footer">
-        <a href="{% url 'security:help_message_list' %}" class="sidebar-footer-card" id="sidebarMessagesBtn"
-           title="Mensajes">
+        <a href="{% url 'security:help_message_list' %}" class="sidebar-footer-card" id="sidebarMessagesBtn" title="Mensajes">
             <i class="fa-solid fa-message"></i>
             <span class="menu-text">Mensajes</span>
             {% if help_messages_show_notifications and help_messages_unread_count > 0 %}

@@ -9,6 +9,7 @@ def system_branding(request):
     defaults = {
         'current_system_configuration': None,
         'sidebar_logo_url': None,
+        'login_logo_url': None,
         'watermark_url': None,
         'theme_primary_color': '#0F2C59',
         'theme_secondary_color': '#1E4E8C',
@@ -36,9 +37,18 @@ def system_branding(request):
             except Exception:
                 watermark_url = None
 
+        login_logo_field = getattr(current_config, 'login_logo', None) or getattr(current_config, 'logo', None)
+        login_logo_url = None
+        if login_logo_field:
+            try:
+                login_logo_url = f"{login_logo_field.url}?v={version_ts}"
+            except Exception:
+                login_logo_url = None
+
         return {
             'current_system_configuration': current_config,
             'sidebar_logo_url': logo_url,
+            'login_logo_url': login_logo_url,
             'watermark_url': watermark_url,
             'theme_primary_color': current_config.primary_color or defaults['theme_primary_color'],
             'theme_secondary_color': current_config.secondary_color or defaults['theme_secondary_color'],

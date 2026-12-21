@@ -154,8 +154,8 @@ table {
 .table-container th:last-child,
 .table-container thead th.actions {
     z-index: 11;
-    background: linear-gradient(180deg, #046f9f 0%, #034d75 100%);
-    color: #ffffff;
+    background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-dark) 100%);
+    color: var(--on-primary, #ffffff);
     text-align: center;
 }
 
