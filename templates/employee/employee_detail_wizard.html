@@ -57,8 +57,8 @@
             <h3 class="buttons-section-title">
                 <i class="fa-solid fa-table-cells-large me-2"></i> Acciones y Módulos
             </h3>
-            <div class="module-grid-premium" id="wizardTabsNavigation">
-                <div class="employee-detail-button employee-detail-button-personal active" data-tab-target="personal">
+            <div class="module-grid-employee" id="wizardTabsNavigation">
+                <div class="employee-detail-button employee-detail-button-personal" data-tab-target="personal">
                     <div class="employee-detail-button-icon">
                         <i class="fa-solid fa-user"></i>
                     </div>
@@ -167,7 +167,7 @@
 
         <!-- 3. CUERPO DINÁMICO DE PESTAÑAS -->
         <div class="wizard-tab-contents-container mt-4">
-            <div id="tab-pane-personal" class="wizard-tab-pane active animate-scale-in">
+            <div id="tab-pane-personal" class="wizard-tab-pane animate-scale-in">
                 {% include 'employee/partials/wizard/tab_personal_data.html' %}
             </div>
 

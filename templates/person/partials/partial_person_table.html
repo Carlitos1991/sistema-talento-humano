@@ -9,12 +9,13 @@
                data-external-search="true">
             <thead>
             <tr>
-                <th class="width-3 no-sort">N.</th>
-                <th class="width-25" data-field="full_name_str">Empleado</th>
-                <th class="width-10" data-field="document_number">Cédula</th>
-                <th class="width-15 no-sort">Contacto</th>
-                <th class="width-15" data-field="employee_profile__area__name">Dependencia</th>
-                <th class="width-13" data-field="employee_profile__employment_status__name">Estado</th>
+                <th class="width-3 no-sort text-center">N.</th>
+                <th class="width-20 text-left" data-field="full_name_str">Empleado</th>
+                <th class="width-10 text-center" data-field="document_number">Cédula</th>
+                <th class="width-12 text-center" data-field="current_position">Cargo</th>
+                <th class="width-15 no-sort text-center">Contacto</th>
+                <th class="width-15 text-center" data-field="employee_profile__area__name">Dependencia</th>
+                <th class="width-10 text-center" data-field="employee_profile__employment_status__name">Estado</th>
                 {% if perms.person.change_person or perms.person.delete_person or perms.person.view_person %}
                     <th class="width-15 no-sort text-center">Acciones</th>
                 {% endif %}
@@ -26,51 +27,73 @@
                     <tr class="location-row" id="row-{{ person.id }}">
                         <td>{{ page_obj.start_index|add:forloop.counter0 }}</td>
                         <td>
-                            <div class="person-info">
+                            <div class="person-cell">
                                 {% if perms.person.change_person %}
                                     <a href="{% url 'employee:employee_detail' person.id %}"
-                                       class="person-avatar-link"
+                                       class="person-photo-link"
                                        title="Ver perfil completo de {{ person.full_name }}">
                                         {% if person.photo %}
-                                            <img src="{{ person.photo.url }}" alt="{{ person.first_name }}"
-                                                 class="person-avatar">
+                                            <img src="{{ person.photo.url }}"
+                                                 class="person-photo"
+                                                 data-role="boss-avatar"
+                                                 alt="{{ person.first_name }} {{ person.last_name }}">
+                                            <div class="person-photo-initials hidden" data-role="boss-avatar-fallback">
+                                                {{ person.first_name|first }}{{ person.last_name|first }}
+                                            </div>
                                         {% else %}
-                                            <div class="person-avatar-placeholder">
+                                            <div class="person-photo-initials">
                                                 {{ person.first_name|first }}{{ person.last_name|first }}
                                             </div>
                                         {% endif %}
                                     </a>
                                 {% else %}
-                                    <div class="person-avatar-link" style="cursor: default;">
+                                    <div class="person-photo-link is-static">
                                         {% if person.photo %}
-                                            <img src="{{ person.photo.url }}" alt="{{ person.first_name }}"
-                                                 class="person-avatar">
+                                            <img src="{{ person.photo.url }}"
+                                                 class="person-photo"
+                                                 data-role="boss-avatar"
+                                                 alt="{{ person.first_name }} {{ person.last_name }}">
+                                            <div class="person-photo-initials hidden" data-role="boss-avatar-fallback">
+                                                {{ person.first_name|first }}{{ person.last_name|first }}
+                                            </div>
                                         {% else %}
-                                            <div class="person-avatar-placeholder">
+                                            <div class="person-photo-initials">
                                                 {{ person.first_name|first }}{{ person.last_name|first }}
                                             </div>
                                         {% endif %}
                                     </div>
                                 {% endif %}
-                                <div class="person-details">
-                                    <h4>{{ person.last_name }} {{ person.first_name }}</h4>
+                                <div class="person-cell-info">
+                                    <span class="person-cell-name">{{ person.last_name }}</span>
+                                    <span class="person-cell-meta">{{ person.first_name }}</span>
                                 </div>
                             </div>
                         </td>
-                        <td>{{ person.document_number|default:"--" }}</td>
+                        <td class="text-center">{{ person.document_number|default:"--" }}</td>
+                        <td class="text-center">
+                            {% if person.current_position %}
+                                <span class="person-area-name">{{ person.current_position }}</span>
+                            {% else %}
+                                <span class="person-area-name">Sin asignar</span>
+                            {% endif %}
+                        </td>
                         <td class="text-center">
                             <div><b>{{ person.phone_number|default:"sin teléfono" }}</b></div>
                         </td>
                         <td class="text-center">
                             {% if person.employee_profile.area %}
-                                <div class="font-weight-700 small text-primary">
-                                    {{ person.employee_profile.area.name }}
+                                <div class="person-area-cell">
+                                    <span class="person-area-name">{{ person.employee_profile.area.name }}</span>
+                                    {% if person.employee_profile.is_boss %}
+                                        <span class="boss-role-badge"
+                                              title="{{ person.current_position|default:'JEFE/A' }}">
+                                            <i class="fa-solid fa-crown"></i>
+                                            {{ person.boss_role_word|default:"JEFE/A" }}
+                                        </span>
+                                    {% endif %}
                                 </div>
-                                {% if person.employee_profile.is_boss %}
-                                    <span class="status-badge">JEFE/A</span>
-                                {% endif %}
                             {% else %}
-                                <span class="text-muted small italic">Sin unidad asignada</span>
+                                <span class="person-position-empty">Sin unidad asignada</span>
                             {% endif %}
                         </td>
                         <td class="text-center">
@@ -88,7 +111,6 @@
                                 {% endif %}
                             {% endwith %}
                         </td>
-
                         {% if perms.person.change_person or perms.person.delete_person or perms.person.view_person %}
                             <td class="actions text-center">
                                 <div class="actions-wrapper">
@@ -166,8 +188,10 @@
 
             <!-- Siguiente -->
             <button type="button" class="page-btn {% if not page_obj.has_next %}disabled{% endif %}"
-                    title="Siguiente" data-page="
-                    {% if page_obj.has_next %}{{ page_obj.next_page_number }}{% else %}{{ paginator.num_pages }}{% endif %}"
+                    title="Siguiente"
+                    data-page="
+
+                            {% if page_obj.has_next %}{{ page_obj.next_page_number }}{% else %}{{ paginator.num_pages }}{% endif %}"
                     {% if not page_obj.has_next %}disabled{% endif %}>
                 <i class="fas fa-angle-right"></i>
             </button>

@@ -31,7 +31,7 @@
    ===================================================================== */
 :root {
     /* Paleta Corporativa */
-    --primary-color: #203c7d;
+    --primary-color: #2853b8;
     --primary-hover: #162b5a;
     --primary-dark: #122248;
     --secondary-color: #475569;
@@ -1837,61 +1837,6 @@ body.employee-dashboard-page .grid-general > :last-child:nth-child(odd) {
     color: #1e293b;
 }
 
-/* Person info en tabla */
-.person-info {
-    display: flex !important;
-    align-items: center !important;
-    gap: 1rem !important;
-    flex-direction: row !important;
-}
-
-.person-avatar {
-    width: 48px !important;
-    height: 48px !important;
-    border-radius: 50% !important;
-    object-fit: cover !important;
-    border: 2px solid #e5e7eb !important;
-    flex-shrink: 0 !important;
-}
-
-.person-avatar-placeholder {
-    width: 48px !important;
-    height: 48px !important;
-    border-radius: 50% !important;
-    background-color: #f3f4f6 !important;
-    color: #6b7280 !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    font-weight: bold !important;
-    font-size: 1.1rem !important;
-    border: 2px solid #e5e7eb !important;
-    flex-shrink: 0 !important;
-}
-
-.person-details {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 0.125rem !important;
-}
-
-.person-details h4 {
-    margin: 0 !important;
-    font-size: 0.9rem !important;
-    font-weight: 700 !important;
-    color: #1f2937 !important;
-    line-height: 1.2 !important;
-}
-
-.person-details p {
-    margin: 0 !important;
-    font-size: 0.75rem !important;
-    color: #6b7280 !important;
-    display: flex !important;
-    align-items: center !important;
-    gap: 0.25rem !important;
-    line-height: 1.2 !important;
-}
 
 /* Salario */
 .salary-detail-card {

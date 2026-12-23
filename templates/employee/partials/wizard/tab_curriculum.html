@@ -69,7 +69,7 @@
                     </a>
                 {% else %}
                     <span class="btn-yellow-circle opacity-50" title="Sin archivo disponible">
-                        <i class="fa-solid fa-file-excel text-muted"></i>
+                        <i class="fa-solid fa-file-circle-xmark"></i>
                     </span>
                 {% endif %}
             </div>
@@ -83,7 +83,7 @@
         </div>
         <div class="buttons-centered">
             {% if can_edit_person %}
-                <input type="file" id="cvPdfInput" accept=".pdf" style="display: none;"
+                <input type="file" id="cvPdfInput" accept=".pdf" class="hidden"
                        onchange="uploadCvPdf(this, '{{ person.id }}')">
 
                 <button type="button" class="btn-light"

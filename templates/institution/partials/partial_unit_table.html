@@ -51,27 +51,30 @@
                                 <span class="text-muted" title="Nivel Raíz">-Raíz-</span>
                             {% endif %}
                         </td>
-                        <td class="text-center"
-                            data-export-value="{% if unit.boss %}{{ unit.boss.person.first_name }}
-                                {{ unit.boss.person.last_name }}{% else %}SIN ASIGNAR{% endif %}">
+                        <td{% if not unit.boss %} class="text-center"{% endif %}
+                                                  data-export-value="
+                                                          {% if unit.boss %}{{ unit.boss.person.first_name }}
+                                                              {{ unit.boss.person.last_name }}{% else %}SIN ASIGNAR{% endif %}">
                             {% if unit.boss %}
-                                <div class="boss-mini-profile">
-                                    {% if unit.boss.person.photo %}
-                                        <img src="{{ unit.boss.person.photo.url }}"
-                                             class="boss-avatar-img"
-                                             data-role="boss-avatar"
-                                             alt="{{ unit.boss.person.first_name }} {{ unit.boss.person.last_name }}">
-                                        <div class="avatar-placeholder-sm hidden" data-role="boss-avatar-fallback">
-                                            {{ unit.boss.person.first_name|first }}{{ unit.boss.person.last_name|first }}
-                                        </div>
-                                    {% else %}
-                                        <div class="avatar-placeholder-sm">
-                                            {{ unit.boss.person.first_name|first }}{{ unit.boss.person.last_name|first }}
-                                        </div>
-                                    {% endif %}
-                                    <div class="boss-info">
-                                        <span class="boss-name-highlight">{{ unit.boss.person.first_name }}</span>
-                                        <span class="boss-lastname-highlight">{{ unit.boss.person.last_name }}</span>
+                                <div class="person-cell">
+                                    <div class="person-photo-link is-static">
+                                        {% if unit.boss.person.photo %}
+                                            <img src="{{ unit.boss.person.photo.url }}"
+                                                 class="person-photo"
+                                                 data-role="boss-avatar"
+                                                 alt="{{ unit.boss.person.first_name }} {{ unit.boss.person.last_name }}">
+                                            <div class="person-photo-initials hidden" data-role="boss-avatar-fallback">
+                                                {{ unit.boss.person.first_name|first }}{{ unit.boss.person.last_name|first }}
+                                            </div>
+                                        {% else %}
+                                            <div class="person-photo-initials">
+                                                {{ unit.boss.person.first_name|first }}{{ unit.boss.person.last_name|first }}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="person-cell-info">
+                                        <span class="person-cell-name">{{ unit.boss.person.first_name }}</span>
+                                        <span class="person-cell-meta">{{ unit.boss.person.last_name }}</span>
                                     </div>
                                 </div>
                             {% else %}

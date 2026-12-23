@@ -1,4 +1,5 @@
 /* static/js/apps/person.js */
+/* global Swal, TableManager, showToast, openModal, closeModal, getCSRF */
 
 window.currentStatFilter = null;
 
@@ -10,7 +11,7 @@ window.applyPersonFilters = async function (page = 1) {
     if (!form) return;
 
     const params = new URLSearchParams();
-    params.set('page', page);
+    params.set('page', String(page));
 
     const q = form.querySelector('input[name="q"]')?.value.trim();
     const area = form.querySelector('select[name="area"]')?.value;
@@ -20,7 +21,7 @@ window.applyPersonFilters = async function (page = 1) {
     if (area) params.set('area', area);
     if (isActive) params.set('is_active', isActive);
     if (window.currentStatFilter) params.set('status', window.currentStatFilter);
-
+// noinspection DuplicatedCode
     if (window._currentTableSort) {
         const ths = document.querySelectorAll('.managed-table thead th');
         const th = ths[window._currentTableSort.col];
@@ -45,7 +46,7 @@ window.applyPersonFilters = async function (page = 1) {
         if (res.status === 401 || res.redirected) {
             Swal.fire({
                 icon: 'warning',
-                title: 'Sesión Invalidad',
+                title: 'Sesión Inválida',
                 text: 'Se ha iniciado sesión en otro dispositivo o su sesión expiró.',
                 confirmButtonText: 'Volver a ingresar',
                 allowOutsideClick: false
@@ -55,11 +56,12 @@ window.applyPersonFilters = async function (page = 1) {
             return;
         }
 
-        const contentType = res.headers.get("content-type");
+        const contentType = res.headers.get("content-type") || "";
         let htmlToInject = "";
         let statsToInject = "";
 
         if (contentType.includes("application/json")) {
+            /** @type {{session_expired?: boolean, message?: string, login_url?: string, html?: string, stats_html?: string}} */
             const data = await res.json();
 
             if (data.session_expired) {
@@ -83,6 +85,7 @@ window.applyPersonFilters = async function (page = 1) {
                 return;
             }
         }
+
         if (tableContainer && htmlToInject) {
             tableContainer.innerHTML = htmlToInject;
         }
@@ -92,14 +95,12 @@ window.applyPersonFilters = async function (page = 1) {
             if (statsRow) statsRow.innerHTML = statsToInject;
         }
 
-        if (statsToInject) {
-            const statsRow = document.getElementById('statsRow');
-            if (statsRow) statsRow.innerHTML = statsToInject;
-        }
-
         const newTable = document.querySelector('.managed-table');
         if (newTable) {
-            new TableManager(newTable);
+            if (typeof TableManager === 'function') {
+                new TableManager(newTable);
+            }
+            // noinspection DuplicatedCode
             if (window._currentTableSort) {
                 const sortedTh = newTable.querySelectorAll('thead th')[window._currentTableSort.col];
                 if (sortedTh) {
@@ -124,10 +125,12 @@ window.quickFilterStatus = function (statusValue) {
     const statusSelect = document.querySelector('select[name="is_active"]');
     if (statusSelect) {
         statusSelect.value = statusValue;
-        if ($(statusSelect).hasClass('select2-hidden-accessible')) $(statusSelect).trigger('change.select2');
+        if ($(statusSelect).hasClass('select2-hidden-accessible')) {
+            $(statusSelect).trigger('change.select2');
+        }
     }
     window.currentStatFilter = statusValue;
-    window.applyPersonFilters(1);
+    void window.applyPersonFilters(1);
 };
 
 // =========================================================================
@@ -182,15 +185,18 @@ window.openRelocateEmployeeModal = function (personId, personFullName, personAre
 };
 
 function loadRelocateUnitLevel(parentId) {
+    const $combosWrapper = $('#relocate-combos-wrapper');
+
     $.ajax({
         url: '/institution/ajax/unit-children/',
         data: parentId ? {parent_id: parentId} : {},
         headers: {'X-Requested-With': 'XMLHttpRequest'},
+        /** @param {{units?: Array<{id: number|string, name: string, has_children?: boolean}>}} data */
         success: function (data) {
             const units = data.units || [];
             if (units.length === 0) {
                 if (!parentId) {
-                    $('#relocate-combos-wrapper').html(
+                    $combosWrapper.html(
                         '<p class="text-muted small">No se encontraron unidades administrativas disponibles.</p>'
                     );
                 }
@@ -204,7 +210,7 @@ function loadRelocateUnitLevel(parentId) {
 
             units.forEach(u => {
                 $select.append(
-                    `<option value="${u.id}" data-has-children="${u.has_children}">${u.name}</option>`
+                    `<option value="${u.id}" data-has-children="${Boolean(u['has_children'])}">${u.name}</option>`
                 );
             });
 
@@ -212,7 +218,7 @@ function loadRelocateUnitLevel(parentId) {
                 .append(`<label class="form-label">${parentId ? 'Seleccione Subunidad:' : 'Seleccione Unidad Principal:'}</label>`)
                 .append($select);
 
-            $('#relocate-combos-wrapper').append($wrapper);
+            $combosWrapper.append($wrapper);
 
             if ($.fn.select2) {
                 $select.select2({
@@ -230,7 +236,7 @@ function loadRelocateUnitLevel(parentId) {
             });
         },
         error: function () {
-            $('#relocate-combos-wrapper').html(
+            $combosWrapper.html(
                 '<p class="text-danger small">Error al cargar las unidades administrativas.</p>'
             );
         }
@@ -308,21 +314,47 @@ window.uploadCvPdf = function (input, personId) {
 // 5. INICIALIZACIÓN UNIFICADA DE EVENTOS DEL DOM
 // =========================================================================
 document.addEventListener('DOMContentLoaded', () => {
+    const initialTable = document.querySelector('#tableContainer .managed-table');
+    if (initialTable && typeof TableManager === 'function') {
+        new TableManager(initialTable);
+    }
+
+    // Delegación de eventos para ordenar desde el backend (persiste tras recargas AJAX)
+    document.addEventListener('click', (e) => {
+        const th = e.target.closest('#tableContainer .managed-table thead th[data-field]');
+        if (!th || th.classList.contains('no-sort')) return;
+
+        // Evita que TableManager haga ordenamiento local y choque con el backend
+        e.stopImmediatePropagation();
+
+        const ths = Array.from(th.closest('tr').querySelectorAll('th'));
+        const colIndex = ths.indexOf(th);
+        const isSameCol = window._currentTableSort && window._currentTableSort.col === colIndex;
+
+        window._currentTableSort = {
+            col: colIndex,
+            asc: isSameCol ? !window._currentTableSort.asc : true
+        };
+
+        void window.applyPersonFilters(1);
+    }, true);
+
     window.initializeSelect2();
 
     // Filtros de búsqueda
     document.getElementById('personFiltersForm')?.addEventListener('submit', (e) => {
         e.preventDefault();
-        window.applyPersonFilters(1);
+        void window.applyPersonFilters(1);
     });
 
     document.getElementById('personFiltersClear')?.addEventListener('click', () => {
         const form = document.getElementById('personFiltersForm');
         if (form) form.reset();
         window.currentStatFilter = null;
+        window._currentTableSort = null;
         const $areaSelect = $('#filter_area');
         if ($areaSelect.length) $areaSelect.val(null).trigger('change');
-        window.applyPersonFilters(1);
+        void window.applyPersonFilters(1);
     });
 
     // Guardar reubicación de empleado
@@ -384,7 +416,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Combos dependientes DPA (País -> Provincia -> Cantón -> Parroquia)
     $('#id_country').on('change', function () {
         if ($(this).val()) {
-            window.App.UI.handleLocationCascade(this, 'id_province');
+            void window.App.UI.handleLocationCascade(this, 'id_province');
         }
         $('#id_canton').empty().append('<option value="">-- Seleccione --</option>').trigger('change');
         $('#id_parish').empty().append('<option value="">-- Seleccione --</option>').trigger('change');
@@ -392,14 +424,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     $('#id_province').on('change', function () {
         if ($(this).val()) {
-            window.App.UI.handleLocationCascade(this, 'id_canton');
+            void window.App.UI.handleLocationCascade(this, 'id_canton');
         }
         $('#id_parish').empty().append('<option value="">-- Seleccione --</option>').trigger('change');
     });
 
     $('#id_canton').on('change', function () {
         if ($(this).val()) {
-            window.App.UI.handleLocationCascade(this, 'id_parish');
+            void window.App.UI.handleLocationCascade(this, 'id_parish');
         }
     });
 });

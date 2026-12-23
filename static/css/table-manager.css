@@ -108,14 +108,18 @@ table {
 .table-container table tr,
 .table-container table td,
 .table-container table th {
-    height: 38px;
-    min-height: 38px;
-    max-height: 38px;
-    padding: 0 10px !important;
+    min-height: 44px;
+    padding: 4px 10px !important;
     vertical-align: middle;
     font-size: 14px;
     font-family: var(--font-body), sans-serif;
     box-sizing: border-box;
+}
+
+.table-container thead tr,
+.table-container thead th {
+    height: 36px;
+    padding: 0 10px !important;
 }
 
 .table-container tbody tr:last-child td {

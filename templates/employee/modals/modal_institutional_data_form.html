@@ -3,6 +3,7 @@
         <!-- FORMULARIO MAESTRO -->
         <form action="{% url 'employee:institutional_data_update' person.id %}"
               method="POST"
+              novalidate
               onsubmit="submitAjaxForm(event, () => window.location.reload())">
             {% csrf_token %}
 
@@ -82,8 +83,19 @@
                         </div>
 
                         <div class="form-group form-group-compact">
-                            <label class="form-label">Dependencia Original</label>
-                            {{ form.original_dependency }}
+                            <label class="form-label" for="id_original_dependency">Dependencia Original</label>
+                            <select name="original_dependency"
+                                    id="id_original_dependency"
+                                    class="input-field"
+                                    data-select2-ajax="true"
+                                    data-ajax-url="{% url 'employee:ajax_search_units' %}"
+                                    data-placeholder="Buscar unidad administrativa...">
+                                {% if form.instance.original_dependency_id %}
+                                    <option value="{{ form.instance.original_dependency_id }}" selected>
+                                        {{ form.instance.original_dependency.name }}
+                                    </option>
+                                {% endif %}
+                            </select>
                             {% if form.original_dependency.errors %}
                                 <span class="text-red small">{{ form.original_dependency.errors.0 }}</span>
                             {% endif %}
@@ -99,16 +111,27 @@
                         {% endif %}
                     </div>
                     <!-- FILA 5: PARTIDA PRESUPUESTARIA ORIGINAL / TITULAR -->
-                    <div class="form-group form-group-compact mb-3">
-                        <label class="form-label">Partida Presupuestaria Original / Titular</label>
-                        {{ form.original_budget_line }}
+                    <div class="form-group form-group-compact">
+                        <label class="form-label" for="id_original_budget_line">Partida Presupuestaria Original /
+                            Titular</label>
+                        <select name="original_budget_line"
+                                id="id_original_budget_line"
+                                class="input-field"
+                                data-select2-ajax="true"
+                                data-ajax-url="{% url 'employee:ajax_search_budget_lines' %}"
+                                data-placeholder="Buscar por número o cargo...">
+                            {% if form.instance.original_budget_line_id %}
+                                <option value="{{ form.instance.original_budget_line_id }}" selected>
+                                    {{ form.instance.original_budget_line.number_individual|default:"S/N" }}
+                                    {% if form.instance.original_budget_line.position_item %}
+                                        - {{ form.instance.original_budget_line.position_item.name }}
+                                    {% endif %}
+                                </option>
+                            {% endif %}
+                        </select>
                         {% if form.original_budget_line.errors %}
                             <span class="text-red small">{{ form.original_budget_line.errors.0 }}</span>
                         {% endif %}
-                        <small class="form-text text-muted d-block mt-1">
-                            Partida a la que retorna el servidor durante sus vacaciones cuando se encuentra en un
-                            encargo temporal.
-                        </small>
                     </div>
 
                     <!-- FILA 6: OBSERVACIONES -->

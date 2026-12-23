@@ -1,9 +1,7 @@
-# apps/person/views.py
 from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.paginator import Paginator
-from django.db.models import Count
-from django.db.models import Q
+from django.db.models import (CharField, Count, F, Func, OuterRef, Q, Subquery, Value)
 from django.http import JsonResponse, HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.template.loader import render_to_string
@@ -14,7 +12,7 @@ from django.views.decorators.http import require_POST
 from django.views.generic import ListView, CreateView, UpdateView, TemplateView
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
-
+from django.db.models.functions import Coalesce, NullIf, Trim
 from budget.models import BudgetLine
 from core.models import CatalogItem, Location
 from employee.models import Employee, InstitutionalData
@@ -381,12 +379,46 @@ class PersonListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
 
     def get_filtered_people_queryset(self):
         """Construye el queryset de personas con los filtros actuales de la solicitud."""
+        # 1. Cargo desde la partida presupuestaria asignada
+        budget_position_sq = BudgetLine.objects.filter(
+            current_employee=OuterRef('employee_profile')
+        ).values('position_item__name')[:1]
+
+        # 2. Cargo desde el contrato vigente (prioriza partida, sino manual_position)
+        contract_position_sq = ManagementPeriod.objects.filter(
+            employee=OuterRef('employee_profile'),
+            is_historical=False,
+            is_active=True,
+        ).exclude(
+            manual_position__isnull=True,
+            budget_line__isnull=True,
+        ).annotate(
+            resolved_position=Coalesce(
+                'budget_line__position_item__name',
+                NullIf(Trim('manual_position'), Value('')),
+            )
+        ).order_by('-start_date', '-pk').values('resolved_position')[:1]
+
         qs = Person.objects.select_related(
             'document_type',
             'user',
             'employee_profile__area',
             'employee_profile__employment_status',
             'marital_status'
+        ).annotate(
+            current_position=Coalesce(
+                NullIf(Trim(Subquery(budget_position_sq)), Value('')),
+                NullIf(Trim(Subquery(contract_position_sq)), Value('')),
+                output_field=CharField(),
+            )
+        ).annotate(
+            boss_role_word=Func(
+                Trim(F('current_position')),
+                Value(' '),
+                Value(1),
+                function='SPLIT_PART',
+                output_field=CharField(),
+            )
         ).order_by('-pk')
 
         q = self.request.GET.get('q')
@@ -477,6 +509,7 @@ class PersonListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
         allowed = {
             'full_name_str': 'last_name',
             'document_number': 'document_number',
+            'current_position': 'current_position',
             'email': 'email',
             'phone_number': 'phone_number',
             'employee_profile__area__name': 'employee_profile__area__name',

@@ -1,3 +1,4 @@
+from .selectors import search_administrative_units, search_budget_lines
 import json
 import logging
 from datetime import date, time, datetime
@@ -944,6 +945,48 @@ class InstitutionalDataUpdateView(LoginRequiredMixin, PermissionRequiredMixin, V
             return JsonResponse({'success': True, 'message': 'Datos institucionales actualizados correctamente.'})
         return render(request, self.template_name, {'form': form, 'person': person, 'institutional_data': inst_data},
                       status=400)
+
+
+@login_required
+def ajax_search_units(request):
+    query = request.GET.get('q', '').strip()
+    try:
+        page = max(int(request.GET.get('page', 1)), 1)
+    except (TypeError, ValueError):
+        page = 1
+
+    units, has_more = search_administrative_units(query, page=page)
+    results = [
+        {
+            'id': unit.pk,
+            'text': f'{unit.name} ({unit.level.name})' if unit.level_id else unit.name,
+        }
+        for unit in units
+    ]
+    return JsonResponse({'results': results, 'pagination': {'more': has_more}})
+
+
+@login_required
+def ajax_search_budget_lines(request):
+    query = request.GET.get('q', '').strip()
+    try:
+        page = max(int(request.GET.get('page', 1)), 1)
+    except (TypeError, ValueError):
+        page = 1
+
+    lines, has_more = search_budget_lines(query, page=page)
+    results = [
+        {
+            'id': line.pk,
+            'text': (
+                f'{line.number_individual or "S/N"} - {line.position_item.name}'
+                if line.position_item_id
+                else f'{line.number_individual or "S/N"} ({line.code or "Sin código"})'
+            ),
+        }
+        for line in lines
+    ]
+    return JsonResponse({'results': results, 'pagination': {'more': has_more}})
 
 
 class BankAccountUpdateView(LoginRequiredMixin, PermissionRequiredMixin, View):

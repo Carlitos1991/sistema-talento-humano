@@ -7,6 +7,7 @@ from institution.models import AdministrativeUnit
 from .models import AcademicTitle
 from .models import InstitutionalData, BankAccount, Training, WorkExperience
 from .models import PayrollInfo, FamilyDependent
+from core.forms import BaseFormMixin
 
 
 class AcademicTitleForm(forms.ModelForm):
@@ -110,42 +111,57 @@ class BankAccountForm(forms.ModelForm):
         self.fields['account_type'].empty_label = "— Seleccione tipo —"
 
 
-class InstitutionalDataForm(forms.ModelForm):
-    original_budget_line = forms.ModelChoiceField(
-        queryset=BudgetLine.objects.filter(is_active=True).select_related('position_item'),
-        required=False,
-        empty_label="— Seleccione Partida Titular / Original —",
-        widget=forms.Select(attrs={'class': 'input-field select2'})
-    )
-
+class InstitutionalDataForm(BaseFormMixin, forms.ModelForm):
     class Meta:
         model = InstitutionalData
         fields = [
-            'file_number', 'biometric_id', 'entry_date',
-            'institutional_email', 'collective_contract',
-            'original_dependency', 'original_dependency_reason',
-            'original_budget_line',  # <--- Agregado
-            'observations'
+            'file_number',
+            'biometric_id',
+            'institutional_email',
+            'entry_date',
+            'collective_contract',
+            'original_dependency',
+            'original_dependency_reason',
+            'original_budget_line',
+            'observations',
         ]
         widgets = {
-            'file_number': forms.TextInput(attrs={'class': 'input-field uppercase-input', 'placeholder': 'EJ: TC-360'}),
-            'biometric_id': forms.TextInput(attrs={'class': 'input-field', 'placeholder': 'EJ: BIO-123456'}),
+            'file_number': forms.TextInput(attrs={'class': 'input-field', 'data-uppercase': 'true'}),
+            'biometric_id': forms.TextInput(attrs={'class': 'input-field'}),
+            'institutional_email': forms.EmailInput(attrs={'class': 'input-field'}),
             'entry_date': forms.DateInput(format='%Y-%m-%d', attrs={'class': 'input-field', 'type': 'date'}),
-            'institutional_email': forms.EmailInput(
-                attrs={'class': 'input-field', 'placeholder': 'usuario@loja.gob.ec'}),
             'collective_contract': forms.CheckboxInput(attrs={'class': 'checkbox-lg'}),
             'original_dependency': forms.Select(attrs={'class': 'input-field'}),
-            'original_dependency_reason': forms.Textarea(attrs={'class': 'input-field', 'rows': 2,
-                                                                'placeholder': 'Describa el motivo del traslado o asignación original...'}),
-            'observations': forms.Textarea(
-                attrs={'class': 'input-field', 'rows': 3, 'placeholder': 'Observaciones adicionales...'}),
+            'original_dependency_reason': forms.Textarea(attrs={'class': 'input-field', 'rows': 2}),
+            'original_budget_line': forms.Select(attrs={'class': 'input-field'}),
+            'observations': forms.Textarea(attrs={'class': 'input-field', 'rows': 3}),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['entry_date'].input_formats = ['%Y-%m-%d']
-        self.fields['original_dependency'].queryset = AdministrativeUnit.objects.filter(is_active=True).order_by('name')
-        self.fields['original_dependency'].empty_label = "— Seleccione dependencia original —"
+        self._limit_queryset('original_dependency', AdministrativeUnit, 'level')
+        self._limit_queryset('original_budget_line', BudgetLine, 'position_item')
+
+    def _limit_queryset(self, field_name, model, *select_related_fields):
+        if field_name not in self.fields:
+            return
+
+        selected_id = None
+        if self.is_bound:
+            raw_value = self.data.get(self.add_prefix(field_name))
+            if raw_value and str(raw_value).isdigit():
+                selected_id = int(raw_value)
+        elif self.instance and self.instance.pk:
+            selected_id = getattr(self.instance, f'{field_name}_id', None)
+
+        if selected_id:
+            qs = model.objects.filter(pk=selected_id)
+            if select_related_fields:
+                qs = qs.select_related(*select_related_fields)
+            self.fields[field_name].queryset = qs
+        else:
+            self.fields[field_name].queryset = model.objects.none()
 
 
 class PayrollInfoForm(forms.ModelForm):

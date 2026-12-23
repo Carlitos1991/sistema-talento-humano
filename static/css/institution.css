@@ -437,43 +437,6 @@
     box-shadow: 0 6px 10px rgba(37, 99, 235, 0.3);
 }
 
-/* --- 5. PERFIL MINI EN TABLA DE UNIDADES --- */
-.boss-mini-profile {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.boss-avatar-img {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 2px solid #e2e8f0;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-}
-
-.boss-info {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    line-height: 1.2;
-}
-
-.boss-name-highlight {
-    font-weight: 700;
-    color: #1e293b;
-    font-size: 0.85rem;
-    text-transform: uppercase;
-}
-
-.boss-lastname-highlight {
-    font-weight: 600;
-    color: #64748b;
-    font-size: 0.8rem;
-    text-transform: uppercase;
-}
-
 /* --- 6. DISTINTIVOS DE DEPENDENCIAS PRINCIPALES --- */
 .badge-main-unit {
     display: inline-flex;
@@ -1092,7 +1055,8 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
+    height: 100%;
     gap: 4px;
     transition: box-shadow 0.2s ease, transform 0.2s ease;
 }
@@ -1104,6 +1068,7 @@
 .nomina-card .nomina-photo {
     width: 60px;
     height: 76px;
+    flex-shrink: 0;
     border-radius: 10px;
     border: 2px solid #cbd5e1;
     box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
@@ -1134,11 +1099,15 @@
 }
 
 .nomina-card .nomina-photo-initials {
+    width: 60px;
+    height: 76px;
+    flex-shrink: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 4px;
+    margin: 0 auto 6px;
     color: #1e3a8a;
     background: linear-gradient(145deg, #f8fafc, #dbeafe);
     border: 1px solid #bfdbfe;

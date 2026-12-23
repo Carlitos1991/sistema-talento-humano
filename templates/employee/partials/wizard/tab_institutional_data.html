@@ -141,12 +141,12 @@
 </div>
 <!-- FILA 3: OBSERVACIONES -->
 {% if can_edit_person %}
-    <div class="info-box-styled orange-border mt-3">
+    <div class="info-box-styled orange-border">
         <h6 class="section-title">
-            <i class="fa-solid fa-comment-dots text-orange me-2"></i> OBSERVACIONES GENERALES
+            <i class="fa-solid fa-comment-dots text-orange"></i> OBSERVACIONES GENERALES
         </h6>
         <div class="observations-container">
-            <i class="fa-solid fa-quote-left text-muted me-2"></i>
+            <i class="fa-solid fa-quote-left"></i>
             <span id="inst_observations" class="observations-text">
                 {{ institutional_data.observations|default:"Ninguna observación registrada en el expediente." }}
             </span>

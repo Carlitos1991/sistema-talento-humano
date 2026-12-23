@@ -13,6 +13,8 @@ urlpatterns = [
     # VISIBILIDAD DE PESTAÑAS
     path('api/bulk-visibility/', views.bulk_update_tab_visibility, name='bulk_tab_visibility'),
     path('api/profile-visibility/', views.UpdateProfileVisibilityView.as_view(), name='api_update_profile_visibility'),
+    path('ajax/units/search/', views.ajax_search_units, name='ajax_search_units'),
+    path('ajax/budget-lines/search/', views.ajax_search_budget_lines, name='ajax_search_budget_lines'),
 
     # CURRÍCULUM VITAE (MODALES Y CRUD AJAX)
     path('api/upload-cv/<int:person_id>/', views.upload_cv_pdf, name='api_upload_cv'),

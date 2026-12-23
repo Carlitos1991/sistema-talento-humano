@@ -115,7 +115,7 @@ function initWizardTabs() {
     if (activeTabId) {
         switchTab(activeTabId, false);
     }
-
+    wizardRoot.classList.add('wizard-ready');
     // 4. Click delegado en los botones de pestañas
     navContainer.addEventListener('click', (e) => {
         const miniCheck = e.target.closest('.mini-check');

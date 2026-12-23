@@ -86,17 +86,6 @@
 /* --------------------------------------------------------------------------
    2. TABLA / LISTADO: ENLACES Y AVATAR
    -------------------------------------------------------------------------- */
-.person-avatar-link {
-    display: inline-flex;
-    text-decoration: none;
-    border-radius: 50%;
-    transition: transform 0.2s ease;
-}
-
-.person-avatar-link:hover {
-    transform: scale(1.05);
-}
-
 .person-address-badge {
     display: inline-flex;
     align-items: flex-start;

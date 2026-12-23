@@ -12,6 +12,81 @@
 }
 
 /* ==========================================================================
+   1.5. BANNER INSTITUCIONAL (CABECERA DEL EXPEDIENTE)
+   ========================================================================== */
+.banner-employee-detail {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 1.25rem 1.5rem;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+}
+
+.banner-info-employee-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    min-width: 0;
+}
+
+.banner-label-top {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #64748b;
+}
+
+.banner-info-employee-detail h1 {
+    margin: 0;
+    font-size: 1.55rem;
+    font-weight: 800;
+    color: #1e3a8a;
+    line-height: 1.2;
+}
+
+.banner-badges-group {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 0.15rem;
+}
+
+.banner-badge-info {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.75rem;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 9999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #334155;
+}
+
+.header-actions-group {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+    .banner-employee-detail {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+/* ==========================================================================
    2. CONTENEDOR DE PESTAÑAS (ACCIONES Y MÓDULOS)
    ========================================================================== */
 .employee-detail-buttons-container {
@@ -34,19 +109,20 @@
     gap: 8px;
 }
 
-.module-grid-premium {
+.module-grid-employee {
     display: flex;
+    flex-wrap: nowrap;
     gap: 0.65rem;
     overflow-x: auto;
-    padding-bottom: 0.4rem;
+    padding: 0.25rem 0 0.5rem 0;
     scrollbar-width: thin;
 }
 
-.module-grid-premium::-webkit-scrollbar {
+.module-grid-employee::-webkit-scrollbar {
     height: 6px;
 }
 
-.module-grid-premium::-webkit-scrollbar-thumb {
+.module-grid-employee::-webkit-scrollbar-thumb {
     background: #cbd5e1;
     border-radius: 10px;
 }
@@ -529,6 +605,97 @@
 }
 
 /* ==========================================================================
+   6.1. PESTAÑA: CURRÍCULUM VITAE (YELLOW THEME)
+   ========================================================================== */
+#tab-pane-curriculum .grid-general {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.25rem;
+    align-items: stretch;
+}
+
+@media (max-width: 1100px) {
+    #tab-pane-curriculum .grid-general {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    #tab-pane-curriculum .grid-general {
+        grid-template-columns: 1fr;
+    }
+}
+
+#tab-pane-curriculum .card-large {
+    min-height: 210px;
+    padding: 1.25rem 1.4rem;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+#tab-pane-curriculum .card-large:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px rgba(15, 23, 42, 0.06);
+}
+
+#tab-pane-curriculum .card-large .section-title {
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin: 0 0 0.75rem 0;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #f1f5f9;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+#tab-pane-curriculum .card-large .section-title i {
+    color: #eab308;
+    font-size: 0.95rem;
+}
+
+#tab-pane-curriculum .stat-inner-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 1rem 0;
+}
+
+#tab-pane-curriculum #stat-experience {
+    font-size: 1.25rem;
+    line-height: 1.3;
+    text-align: center;
+}
+
+#tab-pane-curriculum .btn-yellow-circle {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: #fef9c3;
+    border: 1.5px solid #fde047;
+    color: #ca8a04;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+    text-decoration: none;
+    transition: transform 0.15s ease, background 0.15s ease;
+}
+
+#tab-pane-curriculum a.btn-yellow-circle:hover {
+    background: #fef08a;
+    transform: scale(1.06);
+}
+
+#employeeWizardContainer:not(.wizard-ready) .wizard-tab-pane {
+    display: none !important;
+}
+
+/* ==========================================================================
    7. PANELES INSTITUCIONAL Y HORARIOS
    ========================================================================== */
 .institutional-container {
@@ -817,6 +984,7 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.25rem;
+    margin-bottom: 1.25rem;
 }
 
 @media (max-width: 900px) {
@@ -829,7 +997,6 @@
     color: #f97316 !important;
 }
 
-/* Caja de Motivo de Origen */
 .origin-reason-box {
     background: #fff7ed;
     border: 1px solid #ffedd5;
@@ -839,7 +1006,9 @@
 }
 
 .reason-label {
-    display: block;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
     font-size: 0.72rem;
     font-weight: 700;
     color: #c2410c;
@@ -854,7 +1023,6 @@
     line-height: 1.35;
 }
 
-/* Árbol Jerárquico Escalable */
 .hierarchy-tree-wrapper {
     background: #f8fafc;
     border-radius: 10px;
@@ -925,12 +1093,14 @@
 }
 
 .node-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
     font-size: 0.9rem;
     font-weight: 700;
     color: #0f172a;
 }
 
-/* Contenedor de Observaciones */
 .observations-container {
     background: #f8fafc;
     border-radius: 8px;
@@ -938,6 +1108,12 @@
     padding: 1rem 1.25rem;
     display: flex;
     align-items: flex-start;
+    gap: 0.6rem;
+}
+
+.observations-container i {
+    color: #64748b;
+    margin-top: 0.15rem;
 }
 
 .observations-text {
@@ -946,9 +1122,196 @@
     line-height: 1.45;
 }
 
+.info-box-styled .card-header-flex {
+    padding-bottom: 0.5rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.info-box-styled .card-header-flex .section-title {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+.budget-position-name {
+    display: block;
+    text-transform: uppercase;
+    margin-top: 0.15rem;
+}
+
+/* =====================================================================
+   DATOS ECONÓMICOS — GRID 2 COLUMNAS Y FILAS
+   ===================================================================== */
+.grid-general {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+    align-items: stretch;
+}
+
+@media (max-width: 900px) {
+    .grid-general {
+        grid-template-columns: 1fr;
+    }
+}
+
+.card-large.blue-light-border {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-left: 3px solid #3b82f6;
+    border-radius: 12px;
+    padding: 1.25rem 1.5rem;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    display: flex;
+    flex-direction: column;
+}
+
+.card-large .card-header-flex {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+.card-large .card-header-flex .section-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    padding-bottom: 0.45rem;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: #475569;
+}
+
+.card-large .info-data-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.65rem 0;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 0.88rem;
+}
+
+.card-large .info-data-row:last-child {
+    border-bottom: none;
+}
+
+.card-large .info-data-row label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #64748b;
+    margin: 0;
+}
+
+.info-data-divider {
+    border-top: none;
+    padding-top: 0.65rem;
+    margin-top: 0;
+}
+
+/* =====================================================================
+   MODAL CONFIGURACIÓN DE NÓMINA
+   ===================================================================== */
+.payroll-switches-grid {
+    margin-bottom: 0.75rem;
+}
+
+.modal-section-heading-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.modal-section-title-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.btn-compact-sm {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.35rem 0.75rem;
+    font-size: 0.8rem;
+}
+
+.dependents-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #ffffff;
+    margin-bottom: 1rem;
+}
+
+.dependents-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.dependents-table thead th {
+    background: #f8fafc;
+    color: #475569;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+}
+
+.dependents-table tbody td {
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+}
+
+.dependents-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.dependents-table .col-birthdate {
+    width: 175px;
+}
+
+.dependents-table .col-disability {
+    width: 120px;
+}
+
+.dependents-table .col-action {
+    width: 68px;
+}
+
+.dependents-table .col-center {
+    text-align: center;
+}
+
+.dependents-legacy-grid {
+    margin-bottom: 0.5rem;
+}
+
+.field-error-text {
+    display: block;
+    margin-top: 0.2rem;
+    font-size: 0.78rem;
+    color: #dc2626;
+}
+
 /* ==========================================================================
    PESTAÑA: PARTIDA PRESUPUESTARIA (EMERALD / GREEN THEME)
    ========================================================================== */
+
 .budget-border {
     border-left: 4px solid #10b981 !important;
 }
@@ -970,9 +1333,11 @@
 }
 
 @media (max-width: 768px) {
-    .budget-current-layout {
-        flex-direction: column;
-        align-items: flex-start;
+    .module-grid-employee {
+        display: flex;
+        overflow-x: auto;
+        padding-bottom: 0.4rem;
+        scrollbar-width: thin;
     }
 }
 

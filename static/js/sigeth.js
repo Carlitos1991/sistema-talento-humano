@@ -1,6 +1,6 @@
 /**
  * SIGETH - Núcleo JavaScript Modular
- * Prohibido incluir lógica de módulos específicos o URLs quemadas.
+ * Prohibido incluir lógica de módulos específicos o URL quemadas.
  */
 import {TableManager, refreshCurrentTable, initTables} from './table-manager.js';
 
@@ -140,6 +140,7 @@ function configureSweetAlertDefaults() {
 
 // ─── 4. INICIALIZACIÓN SCOPED DE WIDGETS (SELECT2) ───────────────────────────
 export function initWidgets(container = document) {
+    initAvatarFallbacks(container);
     if (!window.$ || !window.$.fn?.select2) return;
 
     const modalParent = container.closest?.('.modal-overlay')
@@ -452,6 +453,24 @@ function renderFormErrors(form, data) {
 }
 
 // ─── 7. UTILIDADES UI TRANSVERSALES ──────────────────────────────────────────
+function applyAvatarFallback(img) {
+    if (!img) return;
+    const wrapper = img.parentElement;
+    const fallback = wrapper ? wrapper.querySelector('[data-role="boss-avatar-fallback"]') : null;
+    img.classList.add('hidden');
+    if (fallback) {
+        fallback.classList.remove('hidden');
+    }
+}
+
+export function initAvatarFallbacks(container = document) {
+    container.querySelectorAll('img[data-role="boss-avatar"]').forEach((img) => {
+        if (img.complete && img.naturalWidth === 0) {
+            applyAvatarFallback(img);
+        }
+    });
+}
+
 export function handleModalPhotoPreview(input) {
     if (!input.files?.[0]) return;
     const reader = new FileReader();
@@ -523,6 +542,13 @@ export async function handleLocationCascade(selectElement, targetSelectId) {
 }
 
 // ─── 8. INICIALIZACIÓN GLOBAL & DELEGACIÓN DE EVENTOS ────────────────────────
+document.addEventListener('error', (event) => {
+    const target = event.target;
+    if (target instanceof HTMLImageElement && target.dataset.role === 'boss-avatar') {
+        applyAvatarFallback(target);
+    }
+}, true);
+
 function processDjangoMessages() {
     const island = document.getElementById('django-messages');
     if (!island) return;
