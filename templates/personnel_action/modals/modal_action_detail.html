@@ -2,7 +2,6 @@
 <div class="modal-overlay hidden" id="actionDetailModal">
     <div class="modal-container-medium">
 
-        <!-- Header del Modal -->
         <div class="modal-header-medium">
             <div class="header-content-group">
                 <div class="header-icon-circle">
@@ -15,38 +14,37 @@
                     </span>
                 </div>
             </div>
-            <button type="button" class="btn-close-circle js-close-detail-modal" title="Cerrar ventana">
+            <button type="button" class="btn-close-circle" data-action="close-detail-modal" onclick="closeModal()"
+                    title="Cerrar ventana">
                 <i class="fas fa-times"></i>
             </button>
         </div>
 
-        <!-- Cuerpo del Modal -->
         <div class="modal-body-content modal-body-custom">
-
-            <!-- 1. INFORMACIÓN DEL EMPLEADO -->
             <div class="form-section-card">
-                <div class="section-title action-modal-section-title">
+                <div class="section-title">
                     <i class="fa-regular fa-id-badge"></i>
                     <span>INFORMACIÓN DEL EMPLEADO</span>
                 </div>
-                <div class="employee-card-badge">
-                    <div class="employee-avatar-wrapper">
+                <div class="person-cell action-employee-summary">
+                    <div class="person-photo-link is-static action-avatar-lg">
                         {% if action.employee.person.photo %}
                             <img src="{{ action.employee.person.photo.url }}"
                                  alt="{{ action.employee.person.full_name }}"
-                                 class="avatar-md employee-avatar-img js-avatar-fallback">
-                            <div class="avatar-placeholder-md employee-avatar-placeholder is-hidden">
+                                 class="person-photo"
+                                 data-avatar-fallback="true">
+                            <span class="person-photo-initials action-avatar-initials hidden">
                                 {{ action.employee.person.first_name|first }}{{ action.employee.person.last_name|first }}
-                            </div>
+                            </span>
                         {% else %}
-                            <div class="avatar-placeholder-md employee-avatar-placeholder">
+                            <span class="person-photo-initials action-avatar-initials">
                                 {{ action.employee.person.first_name|first }}{{ action.employee.person.last_name|first }}
-                            </div>
+                            </span>
                         {% endif %}
                     </div>
-                    <div class="employee-card-details">
-                        <span class="employee-card-name">{{ action.employee.person.full_name }}</span>
-                        <span class="employee-card-doc action-modal-doc-meta">
+                    <div class="person-cell-info">
+                        <span class="person-cell-name action-employee-name">{{ action.employee.person.full_name }}</span>
+                        <span class="person-cell-meta action-modal-doc-meta">
                             <span class="action-modal-doc-item">
                                 <i class="fa-solid fa-address-card"></i>
                                 <span>CI: {{ action.employee.person.document_number|default:"--" }}</span>
@@ -61,18 +59,15 @@
                 </div>
             </div>
 
-            <!-- 2. DATOS GENERALES DE LA ACCIÓN -->
-            <div class="form-section-card action-modal-section-spaced">
-                <div class="section-title action-modal-section-title">
+            <div class="form-section-card mt-3">
+                <div class="section-title">
                     <i class="fa-solid fa-calendar-check"></i>
                     <span>DATOS GENERALES</span>
                 </div>
                 <div class="grid-3-cols">
                     <div>
                         <span class="label-muted">Tipo de Acción</span>
-                        <span class="badge badge-blue badge-lg">
-                            {{ action.action_type.name }}
-                        </span>
+                        <span class="badge badge-blue badge-lg">{{ action.action_type.name }}</span>
                     </div>
                     <div>
                         <span class="label-muted">Fecha Emisión</span>
@@ -96,49 +91,41 @@
                 </div>
             </div>
 
-            <!-- 3. SITUACIÓN ACTUAL VS PROPUESTA (MOVIMIENTO) -->
             {% if history_action %}
-                <div class="form-section-card action-modal-section-spaced">
-                    <div class="section-title action-modal-section-title">
+                <div class="form-section-card mt-3">
+                    <div class="section-title">
                         <i class="fa-solid fa-arrows-split-up-and-left"></i>
                         <span>MOVIMIENTO DE PERSONAL</span>
                     </div>
-
                     <div class="grid-2-cols">
-                        <!-- Situación Anterior -->
                         <div class="section-card-standard action-movement-card">
-                            <h4 class="section-title action-movement-title-muted">
-                                Situación Anterior
-                            </h4>
-                            <div class="info-data-row action-movement-row">
-                                <label class="label-muted action-movement-label">Unidad Administrativa</label>
+                            <h4 class="section-title">Situación Anterior</h4>
+                            <div class="action-movement-row">
+                                <label class="label-muted">Unidad Administrativa</label>
                                 <span class="action-value-strong">{{ history_action.previous_unit|default:"--" }}</span>
                             </div>
-                            <div class="info-data-row action-movement-row">
-                                <label class="label-muted action-movement-label">Puesto / Cargo</label>
+                            <div class="action-movement-row">
+                                <label class="label-muted">Puesto / Cargo</label>
                                 <span>{{ history_action.previous_position|default:"--" }}</span>
                             </div>
-                            <div class="info-data-row">
-                                <label class="label-muted action-movement-label">RMU / Salario</label>
+                            <div>
+                                <label class="label-muted">RMU / Salario</label>
                                 <span class="value-bold text-blue">${{ history_action.previous_remuneration|default:"0.00" }}</span>
                             </div>
                         </div>
 
-                        <!-- Situación Propuesta -->
                         <div class="section-card-standard action-movement-card border-top-green">
-                            <h4 class="section-title text-green">
-                                Situación Propuesta
-                            </h4>
-                            <div class="info-data-row action-movement-row">
-                                <label class="label-muted action-movement-label">Nueva Unidad</label>
+                            <h4 class="section-title text-green">Situación Propuesta</h4>
+                            <div class="action-movement-row">
+                                <label class="label-muted">Nueva Unidad</label>
                                 <span class="action-value-strong text-green">{{ history_action.new_unit|default:"--" }}</span>
                             </div>
-                            <div class="info-data-row action-movement-row">
-                                <label class="label-muted action-movement-label">Nuevo Puesto</label>
+                            <div class="action-movement-row">
+                                <label class="label-muted">Nuevo Puesto</label>
                                 <span class="text-green">{{ history_action.new_position|default:"--" }}</span>
                             </div>
-                            <div class="info-data-row">
-                                <label class="label-muted action-movement-label">Nuevo RMU</label>
+                            <div>
+                                <label class="label-muted">Nuevo RMU</label>
                                 <span class="value-bold text-green">${{ history_action.new_remuneration|default:"0.00" }}</span>
                             </div>
                         </div>
@@ -146,9 +133,8 @@
                 </div>
             {% endif %}
 
-            <!-- 4. MOTIVACIÓN Y EXPLICACIÓN -->
-            <div class="form-section-card action-modal-section-spaced">
-                <div class="section-title action-modal-section-title">
+            <div class="form-section-card mt-3">
+                <div class="section-title">
                     <i class="fa-solid fa-comment-dots"></i>
                     <span>MOTIVACIÓN Y EXPLICACIÓN</span>
                 </div>
@@ -165,19 +151,17 @@
                     </div>
                 </div>
             </div>
-
         </div>
 
-        <!-- Footer del Modal -->
         <div class="modal-footer-medium modal-footer-spaced">
-            <button type="button" class="btn-dark-blue-rectangle-outline js-close-detail-modal">
+            <button type="button" class="btn-dark-blue-rectangle-outline" data-action="close-detail-modal"
+                    onclick="closeModal()">
                 Cerrar
             </button>
-            <a href="{% url 'personnel_actions:action_pdf' action.pk %}" target="_blank" class="btn-blue-rectangle action-modal-print-btn">
+            <a href="{% url 'personnel_actions:action_pdf' action.pk %}" target="_blank" class="btn-blue-rectangle">
                 <i class="fa-solid fa-print"></i>
                 <span>Imprimir PDF</span>
             </a>
         </div>
-
     </div>
 </div>

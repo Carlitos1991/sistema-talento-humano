@@ -8,38 +8,35 @@
 {% endblock %}
 
 {% block content %}
-    <div class="header-card">
-        <div>
-            <h1><i class="fa-solid fa-user-gear me-2"></i> Generar Acción de Personal</h1>
-            <p>Seleccione un empleado para generar una nueva acción de personal.</p>
+    <div id="personnel-actions-page"
+         data-list-url="{% url 'personnel_actions:action_employee_list' %}">
+        <div class="header-card">
+            <div>
+                <h1><i class="fa-solid fa-user-gear me-1"></i> Generar Acción de Personal</h1>
+                <p>Seleccione un empleado para generar una nueva acción de personal.</p>
+            </div>
+        </div>
+
+        <div id="table-app">
+            <div class="content-table">
+                <div class="table-controls toolbar-row">
+                    <div class="toolbar-center"></div>
+                    <div class="toolbar-right">
+                        <input type="text" class="table-search-input table-search-input--large" id="table-search"
+                               placeholder="Buscar por nombres, apellidos o cédula"
+                               value="{{ request.GET.q|default:'' }}">
+                    </div>
+                </div>
+                <div id="table-content-wrapper">
+                    {% include 'personnel_action/partials/partial_employee_action_list.html' %}
+                </div>
+            </div>
         </div>
     </div>
 
-    <div id="table-app">
-        <div class="content-table">
-            <div class="table-controls toolbar-row">
-                <div class="toolbar-center">
-                </div>
-                <div class="toolbar-right">
-                    <input type="text" class="table-search-input table-search-input--large" id="table-search"
-                           placeholder="Buscar por nombres, apellidos o cédula" value="{{ request.GET.q|default:'' }}">
-                </div>
-            </div>
-            <div id="table-content-wrapper">
-                {% include 'personnel_action/partials/partial_employee_action_list.html' %}
-            </div>
-        </div>
-    </div>
+    <div id="modal-root"></div>
 {% endblock %}
 
 {% block extra_js %}
-    <script>
-        window.initialPagination = {
-            current_page: {% if page_obj %}{{ page_obj.number }}{% else %}1{% endif %},
-            total_pages: {% if page_obj %}{{ page_obj.paginator.num_pages }}{% else %}1{% endif %},
-            has_previous: {% if page_obj %}{{ page_obj.has_previous|lower }}{% else %}false{% endif %},
-            has_next: {% if page_obj %}{{ page_obj.has_next|lower }}{% else %}false{% endif %}
-        };
-    </script>
-    <script src="{% static 'js/personnel_actions/personnel_action.js' %}"></script>
+    <script type="module" src="{% static 'js/personnel_actions/personnel_action.js' %}"></script>
 {% endblock %}

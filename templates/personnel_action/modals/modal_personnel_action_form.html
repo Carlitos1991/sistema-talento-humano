@@ -5,15 +5,14 @@
                   data-form-mode="{% if is_edit or action.pk %}edit{% else %}create{% endif %}"
                   onsubmit="submitAjaxForm(event);" novalidate>
                 {% csrf_token %}
-                <!-- Preservar firmas configuradas en el formulario -->
                 <input type="hidden" name="authority_1" value="{{ action.authority_1.pk|default:'' }}">
                 <input type="hidden" name="authority_2" value="{{ action.authority_2.pk|default:'' }}">
                 <input type="hidden" name="reviewer" value="{{ action.reviewer.pk|default:'' }}">
                 <input type="hidden" name="register" value="{{ action.register.pk|default:'' }}">
-                <!-- HEADER  -->
+
                 <div class="modal-header-medium">
                     <h3 class="header-title">
-                        <i class="fa-solid fa-file-signature me-2"></i>
+                        <i class="fa-solid fa-file-signature me-1"></i>
                         <span>{% if is_edit or action.pk %}Editar Acción de Personal{% else %}Nueva Acción de
                             Personal{% endif %}</span>
                     </h3>
@@ -21,47 +20,43 @@
                         <i class="fas fa-times"></i>
                     </button>
                 </div>
-                <div class="modal-body-content modal-body-custom">
 
-                    <!-- BODY -->
-                    <!-- Errores Globales -->
+                <div class="modal-body-content modal-body-custom">
                     {% if form.non_field_errors %}
-                        <div class="alert alert-danger mb-3">
+                        <div class="alert alert-danger">
                             {% for error in form.non_field_errors %}
                                 <span>{{ error }}</span><br>
                             {% endfor %}
                         </div>
                     {% endif %}
 
-                    <!-- 1. INFORMACIÓN DEL EMPLEADO -->
                     {% if employee_id or action.employee %}
                         {% with emp=employee|default:action.employee %}
                             <div class="form-section-card">
                                 <h5 class="section-title">
                                     <i class="fa-regular fa-id-badge"></i> INFORMACIÓN DEL EMPLEADO
                                 </h5>
-                                <div class="employee-card-badge">
-                                    <div class="employee-avatar-wrapper">
+                                <div class="person-cell action-employee-summary">
+                                    <div class="person-photo-link is-static action-avatar-lg">
                                         {% if emp.person.photo %}
                                             <img src="{{ emp.person.photo.url }}"
                                                  alt="{{ emp.person.full_name }}"
-                                                 class="avatar-md employee-avatar-img"
-                                                 onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-                                            <div class="avatar-placeholder-md employee-avatar-placeholder"
-                                                 style="display: none;">
+                                                 class="person-photo"
+                                                 data-avatar-fallback="true">
+                                            <span class="person-photo-initials action-avatar-initials hidden">
                                                 {{ emp.person.first_name|first }}{{ emp.person.last_name|first }}
-                                            </div>
+                                            </span>
                                         {% else %}
-                                            <div class="avatar-placeholder-md employee-avatar-placeholder">
+                                            <span class="person-photo-initials action-avatar-initials">
                                                 {{ emp.person.first_name|first }}{{ emp.person.last_name|first }}
-                                            </div>
+                                            </span>
                                         {% endif %}
                                     </div>
-                                    <div class="employee-card-details">
-                                        <span class="employee-card-name">{{ emp.person.full_name }}</span>
-                                        <span class="employee-card-doc">
-                                    <i class="fa-solid fa-id-card me-1"></i>CI: {{ emp.person.document_number|default:"--" }}
-                                </span>
+                                    <div class="person-cell-info">
+                                        <span class="person-cell-name action-employee-name">{{ emp.person.full_name }}</span>
+                                        <span class="person-cell-meta action-employee-meta">
+                                            <i class="fa-solid fa-id-card me-1"></i>CI: {{ emp.person.document_number|default:"--" }}
+                                        </span>
                                     </div>
                                 </div>
                                 <input type="hidden" name="employee" value="{{ emp.id }}">
@@ -73,52 +68,50 @@
                                 <i class="fa-regular fa-id-badge"></i> INFORMACIÓN DEL EMPLEADO
                             </h5>
                             <div class="form-group">
-                                <label class="form-label">Empleado <span class="text-danger">*</span></label>
+                                <label class="form-label">Empleado <span class="text-red">*</span></label>
                                 {% if form %}{{ form.employee }}{% endif %}
                                 <div class="invalid-feedback"></div>
                             </div>
                         </div>
                     {% endif %}
 
-                    <!-- 2. DATOS DE LA ACCIÓN -->
                     <div class="form-section-card mt-3">
                         <h5 class="section-title">
                             <i class="fa-solid fa-file-alt"></i> DATOS DE LA ACCIÓN
                         </h5>
 
                         <div class="form-group">
-                            <label class="form-label">Tipo de Acción <span class="text-danger">*</span></label>
+                            <label class="form-label">Tipo de Acción <span class="text-red">*</span></label>
                             {{ form.action_type }}
                             <div class="invalid-feedback"></div>
                         </div>
-                        <!-- CONTENEDOR DINÁMICO DE UNIDAD ADMINISTRATIVA -->
+
                         <div id="section-unit-movement" class="form-section-card mt-3 hidden animate-scale-in">
-                            <h5 class="section-title text-primary">
+                            <h5 class="section-title text-blue">
                                 <i class="fa-solid fa-sitemap"></i> REUBICACIÓN DE UNIDAD ADMINISTRATIVA
                             </h5>
                             <div id="reubicar-combos-wrapper">
-                                <p class="small text-muted mb-3">
-                                    <i class="fa-solid fa-info-circle me-1 text-blue"></i> Seleccione la nueva unidad
-                                    administrativa de destino en cascada.
+                                <p class="small text-muted">
+                                    <i class="fa-solid fa-info-circle me-1 text-blue"></i>
+                                    Seleccione la nueva unidad administrativa de destino en cascada.
                                 </p>
                             </div>
                         </div>
 
-                        <!-- CONTENEDOR DINÁMICO DE PARTIDA PRESUPUESTARIA -->
                         <div id="section-budget-movement" class="form-section-card mt-3 hidden animate-scale-in">
-                            <h5 class="section-title text-primary">
+                            <h5 class="section-title text-blue">
                                 <i class="fa-solid fa-file-invoice-dollar"></i> ASIGNACIÓN DE PARTIDA PRESUPUESTARIA
                             </h5>
-                            <p class="small text-muted mb-2">
-                                <i class="fa-solid fa-info-circle me-1 text-blue"></i> Seleccione la partida
-                                presupuestaria que devengará en este movimiento.
+                            <p class="small text-muted">
+                                <i class="fa-solid fa-info-circle me-1 text-blue"></i>
+                                Seleccione la partida presupuestaria que devengará en este movimiento.
                             </p>
                             <div class="form-group">
                                 <select name="movement_new_budget_line" id="id_new_budget_line"
-                                        class="input-field form-control" style="width: 100%;">
+                                        class="input-field form-control w-100">
                                     <option value=""></option>
                                 </select>
-                                <div id="budget-info" class="budget-info-box mt-2">
+                                <div id="budget-info" class="budget-info-box">
                                     <div><strong>Código:</strong> <span id="budget-code">-</span></div>
                                     <div><strong>Cargo:</strong> <span id="budget-position">-</span></div>
                                     <div><strong>RMU:</strong> <span id="budget-remuneration">-</span></div>
@@ -127,14 +120,12 @@
                             </div>
                         </div>
 
-                        <!-- ALERTA DE ENCARGO / SUBROGACIÓN -->
-                        <div id="acting-action-alert" class="alert alert-warning mt-2 hidden"
-                             style="border-left: 4px solid #f59e0b;">
+                        <div id="acting-action-alert" class="alert alert-warning mt-3 hidden">
                             <div class="d-flex align-items-center">
-                                <i class="fa-solid fa-triangle-exclamation fa-lg me-2 text-warning"></i>
+                                <i class="fa-solid fa-triangle-exclamation me-1"></i>
                                 <div>
                                     <strong>Modalidad Temporal (Encargo / Subrogación):</strong>
-                                    <div class="small text-muted mt-1">
+                                    <div class="small text-muted">
                                         Esta acción no liberará la partida del titular ni la partida de origen del
                                         servidor.
                                         Durante los períodos de vacaciones, la remuneración retornará automáticamente a
@@ -147,19 +138,18 @@
                         <input type="hidden" name="number" value="{{ action.number|default:'' }}">
                         <div class="grid-2-cols mt-3">
                             <div class="form-group">
-                                <label class="form-label">Fecha de Emisión <span class="text-danger">*</span></label>
+                                <label class="form-label">Fecha de Emisión <span class="text-red">*</span></label>
                                 {{ form.date_issue }}
                                 <div class="invalid-feedback"></div>
                             </div>
                             <div class="form-group">
-                                <label class="form-label">Fecha de Vigencia <span class="text-danger">*</span></label>
+                                <label class="form-label">Fecha de Vigencia <span class="text-red">*</span></label>
                                 {{ form.date_effective }}
                                 <div class="invalid-feedback"></div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- 3. MOTIVACIÓN Y EXPLICACIÓN -->
                     <div class="form-section-card mt-3">
                         <h5 class="section-title">
                             <i class="fa-solid fa-comment-dots"></i> MOTIVACIÓN Y EXPLICACIÓN
@@ -181,13 +171,13 @@
                     </div>
                 </div>
 
-                <!-- FOOTER -->
                 <div class="modal-footer-medium modal-footer-spaced">
-                    <button type="button" class="btn-dark-blue-rectangle-outline" onclick="closeModal()">Cancelar
+                    <button type="button" class="btn-dark-blue-rectangle-outline" onclick="closeModal()">
+                        Cancelar
                     </button>
                     <button type="submit" class="btn-dark-blue-rectangle">
-                        <i class="fas fa-save me-1"></i> {% if is_edit or action.pk %}Actualizar{% else %}
-                        Guardar{% endif %}
+                        <i class="fas fa-save me-1"></i>
+                        {% if is_edit or action.pk %}Actualizar{% else %}Guardar{% endif %}
                     </button>
                 </div>
             </form>

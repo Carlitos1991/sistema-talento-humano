@@ -147,3 +147,259 @@
 .table-container table td:has(.badge-action-type) {
     overflow: hidden;
 }
+
+/* --------------------------------------------------------------------------
+   3. MODALES DE ACCIÓN DE PERSONAL (AVATAR, DETALLE Y MOVIMIENTOS)
+   -------------------------------------------------------------------------- */
+.action-modal-subtitle {
+    display: block;
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.82);
+    margin-top: 2px;
+}
+
+.action-employee-summary {
+    gap: 14px;
+}
+
+.action-avatar-lg {
+    width: 60px;
+    height: 60px;
+    min-width: 60px;
+    border: 2px solid #cbd5e1;
+    background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-dark) 100%);
+}
+
+.action-avatar-initials {
+    background: transparent;
+    color: #ffffff;
+    font-size: 1.25rem;
+}
+
+.action-employee-name {
+    font-size: 0.98rem;
+}
+
+.action-employee-meta,
+.action-modal-doc-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+    text-transform: none;
+}
+
+.action-modal-doc-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.action-modal-doc-sep {
+    color: #cbd5e1;
+}
+
+.action-modal-registered-date {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.72rem;
+    color: #64748b;
+}
+
+.action-movement-card {
+    margin-bottom: 0;
+}
+
+.border-top-green {
+    border-top: 3px solid var(--success-color);
+}
+
+.action-movement-row {
+    margin-bottom: 0.75rem;
+}
+
+.action-value-strong {
+    display: block;
+    font-weight: 700;
+    color: #1e293b;
+}
+
+.action-modal-block-spaced {
+    margin-bottom: 1rem;
+}
+
+/* --------------------------------------------------------------------------
+   4. FILTROS Y TOOLBAR DE BANDEJA ADMINISTRATIVA
+   -------------------------------------------------------------------------- */
+.pa-filter-box {
+    background: #f8fafc;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-bottom: 12px;
+}
+
+.pa-filter-row {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 10px;
+    align-items: center;
+}
+
+.pa-filter-row:last-child {
+    margin-bottom: 0;
+}
+
+.pa-input {
+    width: 100%;
+    min-width: 0;
+    height: 38px;
+    padding: 0 11px;
+    border-radius: 6px;
+    border: 1px solid #d1d5db;
+    font-size: 0.875rem;
+    background: #ffffff;
+    color: #374151;
+    box-sizing: border-box;
+    outline: none;
+    transition: border-color 0.15s ease;
+}
+
+.pa-input:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
+}
+
+/* Ajuste para Select2 dentro del grid */
+.pa-select-wrap {
+    width: 100%;
+    min-width: 0;
+}
+
+.pa-select-wrap .select2-container {
+    width: 100% !important;
+}
+
+.pa-select-wrap .select2-container--default .select2-selection--single {
+    height: 38px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+}
+
+.pa-select-wrap .select2-container--default .select2-selection--single .select2-selection__rendered {
+    line-height: 36px;
+    padding-left: 11px;
+    padding-right: 26px;
+    font-size: 0.875rem;
+    color: #374151;
+}
+
+.pa-select-wrap .select2-container--default .select2-selection--single .select2-selection__arrow {
+    height: 36px;
+}
+
+@media (max-width: 1100px) {
+    .pa-filter-row {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 720px) {
+    .pa-filter-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+.pa-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.pa-toolbar-left,
+.pa-toolbar-center,
+.pa-toolbar-right {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.pa-toolbar-left,
+.pa-toolbar-right {
+    flex: 1;
+}
+
+.pa-toolbar-right {
+    justify-content: flex-end;
+}
+
+.pa-btn-export {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 16px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    background: #ffffff;
+    border: 2px solid currentColor;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.pa-btn-excel {
+    color: #16a34a;
+}
+
+.pa-btn-excel:hover {
+    background: #16a34a;
+    color: #ffffff;
+}
+
+.pa-btn-pdf {
+    color: #dc2626;
+}
+
+.pa-btn-pdf:hover {
+    background: #dc2626;
+    color: #ffffff;
+}
+
+.pa-cell-line {
+    font-size: 0.78rem;
+    color: #475569;
+    line-height: 1.35;
+}
+
+.pa-label-prev {
+    color: #c62828;
+}
+
+.pa-label-new {
+    color: #0ba542;
+}
+
+.pa-label-date {
+    color: #05246c;
+}
+
+.pa-filter-box {
+    overflow: visible;
+    position: relative;
+    z-index: 20;
+}
+
+.select2-container--open {
+    z-index: 9999 !important;
+}
+
+.select2-dropdown {
+    z-index: 9999 !important;
+}

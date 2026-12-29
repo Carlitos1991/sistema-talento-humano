@@ -458,18 +458,16 @@ function renderFormErrors(form, data) {
 function applyAvatarFallback(img) {
     if (!img) return;
     const wrapper = img.parentElement;
-    const fallback = wrapper ? wrapper.querySelector('[data-role="boss-avatar-fallback"]') : null;
+    const fallback = wrapper
+        ? wrapper.querySelector('[data-role="avatar-fallback"], [data-role="boss-avatar-fallback"]')
+        : null;
     img.classList.add('hidden');
-    if (fallback) {
-        fallback.classList.remove('hidden');
-    }
+    if (fallback) fallback.classList.remove('hidden');
 }
 
 export function initAvatarFallbacks(container = document) {
-    container.querySelectorAll('img[data-role="boss-avatar"]').forEach((img) => {
-        if (img.complete && img.naturalWidth === 0) {
-            applyAvatarFallback(img);
-        }
+    container.querySelectorAll('img[data-role="avatar"], img[data-role="boss-avatar"]').forEach((img) => {
+        if (img.complete && img.naturalWidth === 0) applyAvatarFallback(img);
     });
 }
 
@@ -546,7 +544,7 @@ export async function handleLocationCascade(selectElement, targetSelectId) {
 // ─── 8. INICIALIZACIÓN GLOBAL & DELEGACIÓN DE EVENTOS ────────────────────────
 document.addEventListener('error', (event) => {
     const target = event.target;
-    if (target instanceof HTMLImageElement && target.dataset.role === 'boss-avatar') {
+    if (target instanceof HTMLImageElement && (target.dataset.role === 'avatar' || target.dataset.role === 'boss-avatar')) {
         applyAvatarFallback(target);
     }
 }, true);

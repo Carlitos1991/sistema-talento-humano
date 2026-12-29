@@ -2,6 +2,7 @@
 <div class="table-container">
     <div class="table-scroll-top">
         <table class="managed-table exportable-table table-action-history"
+               id="main-data-table"
                data-title="Reporte Historial de Acciones de personal"
                data-filename="Reporte_Acciones"
                data-page-size="10"
@@ -35,35 +36,32 @@
                         {% endif %}
                     </td>
                     <td class="actions text-center">
-                        <div class="actions-wrapper">
-                            <!-- Ver Detalle -->
+                        <div class="actions-wrapper justify-content-center">
                             {% if perms.personnel_actions.view_personnelaction %}
                                 <button type="button" class="btn-blue-circle"
-                                        onclick="openAjaxModal('{% url 'personnel_actions:action_detail' action.pk %}')"
+                                        data-action="open-detail-modal"
+                                        data-url="{% url 'personnel_actions:action_detail' action.pk %}"
                                         title="Ver Detalle">
                                     <i class="fa-solid fa-eye"></i>
                                 </button>
                             {% endif %}
-
-                            <!-- Editar (solo si no está registrada) -->
                             {% if perms.personnel_actions.change_personnelaction and not action.is_registered %}
                                 <button type="button" class="btn-yellow-circle"
-                                        onclick="openAjaxModal('{% url 'personnel_actions:action_update' action.pk %}')"
+                                        data-action="open-action-modal"
+                                        data-url="{% url 'personnel_actions:action_update' action.pk %}"
                                         title="Editar Acción">
                                     <i class="fa-solid fa-edit"></i>
                                 </button>
                             {% endif %}
-
-                            <!-- Registrar (solo si no está registrada) -->
                             {% if perms.personnel_actions.change_personnelaction and not action.is_registered %}
                                 <button type="button" class="btn-green-circle"
-                                        onclick="registerActionDirect('{% url 'personnel_actions:action_register' action.pk %}', '{{ action.number|escapejs }}')"
+                                        data-action="register-action"
+                                        data-url="{% url 'personnel_actions:action_register' action.pk %}"
+                                        data-number="{{ action.number }}"
                                         title="Registrar Acción">
                                     <i class="fa-solid fa-check-circle"></i>
                                 </button>
                             {% endif %}
-
-                            <!-- Imprimir PDF -->
                             {% if perms.personnel_actions.view_personnelaction %}
                                 <a href="{% url 'personnel_actions:action_pdf' action.pk %}" target="_blank"
                                    class="btn-ninth" title="Imprimir PDF">

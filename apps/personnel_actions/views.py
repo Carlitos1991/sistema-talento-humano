@@ -49,6 +49,7 @@ def _resolve_administrative_unit(name, employee=None):
 
     return units.first()
 
+
 def _save_action_movement(action, request, is_create=False):
     """
     Función auxiliar para procesar y guardar el movimiento (Situación Actual vs Propuesta)
@@ -180,6 +181,7 @@ class PersonnelActionListView(LoginRequiredMixin, ListView):
         ).prefetch_related('movement')
 
         q = self.request.GET.get('q', '').strip()
+        number = self.request.GET.get('number', '').strip()
         action_type = self.request.GET.get('action_type', '').strip()
         date_from = self.request.GET.get('date_from', '').strip()
         date_to = self.request.GET.get('date_to', '').strip()
@@ -220,6 +222,11 @@ class PersonnelActionListView(LoginRequiredMixin, ListView):
                 qs = qs.filter(date_effective__lte=date_to)
             except Exception:
                 pass
+        if number:
+            qs = qs.filter(number__icontains=number)
+        if detail:
+            for term in detail.split():
+                qs = qs.filter(Q(explanation__icontains=term) | Q(motivation__icontains=term))
         if prev_unit:
             qs = qs.filter(movement__previous_unit__icontains=prev_unit)
         if new_unit:

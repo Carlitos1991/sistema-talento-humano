@@ -3,35 +3,43 @@
 
 {% block title %}Tipos de Acción | SIGETH{% endblock %}
 
-{% block content %}
-    <div class="header-card">
-        <div>
-            <h1><i class="fa-solid fa-file-pen me-2"></i> Tipos de Acción</h1>
-            <p>Catálogo de movimientos de personal.</p>
-        </div>
-        <button type="button" class="btn-white-rectangle" id="btnNewActionType">
-            <i class="fas fa-plus"></i> NUEVO TIPO
-        </button>
-    </div>
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/personnel_action.css' %}">
+{% endblock %}
 
-    <div class="content-table">
-        <div class="table-controls toolbar-row">
-            <div class="toolbar-center"></div>
-            <div class="toolbar-right">
-                <input type="text" id="table-search" class="table-search-input table-search-input--large"
-                       placeholder="Buscar por código o nombre..." value="{{ search_query|default:'' }}">
+{% block content %}
+    <div id="personnel-actions-page"
+         data-list-url="{% url 'personnel_actions:action_type_list' %}">
+        <div class="header-card">
+            <div>
+                <h1><i class="fa-solid fa-file-pen me-1"></i> Tipos de Acción</h1>
+                <p>Catálogo de movimientos de personal.</p>
+            </div>
+            <button type="button" class="btn-white-rectangle"
+                    data-action="open-action-type-modal"
+                    data-url="{% url 'personnel_actions:action_type_create' %}">
+                <i class="fas fa-plus"></i> NUEVO TIPO
+            </button>
+        </div>
+
+        <div class="content-table">
+            <div class="table-controls toolbar-row">
+                <div class="toolbar-center"></div>
+                <div class="toolbar-right">
+                    <input type="text" id="table-search" class="table-search-input table-search-input--large"
+                           placeholder="Buscar por código o nombre..." value="{{ search_query|default:'' }}">
+                </div>
+            </div>
+
+            <div id="table-content-wrapper">
+                {% include 'personnel_action/partials/partial_action_type_list.html' %}
             </div>
         </div>
-
-        <div id="table-content-wrapper">
-            {% include 'personnel_action/partials/partial_action_type_list.html' %}
-        </div>
     </div>
 
-    <!-- Contenedor único para modales AJAX según main.js -->
     <div id="modal-root"></div>
 {% endblock %}
 
 {% block extra_js %}
-    <script src="{% static 'js/personnel_actions/action_type.js' %}"></script>
+    <script type="module" src="{% static 'js/personnel_actions/personnel_action.js' %}"></script>
 {% endblock %}

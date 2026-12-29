@@ -1,415 +1,587 @@
-document.addEventListener('DOMContentLoaded', function () {
-    const tableContainer = document.getElementById('table-content-wrapper');
-    const searchInput = document.getElementById('table-search');
-
-    if (!tableContainer || !searchInput) {
-        return;
-    }
-
-    const table = tableContainer.querySelector('.managed-table');
-    const listUrl = table?.dataset.listUrl || window.location.pathname;
-
-    if (!table) {
-        return;
-    }
-
-    tableContainer.addEventListener('click', function (e) {
-        const generateBtn = e.target.closest('.js-generate-action');
-        if (generateBtn) {
-            e.preventDefault();
-            openAjaxModal(
-                `/personnel_actions/create/?employee_id=${generateBtn.dataset.employeeId}`,
-                () => PersonnelActionModal.init()
-            );
-            return;
-        }
-
-        const historyBtn = e.target.closest('.js-view-history');
-        if (historyBtn) {
-            e.preventDefault();
-            window.location.href = `/personnel_actions/history/${historyBtn.dataset.employeeId}/`;
-        }
-    });
-
-    let timeout = null;
-    searchInput.addEventListener('input', function () {
-        clearTimeout(timeout);
-        timeout = setTimeout(() => {
-            const q = searchInput.value.trim();
-            const params = new URLSearchParams(window.location.search);
-            params.set('page', '1');
-            if (q) params.set('q', q); else params.delete('q');
-
-            fetch(`${listUrl}?${params.toString()}`, {
-                headers: {'X-Requested-With': 'XMLHttpRequest'}
-            })
-                .then(async (response) => {
-                    const contentType = response.headers.get('content-type');
-                    if (contentType && contentType.includes('application/json')) {
-                        const data = await response.json();
-                        return data.html || '';
-                    }
-                    return await response.text();
-                })
-                .then((html) => {
-                    if (!html) return;
-                    tableContainer.innerHTML = html;
-                    const newTable = tableContainer.querySelector('.managed-table');
-                    if (newTable) {
-                        new TableManager(newTable);
-                    }
-                })
-                .catch((err) => console.error('Error al buscar empleados:', err));
-        }, 300);
-    });
-});
 /**
- * Maneja: Cascadas de Unidades Administrativas, Búsqueda de Partidas Presupuestarias
+ * SIGETH - Módulo único de Acciones de Personal y Tipos de Acción
+ * Centraliza: bandeja administrativa, lista de empleados, historial,
+ * catálogo de tipos de acción y comportamiento dinámico del modal.
  */
+import {
+    apiFetch,
+    confirmAction,
+    showToast,
+    openAjaxModal,
+    deleteRecordAjax,
+    submitAjaxForm,
+    initWidgets,
+    initTables,
+    refreshCurrentTable
+} from '../sigeth.js';
 
-(function () {
-    'use strict';
+const STATE = {
+    page: 1,
+    orderBy: '',
+    direction: 'asc',
+    requestSeq: 0,
+    searchTimer: null
+};
 
-    // ==========================================
-    // FUNCIÓN GLOBAL PARA ACORDEONES
-    // ==========================================
-    window.toggleAccordion = function (accordionId, buttonElement) {
-        const accordionItem = buttonElement.closest('.accordion-item');
-        const content = accordionItem.querySelector('.accordion-content');
+// ─── HELPERS DE ESTADO Y URL ─────────────────────────────────────────────────
+function getWrapper() {
+    return document.getElementById('table-content-wrapper');
+}
 
-        // Toggle clases
-        buttonElement.classList.toggle('active');
-        content.classList.toggle('show');
-    };
+function getFiltersForm() {
+    return document.getElementById('filtersForm');
+}
 
-    // ==========================================
-    // OBJETO PERSONALACTL IONMODAL
-    // ==========================================
+function readFiltersFromForm(form) {
+    const params = new URLSearchParams();
+    if (!form) return params;
+    new FormData(form).forEach((value, key) => {
+        const clean = String(value || '').trim();
+        if (clean) params.set(key, clean);
+    });
+    return params;
+}
 
-    window.PersonnelActionModal = {
-        selectedUnitId: null,
-        selectedBudgetLineId: null,
+function restoreStateFromUrl() {
+    const url = new URL(window.location.href);
+    const page = parseInt(url.searchParams.get('page') || '1', 10);
+    STATE.page = Number.isNaN(page) || page < 1 ? 1 : page;
+    STATE.orderBy = url.searchParams.get('order_by') || '';
+    STATE.direction = url.searchParams.get('direction') === 'desc' ? 'desc' : 'asc';
 
-        init: function () {
-            this.initReubicarCascade();
-            this.initBudgetLineSearch();
-            this.initSignatureSelects();
-        },
+    const form = getFiltersForm();
+    if (form) {
+        form.querySelectorAll('input, select').forEach((el) => {
+            if (!el.name) return;
+            const val = url.searchParams.get(el.name);
+            if (val !== null) el.value = val;
+        });
+    }
 
-        // ==========================================
-        // CASCADA DE UNIDADES ADMINISTRATIVAS
-        // ==========================================
+    const quickSearch = document.getElementById('table-search') || document.getElementById('actionSearchInput');
+    if (quickSearch && url.searchParams.has('q')) {
+        quickSearch.value = url.searchParams.get('q') || '';
+    }
+}
 
-        initReubicarCascade: function () {
-            const wrapper = document.getElementById('reubicar-combos-wrapper');
-            if (!wrapper) return;
+function syncUrlWithParams(params) {
+    const nextUrl = new URL(window.location.href);
+    nextUrl.search = params.toString();
+    window.history.replaceState({}, '', nextUrl.toString());
+}
 
-            // Limpiar contenido anterior
-            const existingSelects = wrapper.querySelectorAll('.form-group');
-            existingSelects.forEach(el => el.remove());
+// ─── RECARGA AJAX DE TABLAS ──────────────────────────────────────────────────
+async function loadPersonnelActionTable(listUrl, page = 1) {
+    const wrapper = getWrapper();
+    if (!wrapper || !listUrl) return;
 
-            // Cargar el primer nivel de unidades administrativas
-            this.loadUnitLevel(null, wrapper);
-        },
+    STATE.page = Math.max(1, parseInt(page, 10) || 1);
+    const params = readFiltersFromForm(getFiltersForm());
 
-        clearDescendantGroups: function (groupElement) {
-            if (!groupElement) return;
+    const quickSearch = document.getElementById('table-search') || document.getElementById('actionSearchInput');
+    if (quickSearch) {
+        const q = quickSearch.value.trim();
+        if (q) params.set('q', q);
+        else params.delete('q');
+    }
 
-            let nextSibling = groupElement.nextElementSibling;
-            while (nextSibling) {
-                const toRemove = nextSibling;
-                nextSibling = nextSibling.nextElementSibling;
-                toRemove.remove();
+    params.set('page', String(STATE.page));
+    if (STATE.orderBy) {
+        params.set('order_by', STATE.orderBy);
+        params.set('direction', STATE.direction);
+    }
+
+    syncUrlWithParams(params);
+    const currentSeq = ++STATE.requestSeq;
+
+    try {
+        const res = await apiFetch(`${listUrl}?${params.toString()}`);
+        if (currentSeq !== STATE.requestSeq || !res.ok) return;
+
+        const html = res.type === 'json' ? res.data.html : res.html;
+        if (!html) return;
+
+        wrapper.innerHTML = html;
+        initWidgets(wrapper);
+        initTables(wrapper);
+        updateSortIndicators(wrapper);
+    } catch (err) {
+        if (err.message !== 'SESSION_EXPIRED') {
+            showToast('No se pudo actualizar la tabla.', 'error');
+        }
+    }
+}
+
+function updateSortIndicators(scope) {
+    if (!scope) return;
+    scope.querySelectorAll('[data-order]').forEach((link) => {
+        const th = link.closest('th');
+        const arrow = link.querySelector('[data-role="sort-arrow"]');
+        if (link.dataset.order === STATE.orderBy) {
+            th?.classList.toggle('sorted-asc', STATE.direction === 'asc');
+            th?.classList.toggle('sorted-desc', STATE.direction === 'desc');
+            if (arrow) arrow.textContent = STATE.direction === 'asc' ? '↑' : '↓';
+        } else {
+            th?.classList.remove('sorted-asc', 'sorted-desc');
+            if (arrow) arrow.textContent = '⇅';
+        }
+    });
+}
+
+// ─── ACCIONES DE NEGOCIO (REGISTRAR / ANULAR) ────────────────────────────────
+async function registerPersonnelAction(url, actionNumber, listUrl) {
+    if (!url) return;
+    const confirmed = await confirmAction({
+        title: '¿Registrar Acción de Personal?',
+        text: `Vas a registrar la acción Nº ${actionNumber}. Una vez registrada, no podrá ser modificada ni eliminada.`,
+        icon: 'warning',
+        confirmText: 'Sí, registrar',
+        cancelText: 'Cancelar',
+        danger: true
+    });
+    if (!confirmed) return;
+
+    try {
+        const res = await apiFetch(url, {method: 'POST'});
+        const data = res.data || {};
+        if (res.ok && (data.ok || data.success)) {
+            showToast(data.message || 'Acción registrada correctamente.', 'success');
+            if (listUrl) await loadPersonnelActionTable(listUrl, STATE.page);
+            else refreshCurrentTable();
+        } else {
+            showToast(data.message || 'No se pudo registrar la acción.', 'warning');
+        }
+    } catch (err) {
+        if (err.message !== 'SESSION_EXPIRED') {
+            showToast('Error de comunicación con el servidor.', 'error');
+        }
+    }
+}
+
+async function inactivatePersonnelAction(url, actionNumber, listUrl) {
+    if (!url) return;
+    const confirmed = await confirmAction({
+        title: '¿Anular Acción de Personal?',
+        text: `La acción Nº ${actionNumber} será marcada como inactiva. Esta operación no puede deshacerse desde esta vista.`,
+        icon: 'warning',
+        confirmText: 'Sí, anular',
+        cancelText: 'Cancelar',
+        danger: true
+    });
+    if (!confirmed) return;
+
+    try {
+        const res = await apiFetch(url, {method: 'POST'});
+        const data = res.data || {};
+        if (res.ok && (data.ok || data.success)) {
+            showToast(data.message || 'Acción anulada correctamente.', 'success');
+            if (listUrl) await loadPersonnelActionTable(listUrl, STATE.page);
+            else refreshCurrentTable();
+        } else {
+            showToast(data.message || 'No se pudo anular la acción.', 'warning');
+        }
+    } catch (err) {
+        if (err.message !== 'SESSION_EXPIRED') {
+            showToast('Error de comunicación con el servidor.', 'error');
+        }
+    }
+}
+
+// ─── EXPORTACIÓN CSV / IMPRESIÓN ─────────────────────────────────────────────
+function exportTableToCsv(tableId) {
+    const table = document.getElementById(tableId);
+    if (!table) return;
+
+    const filename = table.dataset.filename || 'acciones_personal';
+    const rows = Array.from(table.querySelectorAll('tr')).map((row) =>
+        Array.from(row.querySelectorAll('th, td'))
+            .map((col) => `"${(col.innerText || '').replace(/\s+/g, ' ').trim().replace(/"/g, '""')}"`)
+            .join(',')
+    );
+
+    const blob = new Blob([rows.join('\n')], {type: 'text/csv;charset=utf-8;'});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${filename}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+}
+
+// ─── MODAL DE ACCIÓN DE PERSONAL (CASCADA DE UNIDADES Y PARTIDAS) ────────────
+const PersonnelActionModal = {
+    selectedUnitId: null,
+    selectedBudgetLineId: null,
+
+    init(modalRoot = document) {
+        this.selectedUnitId = null;
+        this.selectedBudgetLineId = null;
+        this.initReubicarCascade(modalRoot);
+        this.initBudgetLineSearch(modalRoot);
+    },
+
+    initReubicarCascade(modalRoot) {
+        const wrapper = modalRoot.querySelector('#reubicar-combos-wrapper');
+        if (!wrapper) return;
+
+        const apiUrl = wrapper.dataset.unitChildrenUrl;
+        if (!apiUrl) return;
+
+        wrapper.querySelectorAll('[data-role="unit-level-group"]').forEach((el) => el.remove());
+        this.loadUnitLevel(apiUrl, null, wrapper);
+    },
+
+    clearDescendantGroups(groupElement) {
+        let next = groupElement?.nextElementSibling;
+        while (next) {
+            const toRemove = next;
+            next = next.nextElementSibling;
+            toRemove.remove();
+        }
+    },
+
+    async loadUnitLevel(apiUrl, parentId, wrapper, insertAfterGroup = null) {
+        const url = parentId ? `${apiUrl}?parent_id=${encodeURIComponent(parentId)}` : apiUrl;
+        try {
+            const res = await apiFetch(url);
+            const data = res.data || {};
+            if (!res.ok || !data.success || !Array.isArray(data.units) || data.units.length === 0) return;
+
+            const formGroup = document.createElement('div');
+            formGroup.className = 'form-group';
+            formGroup.dataset.role = 'unit-level-group';
+
+            const label = document.createElement('label');
+            label.className = 'form-label';
+            label.textContent = 'Seleccione Unidad:';
+
+            const select = document.createElement('select');
+            select.className = 'input-field form-control w-100';
+
+            const defaultOption = document.createElement('option');
+            defaultOption.value = '';
+            defaultOption.textContent = '-- Seleccione --';
+            select.appendChild(defaultOption);
+
+            data.units.forEach((unit) => {
+                const option = document.createElement('option');
+                option.value = unit.id;
+                option.textContent = unit.name;
+                option.dataset.hasChildren = String(Boolean(unit.has_children));
+                select.appendChild(option);
+            });
+
+            formGroup.appendChild(label);
+            formGroup.appendChild(select);
+
+            if (insertAfterGroup) {
+                insertAfterGroup.insertAdjacentElement('afterend', formGroup);
+            } else {
+                wrapper.appendChild(formGroup);
             }
-        },
 
-        loadUnitLevel: function (parentId, wrapper, insertAfterGroup = null) {
-            const self = this;
-            const url = '/personnel_actions/api/unit-children/' + (parentId ? '?parent_id=' + parentId : '');
-
-            fetch(url, {
-                headers: {'X-Requested-With': 'XMLHttpRequest'}
-            })
-                .then(res => res.json())
-                .then(data => {
-                    if (!data.success || !data.units || data.units.length === 0) {
-                        console.warn('No units found for parent:', parentId);
-                        return;
-                    }
-
-                    // Crear wrapper del select
-                    const formGroup = document.createElement('div');
-                    formGroup.className = 'form-group';
-
-                    const label = document.createElement('label');
-                    label.className = 'form-label';
-                    label.textContent = 'Seleccione Unidad:';
-
-                    const select = document.createElement('select');
-                    select.className = 'input-field form-control';
-                    select.style.width = '100%';
-
-                    // Opción por defecto
-                    const defaultOption = document.createElement('option');
-                    defaultOption.value = '';
-                    defaultOption.textContent = '-- Seleccione --';
-                    select.appendChild(defaultOption);
-
-                    // Agregar opciones de unidades
-                    data.units.forEach(unit => {
-                        const option = document.createElement('option');
-                        option.value = unit.id;
-                        option.textContent = unit.name;
-                        option.setAttribute('data-has-children', unit.has_children);
-                        select.appendChild(option);
-                    });
-
-                    formGroup.appendChild(label);
-                    formGroup.appendChild(select);
-
-                    if (insertAfterGroup) {
-                        insertAfterGroup.insertAdjacentElement('afterend', formGroup);
-                    } else {
-                        wrapper.appendChild(formGroup);
-                    }
-
-                    const focusAndRevealSelect = function () {
-                        if (!parentId) {
-                            select.focus({preventScroll: true});
-                        } else {
-                            select.focus({preventScroll: true});
-                            formGroup.scrollIntoView({behavior: 'smooth', block: 'nearest'});
-                        }
-                    };
-
-                    window.setTimeout(focusAndRevealSelect, 100);
-
-                    // Event listener para cambio de selección
-                    select.addEventListener('change', (e) => {
-                        const val = e.target.value;
-                        const hasChildren = e.target.selectedOptions[0]?.getAttribute('data-has-children') === 'true';
-
-                        self.selectedUnitId = val || null;
-
-                        // Siempre borrar los niveles dependientes del combo actual
-                        self.clearDescendantGroups(formGroup);
-
-                        // Si tiene hijos, cargar el siguiente nivel justo debajo del actual
-                        if (val && hasChildren) {
-                            self.loadUnitLevel(val, wrapper, formGroup);
-                        }
-                    });
-                })
-                .catch(err => {
-                    console.error('Error loading units:', err);
-                });
-        },
-
-        // ==========================================
-        // BÚSQUEDA DE PARTIDAS PRESUPUESTARIAS
-        // ==========================================
-
-        initBudgetLineSearch: function () {
-            const selectElement = document.getElementById('id_new_budget_line');
-            if (!selectElement) return;
-
-            const $select = $(selectElement);
-            const $modal = $select.closest('.modal-container-medium');
-
-            if (typeof jQuery !== 'undefined' && jQuery.fn.select2) {
-                if ($select.hasClass('select2-hidden-accessible')) {
-                    $select.select2('destroy');
-                }
-
-                $select.select2({
-                    placeholder: '-- Busque por código o cargo --',
-                    allowClear: true,
-                    width: '100%',
-                    dropdownParent: $modal.length ? $modal : $(document.body),
-                    minimumInputLength: 0,
-                    ajax: {
-                        url: '/personnel_actions/api/search-budget-lines/',
-                        dataType: 'json',
-                        delay: 250,
-                        data: function (params) {
-                            return {term: params.term || ''};
-                        },
-                        processResults: function (data) {
-                            console.log('Partidas recibidas:', data.results); // Verifica la respuesta aquí
-                            return {results: data.results || []};
-                        },
-                        error: function (xhr, status, error) {
-                            console.error('Error al consultar partidas:', error, xhr.responseText);
-                        },
-                        cache: true
-                    }
-                });
-
-                $select.on('select2:select', (e) => {
-                    const data = e.params.data;
-                    if (data) {
-                        this.selectedBudgetLineId = data.id;
-                        this.displayBudgetInfo(data);
-                    }
-                });
-
-                $select.on('select2:clear', () => {
-                    this.selectedBudgetLineId = null;
-                    const infoBox = document.getElementById('budget-info');
-                    if (infoBox) infoBox.classList.remove('show');
-                });
-            }
-        },
-        initSignatureSelects: function () {
-            if (typeof jQuery === 'undefined' || !jQuery.fn.select2) return;
-
-            jQuery('.action-signature-select').each(function () {
-                const $select = jQuery(this);
-
-                if ($select.hasClass('select2-hidden-accessible')) {
-                    return;
-                }
-
-                $select.select2({
-                    width: '100%',
-                    placeholder: 'Seleccione una firma',
-                    allowClear: true
-                });
-            });
-        },
-
-        initBasicBudgetSearch: function (select) {
-            // Búsqueda simple sin Select2
-            const input = document.createElement('input');
-            input.type = 'text';
-            input.placeholder = 'Buscar partida...';
-            input.className = 'input-field form-control';
-            input.style.marginBottom = '10px';
-
-            select.parentNode.insertBefore(input, select);
-            select.style.display = 'none';
-
-            let searchTimeout;
-            input.addEventListener('input', (e) => {
-                clearTimeout(searchTimeout);
-                const term = e.target.value.trim();
-
-                if (term.length < 1) {
-                    select.innerHTML = '<option value="">-- Seleccione una partida --</option>';
-                    return;
-                }
-
-                searchTimeout = setTimeout(() => {
-                    fetch('/personnel_actions/api/search-budget-lines/?term=' + encodeURIComponent(term), {
-                        headers: {'X-Requested-With': 'XMLHttpRequest'}
-                    })
-                        .then(res => res.json())
-                        .then(data => {
-                            select.innerHTML = '<option value="">-- Resultados --</option>';
-                            (data.results || []).forEach(item => {
-                                const option = document.createElement('option');
-                                option.value = item.id;
-                                option.textContent = item.text;
-                                option.setAttribute('data-code', item.code);
-                                option.setAttribute('data-position', item.position);
-                                option.setAttribute('data-remuneration', item.remuneration);
-                                option.setAttribute('data-program', item.program);
-                                select.appendChild(option);
-                            });
-                            select.style.display = 'block';
-                        });
-                }, 300);
-            });
-
-            select.addEventListener('change', (e) => {
-                const option = e.target.selectedOptions[0];
-                if (option && option.value) {
-                    this.selectedBudgetLineId = option.value;
-                    const data = {
-                        id: option.value,
-                        code: option.getAttribute('data-code'),
-                        position: option.getAttribute('data-position'),
-                        remuneration: option.getAttribute('data-remuneration'),
-                        program: option.getAttribute('data-program')
-                    };
-                    this.displayBudgetInfo(data);
-                    input.value = option.textContent;
-                    select.style.display = 'none';
+            select.addEventListener('change', (event) => {
+                const val = event.target.value;
+                const hasChildren = event.target.selectedOptions[0]?.dataset.hasChildren === 'true';
+                this.selectedUnitId = val || null;
+                this.syncHiddenUnitInput(wrapper.closest('form'));
+                this.clearDescendantGroups(formGroup);
+                if (val && hasChildren) {
+                    this.loadUnitLevel(apiUrl, val, wrapper, formGroup);
                 }
             });
-        },
-
-        displayBudgetInfo: function (budgetData) {
-            // Mostrar información de la partida seleccionada
-            const infoBox = document.getElementById('budget-info');
-            if (!infoBox) return;
-
-            document.getElementById('budget-code').textContent = budgetData.code || '-';
-            document.getElementById('budget-position').textContent = budgetData.position || '-';
-            document.getElementById('budget-remuneration').textContent = '$' + (budgetData.remuneration || '0.00');
-            document.getElementById('budget-program').textContent = budgetData.program || '-';
-
-            infoBox.classList.add('show');
-        },
-
-        // ==========================================
-        // CONFIGURACIÓN DEL FORMULARIO
-        // ==========================================
-
-        onFormSubmit: function (form) {
-            if (this.selectedUnitId) {
-                let input = form.querySelector('input[name="movement_new_unit"]');
-                if (!input) {
-                    input = document.createElement('input');
-                    input.type = 'hidden';
-                    input.name = 'movement_new_unit';
-                    form.appendChild(input);
-                }
-                input.value = this.selectedUnitId;
+        } catch (err) {
+            if (err.message !== 'SESSION_EXPIRED') {
+                showToast('Error al cargar unidades administrativas.', 'error');
             }
         }
-    };
-    $(document).on('change', '#id_action_type', function () {
-        const form = document.getElementById('form-create-action');
-        const isCreateMode = !form || form.dataset.formMode !== 'edit';
-        const alertBox = document.getElementById('acting-action-alert');
+    },
 
-        let typeId = $(this).val();
+    syncHiddenUnitInput(form) {
+        if (!form) return;
+        let hidden = form.querySelector('input[name="movement_new_unit"]');
+        if (this.selectedUnitId) {
+            if (!hidden) {
+                hidden = document.createElement('input');
+                hidden.type = 'hidden';
+                hidden.name = 'movement_new_unit';
+                form.appendChild(hidden);
+            }
+            hidden.value = this.selectedUnitId;
+        } else if (hidden) {
+            hidden.value = '';
+        }
+    },
 
-        if (!typeId) {
-            if (alertBox) alertBox.classList.add('hidden');
-            return;
+    initBudgetLineSearch(modalRoot) {
+        const selectEl = modalRoot.querySelector('#id_new_budget_line');
+        if (!selectEl || !window.$ || !window.$.fn?.select2) return;
+
+        const ajaxUrl = selectEl.dataset.ajaxUrl;
+        if (!ajaxUrl) return;
+
+        const $select = window.$(selectEl);
+        const modalContainer = selectEl.closest('#modal-root') || selectEl.closest('.modal-overlay');
+
+        if ($select.hasClass('select2-hidden-accessible')) {
+            $select.select2('destroy');
         }
 
-        $.get('/personnel_actions/types/api/detail/' + typeId + '/', function (data) {
-            if (!data || !data.success) return;
-
-            const unitSection = document.getElementById('section-unit-movement');
-            const budgetSection = document.getElementById('section-budget-movement');
-
-            // Visibilidad dinámica de Reubicación de Unidad
-            if (unitSection) {
-                if (data.requires_unit) {
-                    unitSection.classList.remove('hidden');
-                } else {
-                    unitSection.classList.add('hidden');
-                    // Limpiar selección de unidad si ya no aplica
-                    window.PersonnelActionModal.selectedUnitId = null;
-                }
-            }
-
-            // Visibilidad dinámica de Cambio / Asignación de Partida
-            if (budgetSection) {
-                if (data.requires_budget) {
-                    budgetSection.classList.remove('hidden');
-                } else {
-                    budgetSection.classList.add('hidden');
-                    // Limpiar selección de Select2 si ya no aplica
-                    $('#id_new_budget_line').val(null).trigger('change');
-                    const infoBox = document.getElementById('budget-info');
-                    if (infoBox) infoBox.classList.remove('show');
-                }
+        $select.select2({
+            placeholder: '-- Busque por código o cargo --',
+            allowClear: true,
+            width: '100%',
+            dropdownParent: modalContainer ? window.$(modalContainer) : window.$(document.body),
+            minimumInputLength: 0,
+            ajax: {
+                url: ajaxUrl,
+                dataType: 'json',
+                delay: 250,
+                data: (params) => ({term: params.term || ''}),
+                processResults: (data) => ({results: data.results || []}),
+                cache: true
             }
         });
+
+        $select.off('select2:select select2:clear');
+        $select.on('select2:select', (event) => {
+            const data = event.params.data;
+            if (!data) return;
+            this.selectedBudgetLineId = data.id;
+            this.displayBudgetInfo(data);
+        });
+        $select.on('select2:clear', () => {
+            this.selectedBudgetLineId = null;
+            document.getElementById('budget-info')?.classList.remove('show');
+        });
+    },
+
+    displayBudgetInfo(budgetData) {
+        const infoBox = document.getElementById('budget-info');
+        if (!infoBox) return;
+
+        const code = document.getElementById('budget-code');
+        const position = document.getElementById('budget-position');
+        const remuneration = document.getElementById('budget-remuneration');
+        const program = document.getElementById('budget-program');
+
+        if (code) code.textContent = budgetData.code || '-';
+        if (position) position.textContent = budgetData.position || '-';
+        if (remuneration) remuneration.textContent = `$${budgetData.remuneration || '0.00'}`;
+        if (program) program.textContent = budgetData.program || '-';
+
+        infoBox.classList.add('show');
+    }
+};
+
+async function handleActionTypeChange(selectEl) {
+    const baseUrl = selectEl.dataset.detailUrlTemplate;
+    const typeId = selectEl.value;
+    const unitSection = document.getElementById('section-unit-movement');
+    const budgetSection = document.getElementById('section-budget-movement');
+    const alertBox = document.getElementById('acting-action-alert');
+
+    if (!typeId || !baseUrl) {
+        alertBox?.classList.add('hidden');
+        unitSection?.classList.add('hidden');
+        budgetSection?.classList.add('hidden');
+        return;
+    }
+
+    const url = baseUrl.replace('__ID__', encodeURIComponent(typeId));
+    try {
+        const res = await apiFetch(url);
+        const data = res.data || {};
+        if (!res.ok || !data.success) return;
+
+        if (unitSection) {
+            unitSection.classList.toggle('hidden', !data.requires_unit);
+            if (!data.requires_unit) {
+                PersonnelActionModal.selectedUnitId = null;
+                PersonnelActionModal.syncHiddenUnitInput(selectEl.closest('form'));
+            }
+        }
+
+        if (budgetSection) {
+            budgetSection.classList.toggle('hidden', !data.requires_budget);
+            if (!data.requires_budget && window.$) {
+                window.$('#id_new_budget_line').val(null).trigger('change');
+                document.getElementById('budget-info')?.classList.remove('show');
+            }
+        }
+    } catch (err) {
+        if (err.message !== 'SESSION_EXPIRED') {
+            showToast('Error al consultar la configuración del tipo de acción.', 'error');
+        }
+    }
+}
+
+// ─── INICIALIZACIÓN DE EVENTOS ───────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+    const pageRoot = document.getElementById('personnel-actions-page');
+    const listUrl = pageRoot?.dataset.listUrl || '';
+
+    restoreStateFromUrl();
+    initActionTypeFilterSelect();
+    updateSortIndicators(getWrapper());
+
+    // Búsqueda rápida con debounce
+    const quickSearch = document.getElementById('table-search') || document.getElementById('actionSearchInput');
+    if (quickSearch && listUrl) {
+        quickSearch.addEventListener('input', () => {
+            clearTimeout(STATE.searchTimer);
+            STATE.searchTimer = setTimeout(() => loadPersonnelActionTable(listUrl, 1), 300);
+        });
+    }
+
+    // Filtros administrativos
+    const filtersForm = getFiltersForm();
+    if (filtersForm && listUrl) {
+        filtersForm.addEventListener('change', (event) => {
+            if (event.target.matches('select, input[type="date"]')) {
+                loadPersonnelActionTable(listUrl, 1);
+            }
+        });
+    }
+
+    document.getElementById('btn-filter-search')?.addEventListener('click', (event) => {
+        event.preventDefault();
+        loadPersonnelActionTable(listUrl, 1);
     });
-})();
+
+    document.getElementById('btn-filter-clear')?.addEventListener('click', (event) => {
+        event.preventDefault();
+        filtersForm?.reset();
+        STATE.orderBy = '';
+        STATE.direction = 'asc';
+        loadPersonnelActionTable(listUrl, 1);
+    });
+
+    document.getElementById('btn-export-excel')?.addEventListener('click', (event) => {
+        event.preventDefault();
+        exportTableToCsv('main-data-table');
+    });
+
+    document.getElementById('btn-export-pdf')?.addEventListener('click', (event) => {
+        event.preventDefault();
+        window.print();
+    });
+
+    // Delegación global de acciones del módulo
+    document.addEventListener('click', (event) => {
+        const trigger = event.target.closest('[data-action]');
+        if (!trigger) return;
+
+        const action = trigger.dataset.action;
+
+        if (action === 'open-action-modal') {
+            event.preventDefault();
+            openAjaxModal(trigger.dataset.url, (root) => PersonnelActionModal.init(root));
+            return;
+        }
+
+        if (action === 'open-detail-modal' || action === 'open-action-type-modal') {
+            event.preventDefault();
+            openAjaxModal(trigger.dataset.url);
+            return;
+        }
+
+        if (action === 'register-action') {
+            event.preventDefault();
+            registerPersonnelAction(trigger.dataset.url, trigger.dataset.number || '', listUrl);
+            return;
+        }
+
+        if (action === 'inactivate-action') {
+            event.preventDefault();
+            inactivatePersonnelAction(trigger.dataset.url, trigger.dataset.number || '', listUrl);
+            return;
+        }
+
+        if (action === 'delete-action-type') {
+            event.preventDefault();
+            deleteRecordAjax(trigger.dataset.url, trigger.dataset.name || 'este registro', () => {
+                loadPersonnelActionTable(listUrl, STATE.page);
+            });
+            return;
+        }
+
+        if (action === 'go-page') {
+            event.preventDefault();
+            if (!trigger.disabled) {
+                loadPersonnelActionTable(listUrl, trigger.dataset.page);
+            }
+            return;
+        }
+
+        if (action === 'sort-column') {
+            event.preventDefault();
+            const order = trigger.dataset.order || '';
+            if (STATE.orderBy === order) {
+                STATE.direction = STATE.direction === 'asc' ? 'desc' : 'asc';
+            } else {
+                STATE.orderBy = order;
+                STATE.direction = 'asc';
+            }
+            loadPersonnelActionTable(listUrl, 1);
+            return;
+        }
+
+        if (action === 'go-back') {
+            event.preventDefault();
+            window.history.back();
+        }
+    });
+
+    function initActionTypeFilterSelect() {
+        const selectEl = document.getElementById('filter_action_type');
+        if (!selectEl || !window.$ || !window.$.fn?.select2) return;
+
+        const $select = window.$(selectEl);
+        if ($select.hasClass('select2-hidden-accessible')) {
+            $select.select2('destroy');
+        }
+
+        $select.select2({
+            placeholder: 'Tipo de Acción',
+            allowClear: true,
+            width: '100%',
+            dropdownParent: window.$(document.body)
+        });
+
+        // Asegurar que al seleccionar/limpiar se dispare el filtro AJAX
+        $select.off('select2:select select2:clear').on('select2:select select2:clear', () => {
+            selectEl.dispatchEvent(new Event('change', {bubbles: true}));
+        });
+    }
+
+    // Cambio en input numérico de página
+    document.addEventListener('change', (event) => {
+        if (event.target.matches('[data-role="page-input"]') && listUrl) {
+            const max = parseInt(event.target.dataset.maxPage || '1', 10);
+            let page = parseInt(event.target.value, 10);
+            if (Number.isNaN(page) || page < 1) page = 1;
+            if (page > max) page = max;
+            event.target.value = String(page);
+            loadPersonnelActionTable(listUrl, page);
+        }
+    });
+
+    // Cambio de tipo de acción dentro del modal
+    document.addEventListener('change', (event) => {
+        if (event.target.id === 'id_action_type') {
+            handleActionTypeChange(event.target);
+        }
+    });
+
+    // Envío AJAX de formularios del módulo (acción de personal y tipo de acción)
+    document.addEventListener('submit', (event) => {
+        if (event.target.id === 'form-create-action' || event.target.id === 'actionTypeForm') {
+            submitAjaxForm(event, () => loadPersonnelActionTable(listUrl, STATE.page));
+        }
+    });
+});
+
+window.PersonnelActionModal = PersonnelActionModal;

@@ -2,9 +2,9 @@
 <div class="table-container">
     <div class="table-scroll-top">
         <table class="managed-table exportable-table"
+               id="main-data-table"
                data-title="Reporte de Empleados para Acción de Personal"
                data-filename="Reporte_Accion_Personal"
-               data-list-url="{% url 'personnel_actions:action_employee_list' %}"
                data-external-pagination="true"
                data-external-search="true"
                data-page-size="10">
@@ -13,8 +13,8 @@
                 <th class="width-25">Servidor / Empleado</th>
                 <th class="width-15">Cédula</th>
                 <th class="width-25">Unidad Administrativa</th>
-                <th class="width-15 no-sort">Estado</th>
-                <th class="width-10 no-sort">Acciones</th>
+                <th class="width-15 no-sort text-center">Estado</th>
+                <th class="width-10 no-sort text-center">Acciones</th>
             </tr>
             </thead>
             <tbody>
@@ -38,30 +38,30 @@
                             <span class="badge badge-red">Inactivo</span>
                         {% endif %}
                     </td>
-                    <td class="actions">
+                    <td class="actions text-center">
                         <div class="actions-wrapper justify-content-center">
                             {% if perms.personnel_actions.add_personnelaction %}
                                 <button type="button"
-                                        class="btn-green-circle js-generate-action"
-                                        data-employee-id="{{ employee.id }}"
+                                        class="btn-green-circle"
+                                        data-action="open-action-modal"
+                                        data-url="{% url 'personnel_actions:action_create' %}?employee_id={{ employee.id }}"
                                         title="Generar Acción">
                                     <i class="fa-solid fa-file-circle-plus"></i>
                                 </button>
                             {% endif %}
-                            <button type="button"
-                                    class="btn-red-circle js-view-history"
-                                    data-employee-id="{{ employee.id }}"
-                                    title="Ver Historial">
+                            <a href="{% url 'personnel_actions:action_history' employee.id %}"
+                               class="btn-red-circle"
+                               title="Ver Historial">
                                 <i class="fa-solid fa-clock-rotate-left"></i>
-                            </button>
+                            </a>
                         </div>
                     </td>
                 </tr>
             {% empty %}
                 <tr>
-                    <td colspan="5" class="text-center py-4 text-muted">
-                        <i class="fa-solid fa-inbox fa-2x mb-2 opacity-50"></i>
-                        <p class="mb-0">No hay empleados registrados</p>
+                    <td colspan="5" class="table-empty-state">
+                        <i class="fa-solid fa-inbox"></i>
+                        No hay empleados registrados
                     </td>
                 </tr>
             {% endfor %}
@@ -75,31 +75,36 @@
         <span class="pagination-info">
             Mostrando {{ page_obj.start_index|default:'0' }}-{{ page_obj.end_index|default:'0' }} de {{ paginator.count|default:'0' }}
         </span>
-        <div class="pagination-controls">
-            <button type="button" class="page-btn {% if not page_obj.has_previous %}disabled{% endif %}"
-                    title="Primera" data-page="1" {% if not page_obj.has_previous %}disabled{% endif %}>
-                <i class="fas fa-angle-double-left"></i>
-            </button>
-            <button type="button" class="page-btn {% if not page_obj.has_previous %}disabled{% endif %}"
-                    title="Anterior"
-                    data-page="{% if page_obj.has_previous %}{{ page_obj.previous_page_number }}{% else %}1{% endif %}"
-                    {% if not page_obj.has_previous %}disabled{% endif %}>
-                <i class="fas fa-angle-left"></i>
-            </button>
-            <div class="page-input-wrapper">
-                <input type="number" class="page-input" value="{{ page_obj.number }}" readonly style="cursor: default;">
-                <span class="total-pages-badge">de {{ paginator.num_pages }}</span>
+        {% if paginator.num_pages > 1 %}
+            <div class="pagination-controls">
+                <button type="button" class="page-btn" data-action="go-page" data-page="1"
+                        title="Primera" {% if not page_obj.has_previous %}disabled{% endif %}>
+                    <i class="fas fa-angle-double-left"></i>
+                </button>
+                <button type="button" class="page-btn" data-action="go-page"
+                        data-page="
+                                {% if page_obj.has_previous %}{{ page_obj.previous_page_number }}{% else %}1{% endif %}"
+                        title="Anterior" {% if not page_obj.has_previous %}disabled{% endif %}>
+                    <i class="fas fa-angle-left"></i>
+                </button>
+                <div class="page-input-wrapper">
+                    <input type="number" class="page-input" data-role="page-input"
+                           value="{{ page_obj.number }}" min="1" max="{{ paginator.num_pages }}"
+                           data-max-page="{{ paginator.num_pages }}">
+                    <span class="total-pages-badge">de {{ paginator.num_pages }}</span>
+                </div>
+                <button type="button" class="page-btn" data-action="go-page"
+                        data-page="
+                                {% if page_obj.has_next %}{{ page_obj.next_page_number }}{% else %}{{ paginator.num_pages }}{% endif %}"
+                        title="Siguiente" {% if not page_obj.has_next %}disabled{% endif %}>
+                    <i class="fas fa-angle-right"></i>
+                </button>
+                <button type="button" class="page-btn" data-action="go-page"
+                        data-page="{{ paginator.num_pages }}"
+                        title="Última" {% if not page_obj.has_next %}disabled{% endif %}>
+                    <i class="fas fa-angle-double-right"></i>
+                </button>
             </div>
-            <button type="button" class="page-btn {% if not page_obj.has_next %}disabled{% endif %}"
-                    title="Siguiente"
-                    data-page="{% if page_obj.has_next %}{{ page_obj.next_page_number }}{% else %}{{ paginator.num_pages }}{% endif %}"
-                    {% if not page_obj.has_next %}disabled{% endif %}>
-                <i class="fas fa-angle-right"></i>
-            </button>
-            <button type="button" class="page-btn {% if not page_obj.has_next %}disabled{% endif %}"
-                    title="Última" data-page="{{ paginator.num_pages }}" {% if not page_obj.has_next %}disabled{% endif %}>
-                <i class="fas fa-angle-double-right"></i>
-            </button>
-        </div>
+        {% endif %}
     </div>
 {% endif %}
