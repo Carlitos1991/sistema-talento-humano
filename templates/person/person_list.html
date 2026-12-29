@@ -20,11 +20,20 @@
 
     <!-- 2. Estadísticas -->
     <div class="stats-row" id="statsRow">
-        {% include 'person/partials/partial_person_stats.html' %}
+        {% for stat in stats_cards %}
+            <div class="stat-card {{ stat.class }}{% if not forloop.first %} opacity-low{% endif %}"
+                 data-filter-val="{{ stat.filter_val }}">
+                <div class="stat-left">
+                    <h3>{{ stat.label }}</h3>
+                    <div class="number" id="stat-{{ stat.filter_val|default:'all' }}">{{ stat.count|default:"0" }}</div>
+                </div>
+                <i class="fas {{ stat.icon }} stat-icon"></i>
+            </div>
+        {% endfor %}
     </div>
     <!-- 3. Contenedor principal Tabla -->
     <div class="content-table">
-        <form id="personFiltersForm" onsubmit="return false;">
+        <form id="personFiltersForm">
             <div class="search-panel">
                 <div class="search-grid ">
                     <input type="text" id="searchInput" name="q" class="input-field"
@@ -36,9 +45,9 @@
                         <select id="filter_area" name="area" class="input-field select2"
                                 data-ajax-url="{% url 'institution:api_unit_children' %}"
                                 data-placeholder="Dependencia"
-                                data-minimum-input-length="1"> 
+                                data-minimum-input-length="1">
                             <option value="">Todas las dependencias</option>
-                            {% for area in areas %}
+                            {% for area in areas_list %}
                                 <option value="{{ area.id }}"
                                         {% if current_filters.area == area.id|stringformat:"s" %}selected{% endif %}>
                                     {{ area.name }}

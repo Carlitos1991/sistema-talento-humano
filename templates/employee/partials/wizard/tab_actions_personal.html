@@ -1,62 +1,69 @@
 <!-- PESTAÑA: ACCIONES DE PERSONAL -->
 <div class="info-box-styled actions-border" data-action-history-table>
     <div class="card-header-flex">
-        <h6 class="section-title mb-0">
-            <i class="fa-solid fa-file-signature text-purple me-2"></i> HISTORIAL DE ACCIONES DE PERSONAL
+        <h6 class="section-title actions-section-title">
+            <i class="fa-solid fa-file-signature text-purple"></i>
+            <span>HISTORIAL DE ACCIONES DE PERSONAL</span>
         </h6>
     </div>
 
     <!-- Barra de Búsqueda -->
-    <div class="wizard-filter-toolbar mt-3">
-        <div class="filter-field-group flex-grow-1">
-            <label class="filter-label">Buscar Acción</label>
-            <input type="text" class="form-control filter-input-control" id="action-search-input"
-                   placeholder="Buscar por número de acción o tipo..." autocomplete="off">
+    <div class="wizard-filter-toolbar actions-toolbar-spacing">
+        <div class="filter-field-group filter-field-grow">
+            <label class="filter-label" for="action-search-input">Buscar Acción</label>
+            <input type="text"
+                   class="input-field filter-input-control"
+                   id="action-search-input"
+                   placeholder="Buscar por número de acción o tipo..."
+                   autocomplete="off">
         </div>
         <div class="filter-btn-group">
-            <button type="button" class="btn-dark-blue-rectangle-outline" id="action-clear-btn"
+            <button type="button"
+                    class="btn-dark-blue-rectangle-outline"
+                    id="action-clear-btn"
                     title="Limpiar búsqueda">
-                <i class="fa-solid fa-eraser me-1"></i> LIMPIAR
+                <i class="fa-solid fa-eraser icon-gap-sm"></i> LIMPIAR
             </button>
         </div>
     </div>
 
-    <div class="meta-section-info mt-3 mb-2">
-        <span class="text-muted small">
-            <i class="fa-solid fa-clipboard-list me-1"></i> Resoluciones y Movimientos Administrativos
+    <div class="meta-section-info actions-meta-spacing">
+        <span class="actions-meta-label">
+            <i class="fa-solid fa-clipboard-list"></i>
+            <span>Resoluciones y Movimientos Administrativos</span>
         </span>
     </div>
 
-    <!-- Tabla con data-external-pagination="true" -->
+    <!-- Tabla de Acciones de Personal -->
     <div class="table-container">
         <table class="managed-table"
                id="actions-personal-table"
                data-page-size="10">
             <thead>
             <tr>
-                <th class="width-5 text-center">Nº</th>
+                <th class="width-5 actions-col-center">Nº</th>
                 <th class="width-15">Número</th>
                 <th class="width-25">Tipo de Acción</th>
-                <th class="width-15 text-center">Fecha Emisión</th>
-                <th class="width-15 text-center">Vigencia</th>
-                <th class="actions width-12 no-sort text-center">Acciones</th>
+                <th class="width-15 actions-col-center">Fecha Emisión</th>
+                <th class="width-15 actions-col-center">Vigencia</th>
+                <th class="actions width-12 no-sort actions-col-center">Acciones</th>
             </tr>
             </thead>
             <tbody data-action-tbody>
             {% if actions_list %}
                 {% for a in actions_list %}
                     <tr data-action-row>
-                        <td class="text-center font-monospace">{{ forloop.counter }}</td>
-                        <td class="font-monospace fw-bold text-dark">{{ a.number }}</td>
+                        <td class="actions-col-center badge-mono">{{ forloop.counter }}</td>
+                        <td class="badge-mono actions-number-cell">{{ a.number }}</td>
                         <td>
                             <span class="badge badge-blue">
                                 {{ a.action_name }}
                             </span>
                         </td>
-                        <td class="text-center font-monospace">{{ a.issued_date|date:"d/m/Y"|default:"—" }}</td>
-                        <td class="text-center font-monospace">{{ a.effective_date|date:"d/m/Y"|default:"—" }}</td>
-                        <td class="actions text-center">
-                            <div class="actions-wrapper justify-content-center">
+                        <td class="actions-col-center badge-mono">{{ a.issued_date|date:"d/m/Y"|default:"—" }}</td>
+                        <td class="actions-col-center badge-mono">{{ a.effective_date|date:"d/m/Y"|default:"—" }}</td>
+                        <td class="actions actions-col-center">
+                            <div class="actions-wrapper actions-btns-center">
                                 <button type="button"
                                         class="btn-blue-circle js-view-action-detail"
                                         data-url="{% url 'personnel_actions:action_detail' a.id %}"
@@ -64,7 +71,9 @@
                                     <i class="fa-solid fa-eye"></i>
                                 </button>
                                 {% if a.document_url %}
-                                    <a href="{{ a.document_url }}" target="_blank" class="btn-red-circle"
+                                    <a href="{{ a.document_url }}"
+                                       target="_blank"
+                                       class="btn-red-circle"
                                        title="Descargar documento PDF">
                                         <i class="fa-solid fa-file-pdf"></i>
                                     </a>
@@ -77,5 +86,4 @@
             </tbody>
         </table>
     </div>
-
 </div>

@@ -232,8 +232,7 @@ export function openModal(modalId) {
 }
 
 export async function openAjaxModal(url, onLoaded = null) {
-    lockBackgroundScroll();
-
+    console.trace('openAjaxModal');
     let html = '';
     try {
         const res = await apiFetch(url);
@@ -242,7 +241,6 @@ export async function openAjaxModal(url, onLoaded = null) {
     } catch (err) {
         if (err.message === 'SESSION_EXPIRED') return;
         console.error('Error cargando modal AJAX:', url, err);
-        unlockBackgroundScroll();
         Swal.fire({icon: 'error', title: 'Error', text: 'No se pudo cargar la ventana.'});
         return;
     }
@@ -252,13 +250,14 @@ export async function openAjaxModal(url, onLoaded = null) {
 
     root.innerHTML = html;
     const modal = root.querySelector('.modal-overlay');
+    if (modal) {
+        modal.classList.remove('hidden');
+        lockBackgroundScroll();
+        initWidgets(modal);
+        initTables(modal);
+    }
 
     try {
-        if (modal) {
-            modal.classList.remove('hidden');
-            initWidgets(modal);
-            initTables(modal);
-        }
         if (typeof onLoaded === 'function') onLoaded(root);
     } catch (err) {
         console.error('Error inicializando modal AJAX:', url, err);
@@ -312,7 +311,10 @@ export async function submitAjaxForm(formOrEvent, onSuccess = null) {
             const root = document.getElementById('modal-root');
             if (root && root.innerHTML !== '') {
                 root.innerHTML = res.html;
+                const modal = root.querySelector('.modal-overlay');
+                if (modal) modal.classList.remove('hidden');
                 initWidgets(root);
+                initTables(root);
             }
             Swal.fire({icon: 'warning', title: 'Atención', text: 'Corrija los errores en el formulario.'});
             return;

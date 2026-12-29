@@ -11,6 +11,129 @@
     display: block !important;
 }
 
+/* Estructura para que el footer no se corte ni quede pegado al borde */
+#modalPersonEditOverlay .modal-container-large {
+    display: flex;
+    flex-direction: column;
+    max-height: 90vh;
+    overflow: hidden;
+}
+
+#modalPersonEditOverlay #personEditForm {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+}
+
+#modalPersonEditOverlay .modal-body-custom {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 1.25rem 1.5rem;
+}
+
+#modalPersonEditOverlay .modal-footer-fixed {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    padding: 1rem 1.5rem;
+    background-color: #ffffff;
+    border-top: 1px solid #e2e8f0;
+}
+
+/* Sección Salud e Inclusión (mismo diseño de filas con recuadro) */
+.health-toggles-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.health-toggle-item {
+    width: 100%;
+}
+
+.toggle-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    width: 100%;
+    padding: 0.75rem 1rem;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.toggle-header:hover {
+    border-color: #cbd5e1;
+    background-color: #f8fafc;
+}
+
+.toggle-header.active-header {
+    border-color: #93c5fd;
+    background-color: #f8fafc;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.toggle-header-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-weight: 600;
+    color: #334155;
+}
+
+.toggle-content {
+    padding: 1rem;
+    border: 1px solid #e2e8f0;
+    border-top: none;
+    border-bottom-left-radius: 10px;
+    border-bottom-right-radius: 10px;
+    background-color: #f8fafc;
+}
+
+/* Verde al activar */
+.switch-wrapper:has(.switch-input.switch-green:checked) {
+    border-color: #10b981;
+    background-color: #ecfdf5;
+    color: #047857;
+}
+
+.switch-input.switch-green:checked + .switch-circle {
+    background-color: #10b981;
+    border-color: #10b981;
+}
+
+/* Rojo al activar (Enfermedad Catastrófica) */
+.switch-wrapper:has(.switch-input.switch-red:checked) {
+    border-color: #ef4444;
+    background-color: #fef2f2;
+    color: #b91c1c;
+}
+
+.switch-input.switch-red:checked + .switch-circle {
+    background-color: #ef4444;
+    border-color: #ef4444;
+}
+
+/* Azul al activar (Sustituto) */
+.switch-wrapper:has(.switch-input.switch-blue:checked) {
+    border-color: #2563eb;
+    background-color: #eff6ff;
+    color: #1d4ed8;
+}
+
+.switch-input.switch-blue:checked + .switch-circle {
+    background-color: #2563eb;
+    border-color: #2563eb;
+}
+
 /* ==========================================================================
    1.5. BANNER INSTITUCIONAL (CABECERA DEL EXPEDIENTE)
    ========================================================================== */
@@ -80,9 +203,18 @@
 }
 
 @media (max-width: 768px) {
-    .banner-employee-detail {
-        flex-direction: column;
-        align-items: flex-start;
+    .budget-history-card {
+        grid-template-columns: 1fr;
+    }
+
+    .budget-dates-pill {
+        margin-left: 0;
+    }
+
+    .history-card-right {
+        border-left: none;
+        padding-left: 0;
+        text-align: left;
     }
 }
 
@@ -137,7 +269,7 @@
     min-width: 96px;
     padding: 0.9rem 0.6rem 0.75rem 0.6rem;
     background: #ffffff;
-    border: 1.5px solid #e2e8f0;
+    border: 2px solid #e2e8f0;
     border-radius: 12px;
     cursor: pointer;
     transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
@@ -260,7 +392,7 @@
     width: 18px;
     height: 18px;
     background-color: #ffffff;
-    border: 1.5px solid #cbd5e1;
+    border: 2px solid #cbd5e1;
     border-radius: 50%;
     display: flex;
     align-items: center;
@@ -676,7 +808,7 @@
     height: 52px;
     border-radius: 50%;
     background: #fef9c3;
-    border: 1.5px solid #fde047;
+    border: 2px solid #fde047;
     color: #ca8a04;
     display: inline-flex;
     align-items: center;
@@ -1328,7 +1460,7 @@
     background: #f8fafc;
     border: 1px solid #e2e8f0;
     border-radius: 10px;
-    padding: 1.25rem 1.5rem;
+    padding: 1rem 1.25rem;
     gap: 1.5rem;
 }
 
@@ -1366,9 +1498,9 @@
     background: #ecfdf5;
     border: 1px solid #a7f3d0;
     border-radius: 8px;
-    padding: 0.75rem 1.25rem;
+    padding: 0.65rem 1.25rem;
     text-align: right;
-    min-width: 200px;
+    min-width: 190px;
     flex-shrink: 0;
 }
 
@@ -1390,12 +1522,11 @@
 
 /* Contenedor del Historial */
 .budget-history-container {
-    background: #f8fafc;
-    border-radius: 10px;
-    border: 1px solid #e2e8f0;
-    padding: 0.75rem;
+    background: transparent;
+    border: none;
     max-height: 380px;
     overflow-y: auto;
+    padding: 0 0.35rem 0 0;
 }
 
 .budget-timeline-list {
@@ -1405,36 +1536,38 @@
 }
 
 .budget-history-card {
-    background: #ffffff;
+    background: #f8fafc;
     border: 1px solid #e2e8f0;
+    border-left: 3px solid #cbd5e1;
     border-radius: 8px;
-    padding: 0.85rem 1.25rem;
-    display: flex;
-    justify-content: space-between;
+    padding: 0.85rem 1.15rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 140px;
     align-items: center;
     gap: 1rem;
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    transition: background 0.15s ease, border-color 0.15s ease;
 }
 
 .budget-history-card:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    background: #ffffff;
+    border-left-color: #10b981;
 }
 
 .history-card-left {
     display: flex;
     flex-direction: column;
-    gap: 0.35rem;
+    gap: 0.45rem;
+    min-width: 0;
 }
 
 .history-job-title {
-    font-size: 0.95rem;
-    font-weight: 700;
-    color: #1e293b;
+    font-size: 0.96rem;
+    font-weight: 800;
+    color: #0f172a;
 }
 
 .history-status-badge {
-    margin-left: 0.35rem;
+    margin-left: 0;
 }
 
 .history-meta-row {
@@ -1442,35 +1575,40 @@
     gap: 0.4rem;
     flex-wrap: wrap;
     align-items: center;
+    margin-top: 0;
 }
 
 .history-card-right {
     text-align: right;
-    flex-shrink: 0;
+    padding-left: 1rem;
+    border-left: 1px solid #e2e8f0;
 }
 
 .history-rem-label {
     display: block;
-    font-size: 0.68rem;
+    font-size: 0.66rem;
     font-weight: 700;
     color: #64748b;
     text-transform: uppercase;
+    letter-spacing: 0.03em;
 }
 
 .history-rem-value {
-    font-size: 1rem;
+    font-size: 1.05rem;
 }
 
 .budget-dates-pill {
+    margin-left: auto;
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    background: #f1f5f9;
+    background: #ffffff;
     border: 1px solid #e2e8f0;
     border-radius: 6px;
     padding: 2px 10px;
     font-size: 0.75rem;
     color: #334155;
+    white-space: nowrap;
 }
 
 .budget-dates-pill strong {
@@ -1483,9 +1621,188 @@
     font-weight: bold;
 }
 
+/* Utilidades de espaciado y estado para Partida Presupuestaria */
+.section-title-flush {
+    margin-bottom: 0;
+}
+
+.icon-gap-sm {
+    margin-right: 0.25rem;
+}
+
+.icon-gap-md {
+    margin-right: 0.5rem;
+}
+
+.budget-section-spaced {
+    margin-top: 1.25rem;
+}
+
+.badge-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.history-header-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+}
+
+.budget-muted-icon {
+    color: #64748b;
+}
+
+.budget-status-current,
+.budget-rem-highlight {
+    color: #059669;
+    font-weight: 700;
+}
+
+.budget-empty-state {
+    padding: 1.5rem 0;
+    text-align: center;
+}
+
+.budget-empty-icon {
+    margin-bottom: 0.5rem;
+    color: #64748b;
+    opacity: 0.5;
+}
+
+.budget-empty-text {
+    margin: 0;
+    color: #64748b;
+}
+
+/* Utilidades del modal Detalle de Acción de Personal */
+.is-hidden {
+    display: none !important;
+}
+
+.action-modal-subtitle {
+    font-size: 0.8rem;
+    color: #64748b;
+}
+
+.action-modal-section-spaced {
+    margin-top: 1rem;
+}
+
+.action-modal-section-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.action-modal-doc-meta {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.action-modal-doc-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.action-modal-doc-sep {
+    color: #94a3b8;
+    padding: 0 0.2rem;
+}
+
+.action-modal-registered-date {
+    display: block;
+    font-size: 0.78rem;
+    color: #64748b;
+    margin-top: 0.25rem;
+}
+
+.action-movement-card {
+    margin: 0;
+}
+
+.action-movement-title-muted {
+    color: #64748b;
+}
+
+.action-movement-row {
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 0.35rem;
+}
+
+.action-movement-label {
+    margin-bottom: 0;
+}
+
+.action-value-strong {
+    font-weight: 700;
+}
+
+.action-modal-block-spaced {
+    margin-bottom: 1rem;
+}
+
+.action-modal-print-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+/* Disposición horizontal de la tarjeta del empleado en el modal */
+#actionDetailModal .employee-card-badge {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+#actionDetailModal .employee-avatar-wrapper {
+    flex-shrink: 0;
+}
+
+#actionDetailModal .employee-card-details {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+}
+
+#actionDetailModal .employee-card-name {
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.25;
+}
+
+/* Los 4 campos de Datos Generales en una sola fila (en desktop) */
+#actionDetailModal .grid-3-cols {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+    align-items: start;
+}
+
+@media (max-width: 768px) {
+    #actionDetailModal .grid-3-cols {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Compactar un poco para que Motivación y Explicación quepan mejor */
+#actionDetailModal .history-log-box {
+    padding: 0.65rem 0.9rem;
+    min-height: auto;
+}
+
+
 /* ==========================================================================
    PESTAÑA: HISTORIA LABORAL / CONTRATOS (BROWN THEME)
    ========================================================================== */
+.contract-tags-spaced {
+    margin-top: 0.45rem;
+}
+
 .history-border {
     border-left: 4px solid #78350f !important;
 }
@@ -1584,12 +1901,15 @@
     gap: 6px;
 }
 
+.contract-download-btn {
+    flex-shrink: 0;
+}
+
 /* Contenedor del Historial de Contratos */
 .contract-history-container {
-    background: #f8fafc;
-    border-radius: 10px;
-    border: 1px solid #e2e8f0;
-    padding: 0.75rem;
+    background: transparent;
+    border: none;
+    padding: 0 0.35rem 0 0;
     max-height: 400px;
     overflow-y: auto;
 }
@@ -1601,20 +1921,92 @@
 }
 
 .contract-history-card {
-    background: #ffffff;
+    background: #f8fafc;
     border: 1px solid #e2e8f0;
+    border-left: 3px solid #cbd5e1;
     border-radius: 8px;
-    padding: 0.9rem 1.25rem;
+    padding: 0.85rem 1.15rem;
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 1rem;
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    transition: background 0.15s ease, border-color 0.15s ease;
 }
 
 .contract-history-card:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    background: #ffffff;
+    border-left-color: #78350f;
+}
+
+/* Modal Detalle de Contrato */
+.contract-modal-subtitle {
+    margin: 0.15rem 0 0 0;
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.82);
+}
+
+.contract-detail-card {
+    padding: 1.25rem;
+}
+
+.contract-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 1.25rem;
+}
+
+.contract-detail-item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.3rem;
+    padding: 0.75rem 0.9rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+
+.contract-detail-label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
+}
+
+.contract-detail-value {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.35;
+}
+
+.contract-detail-doc {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid #e2e8f0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+}
+
+.contract-detail-doc-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.contract-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+}
+
+@media (max-width: 640px) {
+    .contract-detail-grid {
+        grid-template-columns: 1fr;
+    }
 }
 
 /* ==========================================================================
@@ -1761,9 +2153,166 @@
     }
 }
 
+/* Pestaña Permisos */
+.permissions-tab-container {
+    margin-top: 1rem;
+}
+
+.filter-field-grow {
+    flex: 1 1 220px;
+}
+
+.permissions-subheader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin: 1rem 0;
+}
+
+.permissions-period-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #64748b;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.permission-col-center {
+    text-align: center;
+}
+
+.permission-actions-center {
+    justify-content: center;
+}
+
+.permission-date-link {
+    color: #e11d48;
+    font-weight: 700;
+    text-decoration: none;
+    transition: color 0.15s ease;
+}
+
+.permission-date-link:hover {
+    color: #be123c;
+    text-decoration: underline;
+}
+
+.permission-empty-state {
+    text-align: center;
+    padding: 2.5rem 1rem;
+}
+
+.permission-empty-icon {
+    margin-bottom: 0.5rem;
+    color: #64748b;
+    opacity: 0.5;
+}
+
+.permission-empty-text {
+    margin: 0;
+    color: #64748b;
+    font-size: 0.9rem;
+}
+
+/* Pestaña Acciones de Personal */
+
+.actions-section-title {
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.actions-toolbar-spacing {
+    margin-top: 1rem;
+}
+
+.actions-meta-spacing {
+    margin: 1rem 0 0.5rem;
+}
+
+.actions-meta-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #64748b;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.actions-col-center {
+    text-align: center;
+}
+
+.actions-btns-center {
+    justify-content: center;
+}
+
+.actions-number-cell {
+    font-weight: 700;
+    color: #1e293b;
+}
+
+/* Utilidades de pestaña Sanciones */
+.sanctions-section-title {
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.sanctions-container-spaced {
+    margin-top: 1rem;
+}
+
+.sanction-header-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.sanction-desc-spaced {
+    margin: 0.5rem 0 0.25rem;
+}
+
+.sanction-meta-row {
+    margin-top: 0.25rem;
+}
+
+.sanction-meta-text {
+    font-size: 0.82rem;
+    color: #64748b;
+}
+
+.sanction-date-icon {
+    color: #dc2626;
+}
+
+.sanctions-empty-state {
+    text-align: center;
+    padding: 1.5rem 1rem;
+}
+
+.sanctions-empty-icon {
+    margin-bottom: 0.5rem;
+    color: #16a34a;
+    opacity: 0.75;
+}
+
+.sanctions-empty-text {
+    margin: 0;
+    color: #64748b;
+    font-size: 0.9rem;
+}
+
 /* ==========================================================================
    PESTAÑAS: ROLES DE PAGO, HORARIO, TELETRABAJO Y VACACIONES
    ========================================================================== */
+
 .payments-border {
     border-left: 4px solid #16a34a !important;
 }
@@ -1792,7 +2341,60 @@
     color: #0891b2 !important;
 }
 
+/* Utilidades de pestaña Vacaciones */
+.vacation-header-title {
+    gap: 0.45rem;
+}
+
+.vacation-btn-group {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.btn-vacation-gold,
+.btn-vacation-pill-teal,
+.btn-vacation-outline-amber,
+.btn-vacation-outline-teal {
+    gap: 0.35rem;
+}
+
+.vacation-muted-label {
+    font-size: 0.82rem;
+    color: #64748b;
+}
+
+.vacation-bottom-spaced {
+    margin-top: 1rem;
+}
+
+.vacation-header-spaced {
+    margin-bottom: 1rem;
+}
+
+.vacation-legend-spaced {
+    margin-top: 0.5rem;
+}
+
+.vacation-empty-state {
+    text-align: center;
+    padding: 2.5rem 1rem;
+}
+
+.vacation-empty-icon {
+    margin-bottom: 0.5rem;
+    color: #64748b;
+    opacity: 0.5;
+}
+
+.vacation-empty-text {
+    margin: 0;
+    color: #64748b;
+    font-size: 0.9rem;
+}
+
 /* 1. Roles de Pago */
+
 .payments-history-container {
     background: #f8fafc;
     border-radius: 10px;
@@ -1865,7 +2467,62 @@
     font-weight: 800;
 }
 
+/* Utilidades de pestaña Roles de Pago */
+.text-green {
+    color: #16a34a !important;
+}
+
+.payments-section-title {
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.payments-container-spaced {
+    margin-top: 1rem;
+}
+
+.payment-header-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.payment-period-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.payment-breakdown-spaced {
+    margin-top: 0.5rem;
+}
+
+.payment-print-btn {
+    flex-shrink: 0;
+}
+
+.payments-empty-state {
+    text-align: center;
+    padding: 1.5rem 1rem;
+}
+
+.payments-empty-icon {
+    margin-bottom: 0.5rem;
+    color: #64748b;
+    opacity: 0.5;
+}
+
+.payments-empty-text {
+    margin: 0;
+    color: #64748b;
+    font-size: 0.9rem;
+}
+
 /* 2. Horario Laboral */
+
 .schedule-summary-banner {
     background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%);
     border: 1px solid #ddd6fe;
@@ -1901,7 +2558,66 @@
     color: #6b21a8;
 }
 
+/* Utilidades de pestaña Horario Laboral */
+.schedule-banner-spaced {
+    border-left: 4px solid #8b5cf6;
+    margin-bottom: 1.25rem;
+    flex-wrap: wrap;
+}
+
+.schedule-title-flex {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.schedule-period-flush {
+    margin: 0;
+}
+
+.btn-schedule-change {
+    background: #8b5cf6;
+    color: #ffffff;
+    border: none;
+    padding: 0.65rem 1.25rem;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.15s ease;
+    flex-shrink: 0;
+}
+
+.btn-schedule-change:hover {
+    background: #7c3aed;
+    transform: translateY(-1px);
+}
+
+.schedule-empty-state {
+    text-align: center;
+    padding: 3rem 1.5rem;
+    background: #f8fafc;
+    border-radius: 14px;
+    border: 2px dashed #cbd5e1;
+}
+
+.schedule-empty-icon {
+    color: #94a3b8;
+    margin-bottom: 0.75rem;
+}
+
+.schedule-empty-title {
+    margin: 0;
+    color: #64748b;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
 /* 3. Teletrabajo - Alerta */
+
 .alert-telework-readonly {
     background: #eff6ff;
     border: 1px solid #bfdbfe;
@@ -1915,6 +2631,7 @@
 }
 
 /* 4. Vacaciones */
+
 .action-sublabel {
     font-size: 0.72rem;
     font-weight: 700;
@@ -2031,6 +2748,7 @@
    ========================================================================== */
 
 /* Grilla Superior de 3 Columnas */
+
 .vacations-metrics-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2045,6 +2763,7 @@
 }
 
 /* Tarjeta General Superior */
+
 .vacation-top-card {
     background: #ffffff;
     border-radius: 12px;
@@ -2058,19 +2777,21 @@
 }
 
 /* Bordes Superiores de Color */
+
 .border-top-amber {
-    border-top: 3.5px solid #f59e0b !important;
+    border-top: 4px solid #f59e0b !important;
 }
 
 .border-top-teal {
-    border-top: 3.5px solid #0d9488 !important;
+    border-top: 4px solid #0d9488 !important;
 }
 
 .border-top-cyan {
-    border-top: 3.5px solid #06b6d4 !important;
+    border-top: 4px solid #06b6d4 !important;
 }
 
 /* Títulos con Icono */
+
 .vacation-card-header {
     margin-bottom: 0.85rem;
 }
@@ -2098,6 +2819,7 @@
 }
 
 /* Filas de Información */
+
 .vacation-row-metric {
     display: flex;
     justify-content: space-between;
@@ -2134,6 +2856,7 @@
 }
 
 /* Botones Dorados (Horas / Días) */
+
 .btn-vacation-gold {
     background: #f59e0b;
     color: #000000;
@@ -2154,6 +2877,7 @@
 }
 
 /* Botón Pastilla Turquesa (Nueva) */
+
 .btn-vacation-pill-teal {
     background: #ccfbf1;
     color: #0f766e;
@@ -2174,9 +2898,10 @@
 }
 
 /* Botones Outline de Ver Detalle */
+
 .btn-vacation-outline-amber {
     background: transparent;
-    border: 1.5px solid #f59e0b;
+    border: 2px solid #f59e0b;
     color: #d97706;
     font-weight: 700;
     font-size: 0.73rem;
@@ -2194,7 +2919,7 @@
 
 .btn-vacation-outline-teal {
     background: transparent;
-    border: 1.5px solid #0d9488;
+    border: 2px solid #0d9488;
     color: #0d9488;
     font-weight: 700;
     font-size: 0.73rem;
@@ -2211,6 +2936,7 @@
 }
 
 /* Pastillas de Estado General */
+
 .badge-status-available {
     background: #cffafe;
     color: #0891b2;
@@ -2232,6 +2958,7 @@
 }
 
 /* Tarjeta Inferior de Distribución */
+
 .vacation-bottom-card {
     background: #ffffff;
     border-radius: 12px;
@@ -2253,6 +2980,7 @@
 }
 
 /* Panel Donut y Leyenda */
+
 .vacation-chart-panel {
     display: flex;
     flex-direction: column;
@@ -2309,6 +3037,7 @@
 }
 
 /* Panel Derecho de Periodos */
+
 .vacation-periods-panel {
     flex: 1;
     width: 100%;
@@ -2363,6 +3092,7 @@
 }
 
 /* SweetAlert2: Contenedor vertical de acciones en modal de visibilidad */
+
 .swal2-actions-vertical {
     display: flex !important;
     flex-direction: column !important;
@@ -2376,4 +3106,180 @@
     font-size: 0.82rem !important;
     font-weight: 700 !important;
     letter-spacing: 0.03em !important;
+}
+
+/*Auditoria*/
+/* Estructura Flexbox del modal de auditoría */
+#personAuditOverlay .modal-container-xl {
+    display: flex;
+    flex-direction: column;
+    max-height: 90vh;
+    overflow: hidden;
+}
+
+#personAuditOverlay .modal-body-custom {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 1.25rem 1.5rem;
+}
+
+#personAuditOverlay .modal-footer-fixed {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    padding: 1rem 1.5rem;
+    background-color: #ffffff;
+    border-top: 1px solid #e2e8f0;
+}
+
+#personAuditOverlay .modal-subtitle {
+    margin: 0;
+    font-size: 0.85rem;
+    color: #cbd5e1;
+}
+
+/* Barra de filtros */
+.audit-filters-card {
+    margin-bottom: 1rem;
+}
+
+.audit-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.audit-date-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.75rem;
+}
+
+.audit-date-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.audit-filter-label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #64748b;
+}
+
+.audit-date-actions,
+.audit-export-group {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.audit-export-btn {
+    white-space: nowrap;
+    text-decoration: none;
+}
+
+.audit-icon-excel {
+    color: #16a34a;
+}
+
+.audit-search-bar {
+    margin-top: 0.9rem;
+    padding-top: 0.8rem;
+    border-top: 1px solid #e2e8f0;
+}
+
+/* Columnas y estados de la tabla */
+.audit-col-date {
+    width: 185px;
+}
+
+.audit-col-user {
+    min-width: 200px;
+}
+
+.audit-col-ip {
+    width: 140px;
+    text-align: center;
+}
+
+.audit-cell-center {
+    text-align: center;
+}
+
+.audit-user-name {
+    color: #1e293b;
+}
+
+.audit-empty-cell {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: #64748b;
+}
+
+.audit-empty-icon {
+    font-size: 2rem;
+    opacity: 0.4;
+    margin-bottom: 0.5rem;
+    display: block;
+}
+
+.audit-empty-text {
+    margin: 0;
+    font-size: 0.85rem;
+}
+
+.btn-inline-icon {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+#initialCalcOverlay .modal-container-large {
+    display: flex;
+    flex-direction: column;
+    max-height: 90vh;
+    width: min(1080px, 95vw);
+    overflow: hidden;
+}
+
+#initialCalcOverlay .modal-header,
+#initialCalcOverlay .modal-footer-fixed {
+    flex-shrink: 0;
+}
+
+#initialCalcOverlay .initial-calc-form {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+
+#initialCalcOverlay .modal-body-custom {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+#initialCalcOverlay .modal-footer-fixed {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.9rem 1.5rem;
+    border-top: 1px solid #e2e8f0;
+    background: #ffffff;
+}
+
+#initialCalcOverlay .period-row-excluded {
+    opacity: 0.48;
+    text-decoration: line-through;
+    background-color: #f8fafc;
 }

@@ -23,7 +23,15 @@ from django.views.generic import ListView, TemplateView, CreateView, UpdateView,
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
 from xhtml2pdf import pisa
-
+from core.exceptions import DomainError
+from .services import (
+    calculate_available_days_for_month,
+    get_vacation_regime_info,
+    resolve_schedule_discrepancy,
+    resolve_scheduling_hierarchy,
+    preview_initial_vacation_calculation,
+    confirm_initial_vacation_calculation,
+)
 from budget.models import BudgetLine
 from contract.models import ManagementPeriod
 from core.models import SystemConfiguration
@@ -788,6 +796,79 @@ class CreateDayPermitVacationView(LoginRequiredMixin, FormView):
             'message': 'Por favor corrija los errores en el formulario',
             'errors': errors
         }, status=400)
+
+
+class InitialCalculationPreviewView(LoginRequiredMixin, PermissionRequiredMixin, View):
+    permission_required = 'vacation.add_employeevacationbalance'
+    template_name = 'vacation/modals/modal_first_calculation_preview.html'
+
+    def get(self, request, employee_id):
+        employee = get_object_or_404(
+            Employee.objects.select_related('person', 'employment_status', 'institutional_data'),
+            pk=employee_id,
+        )
+        try:
+            preview = preview_initial_vacation_calculation(employee)
+        except DomainError as exc:
+            return render(request, self.template_name, {
+                'employee': employee,
+                'error_message': str(exc),
+            })
+
+        form = InitialCalculationConfirmForm(suggested=preview)
+        return render(request, self.template_name, {
+            'employee': employee,
+            'preview': preview,
+            'form': form,
+            'action_url': reverse('vacation:initial_calc_confirm', kwargs={'employee_id': employee.id}),
+        })
+
+
+class InitialCalculationConfirmView(LoginRequiredMixin, PermissionRequiredMixin, View):
+    permission_required = 'vacation.add_employeevacationbalance'
+
+    def post(self, request, employee_id):
+        employee = get_object_or_404(
+            Employee.objects.select_related('person', 'employment_status', 'institutional_data'),
+            pk=employee_id,
+        )
+        try:
+            preview = preview_initial_vacation_calculation(employee)
+        except DomainError as exc:
+            return JsonResponse({'ok': False, 'success': False, 'message': str(exc)}, status=400)
+
+        form = InitialCalculationConfirmForm(request.POST, suggested=preview)
+        if not form.is_valid():
+            errors = {k: v[0] for k, v in form.errors.items()}
+            return JsonResponse({
+                'ok': False,
+                'success': False,
+                'message': 'Por favor revise los errores del formulario.',
+                'errors': errors,
+            }, status=400)
+
+        try:
+            balance = confirm_initial_vacation_calculation(
+                employee=employee,
+                actor=request.user,
+                carried_over_days=form.cleaned_data['carried_over_days'],
+                accrued_days=form.cleaned_data['accrued_days'],
+                current_permit_days=form.cleaned_data['current_permit_days'],
+                adjustment_note=form.cleaned_data['adjustment_note'],
+            )
+            return JsonResponse({
+                'ok': True,
+                'success': True,
+                'message': f'Saldo inicial registrado para el periodo {balance.period.name}.',
+                'redirect_url': reverse('vacation:employee_vacation_detail', kwargs={'employee_id': employee.id}),
+            })
+        except DomainError as exc:
+            return JsonResponse({
+                'ok': False,
+                'success': False,
+                'message': str(exc),
+                'errors': {exc.field: str(exc)} if getattr(exc, 'field', None) else None,
+            }, status=400)
 
 
 class EmployeePermitListView(LoginRequiredMixin, TemplateView):

@@ -1,8 +1,8 @@
 <!-- 1. CONTRATO VIGENTE -->
 <div class="info-box-styled history-border">
     <div class="card-header-flex">
-        <h6 class="section-title mb-0">
-            <i class="fa-solid fa-file-contract text-brown me-2"></i> CONTRATO VIGENTE
+        <h6 class="section-title section-title-flush">
+            <i class="fa-solid fa-file-contract text-brown icon-gap-md"></i> CONTRATO VIGENTE
         </h6>
         {% if current_contract %}
             <span class="badge badge-green">ACTIVO</span>
@@ -12,26 +12,26 @@
     </div>
 
     {% if current_contract %}
-        <div class="contract-current-layout mt-3">
+        <div class="contract-current-layout">
             <div class="contract-main-data">
-                <div class="d-flex align-items-center gap-2 flex-wrap">
+                <div class="history-header-row">
                     <button type="button"
                             class="contract-title-link"
-                            onclick="openAjaxModal('{% url 'employee:contract_detail_modal' current_contract.id %}')"
+                            data-modal-url="{% url 'employee:contract_detail_modal' current_contract.id %}"
                             title="Ver detalle del contrato">
                         {{ current_contract.position_name }}
                     </button>
                 </div>
 
-                <div class="contract-tags-group mt-2">
+                <div class="contract-tags-group contract-tags-spaced">
                     <span class="badge badge-blue">
-                        <i class="fa-solid fa-file-signature me-1"></i> {{ current_contract.contract_type_name|default:"Tipo no especificado" }}
+                        <i class="fa-solid fa-file-signature icon-gap-sm"></i> {{ current_contract.contract_type_name|default:"Tipo no especificado" }}
                     </span>
                     <span class="badge badge-gray">
-                        <i class="fa-solid fa-building me-1"></i> {{ current_contract.administrative_unit|default:"Sin unidad asignada" }}
+                        <i class="fa-solid fa-building icon-gap-sm"></i> {{ current_contract.administrative_unit|default:"Sin unidad asignada" }}
                     </span>
                     {% if current_contract.document_number %}
-                        <span class="badge badge-gray font-monospace">
+                        <span class="badge badge-gray badge-mono">
                             N° {{ current_contract.document_number }}
                         </span>
                     {% endif %}
@@ -47,7 +47,7 @@
                 <div class="contract-dates-box">
                     <span class="contract-dates-label">Vigencia del Contrato</span>
                     <div class="contract-dates-range">
-                        <i class="fa-regular fa-calendar-days text-muted me-1"></i>
+                        <i class="fa-regular fa-calendar-days budget-muted-icon icon-gap-sm"></i>
                         <span>{{ current_contract.start_date|default:"—" }}</span>
                         <span class="dates-separator">→</span>
                         <span>
@@ -66,95 +66,94 @@
                        target="_blank"
                        download
                        title="Descargar documento firmado">
-                        <i class="fa-solid fa-file-pdf me-1"></i> DESCARGAR
+                        <i class="fa-solid fa-file-pdf icon-gap-sm"></i> DESCARGAR
                     </a>
                 {% endif %}
             </div>
         </div>
     {% else %}
-        <div class="empty-state-notice py-4">
-            <i class="fa-solid fa-file-circle-xmark fa-2x mb-2 text-secondary opacity-50"></i>
-            <p class="mb-0 text-muted">No se registra un contrato laboral vigente para este servidor.</p>
+        <div class="empty-state-notice budget-empty-state">
+            <i class="fa-solid fa-file-circle-xmark fa-2x budget-empty-icon"></i>
+            <p class="budget-empty-text">No se registra un contrato laboral vigente para este servidor.</p>
         </div>
     {% endif %}
 </div>
 
 <!-- 2. HISTORIAL DE CONTRATOS ANTERIORES -->
-<div class="info-box-styled history-border mt-3">
+<div class="info-box-styled history-border budget-section-spaced">
     <h6 class="section-title">
-        <i class="fa-solid fa-clock-rotate-left text-brown me-2"></i> HISTORIAL DE CONTRATOS Y PERÍODOS
+        <i class="fa-solid fa-clock-rotate-left text-brown icon-gap-md"></i> HISTORIAL DE CONTRATOS Y PERÍODOS
     </h6>
 
     <div class="contract-history-container">
-        {% if contract_history and contract_history|length > 0 %}
-            <div class="contract-timeline-list">
-                {% for c in contract_history %}
-                    <div class="contract-history-card">
-                        <!-- Columna Izquierda: Puesto, Número y Etiquetas -->
-                        <div class="history-card-left">
-                            <div class="d-flex align-items-center gap-2 flex-wrap">
-                                <button type="button"
-                                        class="contract-title-link"
-                                        onclick="openAjaxModal('{% url 'employee:contract_detail_modal' c.id %}')"
-                                        title="Ver detalle del contrato">
-                                    {{ c.position_name }}
-                                </button>
-                            </div>
-
-                            <div class="history-meta-row mt-2">
-                                <span class="badge badge-blue">
-                                    {{ c.contract_type_name|default:"Contrato" }}
-                                </span>
-                                <span class="badge badge-gray">
-                                    {{ c.administrative_unit|default:"Sin Unidad" }}
-                                </span>
-                                {% if c.status_name %}
-                                    <span class="badge badge-gray">{{ c.status_name }}</span>
-                                {% endif %}
-                                {% if c.document_number %}
-                                    <span class="badge badge-gray font-monospace">
-                                        N° {{ c.document_number }}
-                                    </span>
-                                {% endif %}
-                            </div>
+        <div class="contract-timeline-list">
+            {% for c in contract_history %}
+                <div class="contract-history-card">
+                    <!-- Columna Izquierda: Puesto, Número y Etiquetas -->
+                    <div class="history-card-left">
+                        <div class="history-header-row">
+                            <button type="button"
+                                    class="contract-title-link"
+                                    data-modal-url="{% url 'employee:contract_detail_modal' c.id %}"
+                                    title="Ver detalle del contrato">
+                                {{ c.position_name }}
+                            </button>
                         </div>
 
-                        <!-- Columna Derecha: Cuadrito de Vigencia + Botón Descarga -->
-                        <div class="contract-side-actions">
-                            <div class="contract-dates-box">
-                                <span class="contract-dates-label">Período de Contrato</span>
-                                <div class="contract-dates-range">
-                                    <i class="fa-regular fa-calendar-days text-muted me-1"></i>
-                                    <span>{{ c.start_date|default:"—" }}</span>
-                                    <span class="dates-separator">→</span>
-                                    <span>
-                                        {% if c.end_date %}
-                                            {{ c.end_date }}
-                                        {% else %}
-                                            <strong class="text-brown">Actualidad</strong>
-                                        {% endif %}
-                                    </span>
-                                </div>
-                            </div>
-
-                            {% if c.signed_document_url %}
-                                <a href="{{ c.signed_document_url }}"
-                                   class="btn-blue-circle flex-shrink-0"
-                                   target="_blank"
-                                   download
-                                   title="Descargar contrato firmado en PDF">
-                                    <i class="fa-solid fa-download"></i>
-                                </a>
+                        <div class="history-meta-row">
+                            <span class="badge badge-blue">
+                                {{ c.contract_type_name|default:"Contrato" }}
+                            </span>
+                            <span class="badge badge-gray">
+                                {{ c.administrative_unit|default:"Sin Unidad" }}
+                            </span>
+                            {% if c.status_name %}
+                                <span class="badge badge-gray">{{ c.status_name }}</span>
+                            {% endif %}
+                            {% if c.document_number %}
+                                <span class="badge badge-gray badge-mono">
+                                    N° {{ c.document_number }}
+                                </span>
                             {% endif %}
                         </div>
                     </div>
-                {% endfor %}
-            </div>
-        {% else %}
-            <div class="empty-state-notice py-4">
-                <i class="fa-solid fa-folder-open fa-2x mb-2 text-secondary opacity-50"></i>
-                <p class="mb-0 text-muted">No existen contratos o períodos laborales registrados anteriormente.</p>
-            </div>
-        {% endif %}
+
+                    <!-- Columna Derecha: Cuadrito de Vigencia + Botón Descarga -->
+                    <div class="contract-side-actions">
+                        <div class="contract-dates-box">
+                            <span class="contract-dates-label">Período de Contrato</span>
+                            <div class="contract-dates-range">
+                                <i class="fa-regular fa-calendar-days budget-muted-icon icon-gap-sm"></i>
+                                <span>{{ c.start_date|default:"—" }}</span>
+                                <span class="dates-separator">→</span>
+                                <span>
+                                    {% if c.end_date %}
+                                        {{ c.end_date }}
+                                    {% else %}
+                                        <strong class="text-brown">Actualidad</strong>
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </div>
+
+                        {% if c.signed_document_url %}
+                            <a href="{{ c.signed_document_url }}"
+                               class="btn-blue-circle contract-download-btn"
+                               target="_blank"
+                               download
+                               title="Descargar contrato firmado en PDF">
+                                <i class="fa-solid fa-download"></i>
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            {% empty %}
+                <div class="empty-state-notice budget-empty-state">
+                    <i class="fa-solid fa-folder-open fa-2x budget-empty-icon"></i>
+                    <p class="budget-empty-text">No existen contratos o períodos laborales registrados
+                        anteriormente.</p>
+                </div>
+            {% endfor %}
+        </div>
     </div>
 </div>

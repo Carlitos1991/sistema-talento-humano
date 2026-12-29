@@ -1,5 +1,5 @@
 {% load l10n %}
-<!-- PESTAÑA: VACACIONES Y LIQUIDACIONES (ESTILO OFICIAL EXACTO) -->
+<!-- PESTAÑA: VACACIONES Y LIQUIDACIONES -->
 
 <!-- FILA SUPERIOR: 3 TARJETAS DE MÉTRICAS -->
 <div class="vacations-metrics-grid">
@@ -8,7 +8,8 @@
     <div class="vacation-top-card border-top-amber">
         <div class="vacation-card-header">
             <h6 class="vacation-header-title text-amber">
-                <i class="fa-solid fa-clock me-1"></i> PERMISOS
+                <i class="fa-solid fa-clock"></i>
+                <span>PERMISOS</span>
             </h6>
         </div>
 
@@ -21,14 +22,24 @@
 
         <div class="vacation-row-action">
             <span class="metric-label">GENERAR:</span>
-            <div class="d-flex gap-2">
-                <button type="button" class="btn-vacation-gold" onclick="openHourPermitModal({{ employee_profile.id }})"
-                        title="Permisos por Horas" {% if not employee_profile %}disabled{% endif %}>
-                    <i class="fas fa-clock me-1"></i> Horas
+            <div class="vacation-btn-group">
+                <button type="button"
+                        class="btn-vacation-gold"
+                        data-open-hour-permit
+                        data-employee-id="{{ employee_profile.id|default:'' }}"
+                        title="Permisos por Horas"
+                        {% if not employee_profile %}disabled{% endif %}>
+                    <i class="fas fa-clock"></i>
+                    <span>Horas</span>
                 </button>
-                <button type="button" class="btn-vacation-gold" onclick="openDayPermitModal({{ employee_profile.id }})"
-                        title="Permisos por Días" {% if not employee_profile %}disabled{% endif %}>
-                    <i class="fas fa-calendar me-1"></i> Días
+                <button type="button"
+                        class="btn-vacation-gold"
+                        data-open-day-permit
+                        data-employee-id="{{ employee_profile.id|default:'' }}"
+                        title="Permisos por Días"
+                        {% if not employee_profile %}disabled{% endif %}>
+                    <i class="fas fa-calendar"></i>
+                    <span>Días</span>
                 </button>
             </div>
         </div>
@@ -36,12 +47,15 @@
         <div class="vacation-row-action">
             <span class="metric-label">LISTADO:</span>
             {% if vacation_balances and vacation_balances|length > 0 %}
-                <button type="button" class="btn-vacation-outline-amber" data-open-permit-history
+                <button type="button"
+                        class="btn-vacation-outline-amber"
+                        data-open-permit-history
                         data-balance-id="{{ vacation_balances.0.id }}">
-                    <i class="fa-solid fa-list-ul me-1"></i> Ver detalle
+                    <i class="fa-solid fa-list-ul"></i>
+                    <span>Ver detalle</span>
                 </button>
             {% else %}
-                <span class="text-muted small">Sin periodos</span>
+                <span class="vacation-muted-label">Sin periodos</span>
             {% endif %}
         </div>
     </div>
@@ -50,7 +64,8 @@
     <div class="vacation-top-card border-top-teal">
         <div class="vacation-card-header">
             <h6 class="vacation-header-title text-teal">
-                <i class="fa-solid fa-plane-departure me-1"></i> LIQUIDACIONES
+                <i class="fa-solid fa-plane-departure"></i>
+                <span>LIQUIDACIONES</span>
             </h6>
         </div>
 
@@ -63,22 +78,29 @@
 
         <div class="vacation-row-action">
             <span class="metric-label">LIQUIDAR:</span>
-            <button type="button" class="btn-vacation-pill-teal"
-                    onclick="openLiquidationModal({{ employee_profile.id }})" title="Nueva Liquidación"
+            <button type="button"
+                    class="btn-vacation-pill-teal"
+                    data-open-liquidation
+                    data-employee-id="{{ employee_profile.id|default:'' }}"
+                    title="Nueva Liquidación"
                     {% if not employee_profile %}disabled{% endif %}>
-                <i class="fa-solid fa-file-circle-plus me-1"></i> Nueva
+                <i class="fa-solid fa-file-circle-plus"></i>
+                <span>Nueva</span>
             </button>
         </div>
 
         <div class="vacation-row-action">
             <span class="metric-label">LISTADO:</span>
             {% if vacation_balances and vacation_balances|length > 0 %}
-                <button type="button" class="btn-vacation-outline-teal"
-                        onclick="openVacationHistoryModal({{ vacation_balances.0.id }})">
-                    <i class="fa-solid fa-file-lines me-1"></i> Ver detalle
+                <button type="button"
+                        class="btn-vacation-outline-teal"
+                        data-open-vacation-history
+                        data-balance-id="{{ vacation_balances.0.id }}">
+                    <i class="fa-solid fa-file-lines"></i>
+                    <span>Ver detalle</span>
                 </button>
             {% else %}
-                <span class="text-muted small">Sin periodos</span>
+                <span class="vacation-muted-label">Sin periodos</span>
             {% endif %}
         </div>
     </div>
@@ -87,7 +109,8 @@
     <div class="vacation-top-card border-top-cyan">
         <div class="vacation-card-header">
             <h6 class="vacation-header-title text-cyan">
-                <i class="fa-solid fa-piggy-bank me-1"></i> SALDO ACTUAL
+                <i class="fa-solid fa-piggy-bank"></i>
+                <span>SALDO ACTUAL</span>
             </h6>
         </div>
 
@@ -98,7 +121,17 @@
             </span>
         </div>
 
-        <div class="vacation-row-action spacer-action"></div>
+        <div class="vacation-row-action{% if vacation_balances %} spacer-action{% endif %}">
+            {% if employee_profile and not vacation_balances %}
+                <span class="metric-label">INICIALIZAR:</span>
+                <button type="button"
+                        class="btn-success btn-inline-icon"
+                        data-modal-url="{% url 'vacation:initial_calc_preview' employee_profile.id %}">
+                    <i class="fa-solid fa-calculator"></i>
+                    <span>Primer Cálculo</span>
+                </button>
+            {% endif %}
+        </div>
 
         <div class="vacation-row-action">
             <span class="metric-label">ESTADO GENERAL:</span>
@@ -113,10 +146,11 @@
 </div>
 
 <!-- FILA INFERIOR: DISTRIBUCIÓN Y PERIODOS VACACIONALES -->
-<div class="vacation-bottom-card border-top-teal mt-3">
-    <div class="vacation-card-header mb-3">
+<div class="vacation-bottom-card border-top-teal vacation-bottom-spaced">
+    <div class="vacation-card-header vacation-header-spaced">
         <h6 class="vacation-header-title text-teal">
-            <i class="fa-solid fa-calendar-days me-1"></i> DISTRIBUCIÓN Y PERIODOS VACACIONALES
+            <i class="fa-solid fa-calendar-days"></i>
+            <span>DISTRIBUCIÓN Y PERIODOS VACACIONALES</span>
         </h6>
     </div>
 
@@ -132,7 +166,7 @@
                         width="160" height="160"></canvas>
             </div>
 
-            <div class="vacation-legend-list mt-2">
+            <div class="vacation-legend-list vacation-legend-spaced">
                 <div class="legend-item">
                     <span class="dot-square bg-cyan"></span>
                     <span>Saldo: <strong>{% localize off %}
@@ -183,77 +217,11 @@
                     {% endfor %}
                 </div>
             {% else %}
-                <div class="empty-state-notice py-5">
-                    <i class="fa-solid fa-box-open fa-2x mb-2 text-secondary opacity-50"></i>
-                    <p class="mb-0 text-muted">No hay saldos vacacionales registrados para este empleado.</p>
+                <div class="vacation-empty-state">
+                    <i class="fa-solid fa-box-open fa-2x vacation-empty-icon"></i>
+                    <p class="vacation-empty-text">No hay saldos vacacionales registrados para este empleado.</p>
                 </div>
             {% endif %}
         </div>
     </div>
 </div>
-
-<script>
-    (function () {
-        if (window.__employeeVacationPermitHistoryBound) return;
-
-        function showError(message) {
-            if (window.Swal) {
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Error',
-                    text: message,
-                    confirmButtonColor: '#1e40af'
-                });
-                return;
-            }
-            alert(message);
-        }
-
-        function openHistory(balanceId) {
-            if (!balanceId) {
-                showError('No se pudo identificar el periodo para consultar el historial.');
-                return;
-            }
-
-            fetch(`/vacation/requests/permit-history/${balanceId}/`, {
-                headers: {'X-Requested-With': 'XMLHttpRequest'}
-            })
-                .then((response) => {
-                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-                    return response.text();
-                })
-                .then((html) => {
-                    let modalContainer = document.getElementById('permitHistoryModalContainer');
-                    if (!modalContainer) {
-                        modalContainer = document.createElement('div');
-                        modalContainer.id = 'permitHistoryModalContainer';
-                        document.body.appendChild(modalContainer);
-                    } else if (modalContainer.parentElement !== document.body) {
-                        document.body.appendChild(modalContainer);
-                    }
-
-                    modalContainer.innerHTML = html;
-                    const overlay = document.getElementById('permitHistoryModalOverlay');
-                    if (overlay) {
-                        overlay.style.display = 'flex';
-                        document.body.classList.add('modal-open');
-                        return;
-                    }
-                    throw new Error('No se encontró el modal del historial en la respuesta.');
-                })
-                .catch(() => {
-                    showError('No se pudo cargar el historial de permisos.');
-                });
-        }
-
-        document.addEventListener('click', function (event) {
-            const trigger = event.target.closest && event.target.closest('[data-open-permit-history]');
-            if (!trigger) return;
-            event.preventDefault();
-            openHistory(trigger.dataset.balanceId);
-        });
-
-        window.__employeeVacationPermitHistoryBound = true;
-        window.openEmployeePermitHistoryModal = openHistory;
-    })();
-</script>

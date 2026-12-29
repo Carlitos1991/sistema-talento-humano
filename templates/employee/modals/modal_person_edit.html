@@ -205,19 +205,18 @@
                         </div>
                     </div>
                 </div>
-
-                <!-- 4. SALUD E INCLUSIÓN (Toggles de Accordion Vanilla) -->
+                <!-- 4. SALUD E INCLUSIÓN -->
                 <div class="form-section-card">
                     <h6 class="section-title"><i class="fa-solid fa-hands-holding-circle"></i> Salud e Inclusión</h6>
-                    <div style="display: flex; flex-direction: column; gap: 1rem;">
+                    <div class="health-toggles-list">
 
                         <!-- Discapacidad -->
-                        <div class="w-100">
+                        <div class="health-toggle-item">
                             <div class="toggle-header {% if form.has_disability.value %}active-header{% endif %}"
                                  onclick="toggleAccordionSection('toggle-disability')">
-                                <span class="d-flex align-items-center gap-2 font-weight-700 text-secondary">
-                                    <i class="fa-brands fa-accessible-icon text-primary"></i> ¿Tiene Discapacidad?
-                                </span>
+                <span class="toggle-header-label">
+                    <i class="fa-brands fa-accessible-icon"></i> ¿Tiene Discapacidad?
+                </span>
                                 <label class="switch-wrapper" onclick="event.stopPropagation()">
                                     <input type="checkbox" name="has_disability" id="id_has_disability"
                                            class="switch-input switch-green"
@@ -232,7 +231,7 @@
                                  class="toggle-content {% if not form.has_disability.value %}hidden{% endif %}">
                                 <div class="grid-2-cols grid-compact">
                                     <div class="form-group">
-                                        <label class="form-label small">Tipo</label>
+                                        <label class="form-label">Tipo</label>
                                         <select name="disability_type" class="input-field select2-field">
                                             <option value="">-- Seleccione --</option>
                                             {% for dt in disability_types %}
@@ -242,7 +241,7 @@
                                         </select>
                                     </div>
                                     <div class="form-group">
-                                        <label class="form-label small">Porcentaje (%)</label>
+                                        <label class="form-label">Porcentaje (%)</label>
                                         <input type="number" name="disability_percentage"
                                                value="{{ form.disability_percentage.value|default:'' }}"
                                                class="input-field">
@@ -252,12 +251,12 @@
                         </div>
 
                         <!-- Enfermedad Catastrófica -->
-                        <div class="w-100">
+                        <div class="health-toggle-item">
                             <div class="toggle-header {% if form.has_catastrophic_illness.value %}active-header{% endif %}"
                                  onclick="toggleAccordionSection('toggle-catastrophic')">
-                                <span class="d-flex align-items-center gap-2 font-weight-700 text-secondary">
-                                    <i class="fa-solid fa-heart-pulse text-danger"></i> ¿Enfermedad Catastrófica?
-                                </span>
+                <span class="toggle-header-label">
+                    <i class="fa-solid fa-heart-pulse"></i> ¿Enfermedad Catastrófica?
+                </span>
                                 <label class="switch-wrapper" onclick="event.stopPropagation()">
                                     <input type="checkbox" name="has_catastrophic_illness"
                                            id="id_has_catastrophic_illness" class="switch-input switch-red"
@@ -270,18 +269,18 @@
                             </div>
                             <div id="toggle-catastrophic"
                                  class="toggle-content {% if not form.has_catastrophic_illness.value %}hidden{% endif %}">
-                                <textarea name="catastrophic_illness_description" class="input-field uppercase-input"
-                                          placeholder="Describa la enfermedad...">{{ form.catastrophic_illness_description.value|default:'' }}</textarea>
+                <textarea name="catastrophic_illness_description" class="input-field uppercase-input"
+                          placeholder="Describa la enfermedad...">{{ form.catastrophic_illness_description.value|default:'' }}</textarea>
                             </div>
                         </div>
 
                         <!-- Sustituto -->
-                        <div class="w-100">
+                        <div class="health-toggle-item">
                             <div class="toggle-header {% if form.is_substitute.value %}active-header{% endif %}"
                                  onclick="toggleAccordionSection('toggle-substitute')">
-                                <span class="d-flex align-items-center gap-2 font-weight-700 text-secondary">
-                                    <i class="fa-solid fa-people-arrows text-success"></i> ¿Es Sustituto?
-                                </span>
+                <span class="toggle-header-label">
+                    <i class="fa-solid fa-people-arrows"></i> ¿Es Sustituto?
+                </span>
                                 <label class="switch-wrapper" onclick="event.stopPropagation()">
                                     <input type="checkbox" name="is_substitute" id="id_is_substitute"
                                            class="switch-input switch-blue"
@@ -294,21 +293,21 @@
                             </div>
                             <div id="toggle-substitute"
                                  class="toggle-content {% if not form.is_substitute.value %}hidden{% endif %}">
-                                <div class="grid-3-cols grid-compact mb-2">
+                                <div class="grid-3-cols grid-compact">
                                     <div class="form-group">
-                                        <label class="form-label small">ID Familiar</label>
+                                        <label class="form-label">ID Familiar</label>
                                         <input type="text" name="substitute_family_member_id"
                                                value="{{ form.substitute_family_member_id.value|default:'' }}"
                                                class="input-field">
                                     </div>
                                     <div class="form-group">
-                                        <label class="form-label small">Nombre Familiar</label>
+                                        <label class="form-label">Nombre Familiar</label>
                                         <input type="text" name="substitute_family_member_name"
                                                value="{{ form.substitute_family_member_name.value|default:'' }}"
                                                class="input-field uppercase-input">
                                     </div>
                                     <div class="form-group">
-                                        <label class="form-label small">Parentesco</label>
+                                        <label class="form-label">Parentesco</label>
                                         <select name="substitute_family_member_relationship"
                                                 class="input-field select2-field">
                                             <option value="">-- Seleccione --</option>
@@ -321,7 +320,7 @@
                                 </div>
                                 <div class="grid-2-cols grid-compact">
                                     <div class="form-group">
-                                        <label class="form-label small">Discapacidad Familiar</label>
+                                        <label class="form-label">Discapacidad Familiar</label>
                                         <select name="substitute_family_member_disability_type"
                                                 class="input-field select2-field">
                                             <option value="">-- Seleccione --</option>
@@ -332,7 +331,7 @@
                                         </select>
                                     </div>
                                     <div class="form-group">
-                                        <label class="form-label small">Porcentaje (%)</label>
+                                        <label class="form-label">Porcentaje (%)</label>
                                         <input type="number" name="substitute_family_member_disability_percentage"
                                                value="{{ form.substitute_family_member_disability_percentage.value|default:'' }}"
                                                class="input-field">
@@ -343,7 +342,6 @@
 
                     </div>
                 </div>
-
             </div>
 
             <!-- FOOTER FIJO -->

@@ -63,6 +63,26 @@ class EmployeeVacationBalance(models.Model):
     created_at = models.DateTimeField(verbose_name='Fecha creación', auto_now_add=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, verbose_name='Creado por',
                                    null=True, blank=True)
+    carried_over_days = models.DecimalField(
+        max_digits=5, decimal_places=2, default=Decimal('0.00'),
+        verbose_name='Saldo Anterior Acumulado',
+    )
+    accrued_days = models.DecimalField(
+        max_digits=5, decimal_places=2, default=Decimal('0.00'),
+        verbose_name='Devengado Ciclo Actual',
+    )
+    current_permit_days = models.DecimalField(
+        max_digits=5, decimal_places=2, default=Decimal('0.00'),
+        verbose_name='Permisos Ciclo Actual',
+    )
+    last_accrual_month = models.DateField(
+        null=True, blank=True,
+        verbose_name='Último Mes Acreditado',
+    )
+    is_liquidation_eligible = models.BooleanField(
+        default=False,
+        verbose_name='Elegible para Liquidación',
+    )
 
     class Meta:
         ordering = ['-pk']
@@ -76,6 +96,13 @@ class EmployeeVacationBalance(models.Model):
     @property
     def days_int(self):
         return int(self.balance_days)
+
+    @property
+    def current_available_for_permits(self):
+        return max(
+            (self.accrued_days or Decimal('0.00')) - (self.current_permit_days or Decimal('0.00')),
+            Decimal('0.00'),
+        )
 
     @property
     def hours_int(self):
@@ -333,3 +360,67 @@ class ScheduleDiscrepancyRequest(models.Model):
 
     def __str__(self):
         return f"{self.get_request_type_display()} - {self.employee} ({self.get_status_display()})"
+
+
+class VacationNotification(models.Model):
+    class NotificationType(models.TextChoices):
+        EXPIRATION_WARNING = 'EXPIRATION_WARNING', _('Próximo a cumplir 2 periodos / pérdida de días')
+        SCHEDULE_REMINDER = 'SCHEDULE_REMINDER', _('Recordatorio de vacación planificada')
+
+    employee = models.ForeignKey(
+        Employee,
+        on_delete=models.PROTECT,
+        related_name='vacation_notifications',
+        verbose_name='Empleado',
+    )
+    balance = models.ForeignKey(
+        EmployeeVacationBalance,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name='notifications',
+        verbose_name='Saldo Vacacional',
+    )
+    schedule_item = models.ForeignKey(
+        VacationScheduleItem,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name='notifications',
+        verbose_name='Ítem de Cronograma',
+    )
+    notification_type = models.CharField(
+        max_length=30,
+        choices=NotificationType.choices,
+        verbose_name='Tipo de Notificación',
+    )
+    days_at_risk = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        default=Decimal('0.00'),
+        verbose_name='Días en Riesgo',
+    )
+    target_date = models.DateField(verbose_name='Fecha Objetivo / Vencimiento')
+    message = models.TextField(verbose_name='Mensaje')
+    is_read = models.BooleanField(default=False, verbose_name='Leída')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'Notificación de Vacaciones'
+        verbose_name_plural = 'Notificaciones de Vacaciones'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['employee', 'balance', 'notification_type', 'target_date'],
+                condition=models.Q(balance__isnull=False),
+                name='unique_balance_vacation_notification',
+            ),
+            models.UniqueConstraint(
+                fields=['employee', 'schedule_item', 'notification_type', 'target_date'],
+                condition=models.Q(schedule_item__isnull=False),
+                name='unique_schedule_vacation_notification',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.employee} - {self.get_notification_type_display()} ({self.target_date})'

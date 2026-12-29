@@ -1,8 +1,9 @@
 <!-- PESTAÑA: SANCIONES DISCIPLINARIAS -->
 <div class="info-box-styled sanctions-border">
     <div class="card-header-flex">
-        <h6 class="section-title mb-0">
-            <i class="fa-solid fa-scale-balanced text-slate me-2"></i> HISTORIAL DE SANCIONES DISCIPLINARIAS
+        <h6 class="section-title sanctions-section-title">
+            <i class="fa-solid fa-scale-balanced text-slate"></i>
+            <span>HISTORIAL DE SANCIONES DISCIPLINARIAS</span>
         </h6>
         {% if sanctions_history and sanctions_history|length > 0 %}
             <span class="badge badge-red">{{ sanctions_history|length }} REGISTRADA{{ sanctions_history|length|pluralize:"S" }}</span>
@@ -11,13 +12,13 @@
         {% endif %}
     </div>
 
-    <div class="sanctions-history-container mt-3">
+    <div class="sanctions-history-container sanctions-container-spaced">
         {% if sanctions_history and sanctions_history|length > 0 %}
             <div class="sanctions-timeline-list">
                 {% for s in sanctions_history %}
                     <div class="sanction-history-card">
                         <div class="sanction-card-left">
-                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <div class="sanction-header-row">
                                 <span class="sanction-title">{{ s.type|default:"Sanción Disciplinaria" }}</span>
                                 <span class="badge {% if s.severity_code == 'ADMINISTRATIVE_SUMMARY' or s.severity_code == 'GRAVE' %}badge-red{% elif s.severity_code == 'VERBAL_WARNING' or s.severity_code == 'LEVE' %}badge-amber{% else %}badge-gray{% endif %}">
                                     {{ s.severity|default:"Severidad no especificada" }}
@@ -25,13 +26,13 @@
                             </div>
 
                             {% if s.description %}
-                                <p class="sanction-description mt-2 mb-1">
+                                <p class="sanction-description sanction-desc-spaced">
                                     {{ s.description }}
                                 </p>
                             {% endif %}
 
-                            <div class="sanction-meta-row mt-1">
-                                <span class="text-muted small">
+                            <div class="sanction-meta-row">
+                                <span class="sanction-meta-text">
                                     <strong>Base Legal / Motivo:</strong> {{ s.reason|default:"No especificado" }}
                                 </span>
                             </div>
@@ -40,8 +41,8 @@
                         <div class="sanction-card-right">
                             <div class="contract-dates-box">
                                 <span class="contract-dates-label">Fecha de Sanción</span>
-                                <div class="contract-dates-range font-monospace">
-                                    <i class="fa-regular fa-calendar-xmark text-danger me-1"></i>
+                                <div class="contract-dates-range badge-mono">
+                                    <i class="fa-regular fa-calendar-xmark sanction-date-icon"></i>
                                     <span>{{ s.date|date:"d/m/Y"|default:"—" }}</span>
                                 </div>
                             </div>
@@ -50,9 +51,9 @@
                 {% endfor %}
             </div>
         {% else %}
-            <div class="empty-state-notice py-4">
-                <i class="fa-solid fa-shield-heart fa-2x mb-2 text-success opacity-75"></i>
-                <p class="mb-0 text-muted">El servidor no registra sanciones disciplinarias en su expediente.</p>
+            <div class="sanctions-empty-state">
+                <i class="fa-solid fa-shield-heart fa-2x sanctions-empty-icon"></i>
+                <p class="sanctions-empty-text">El servidor no registra sanciones disciplinarias en su expediente.</p>
             </div>
         {% endif %}
     </div>

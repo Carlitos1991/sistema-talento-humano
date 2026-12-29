@@ -1,0 +1,218 @@
+<div class="modal-overlay" id="initialCalcOverlay">
+    <div class="modal-container-large">
+        <div class="modal-header">
+            <div class="header-content-group">
+                <div class="header-icon-circle">
+                    <i class="fa-solid fa-calculator"></i>
+                </div>
+                <div>
+                    <h3 class="header-title">Primer Cálculo de Vacaciones</h3>
+                    <p class="modal-subtitle">{{ employee.person.full_name }}</p>
+                </div>
+            </div>
+            <button type="button" data-close-modal class="btn-close-circle" aria-label="Cerrar">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        {% if error_message %}
+            <div class="modal-body-custom">
+                <div class="form-section-card">
+                    <p class="audit-empty-text">{{ error_message }}</p>
+                </div>
+            </div>
+            <div class="modal-footer-fixed">
+                <button type="button" data-close-modal class="btn-white-rectangle">
+                    <i class="fa-solid fa-xmark"></i>
+                    <span>Cerrar</span>
+                </button>
+            </div>
+        {% else %}
+            <form method="post"
+                  action="{{ action_url }}"
+                  data-ajax-form="true"
+                  class="initial-calc-form"
+                  id="initialCalcForm"
+                  data-max-cap="{{ preview.max_cap|floatformat:2 }}"
+                  data-is-ct="{% if preview.is_ct %}1{% else %}0{% endif %}"
+                  novalidate>
+                {% csrf_token %}
+                <input type="hidden" name="excluded_periods" id="excludedPeriodsInput" value="">
+
+                <div class="modal-body-custom">
+                    <div class="form-errors-container" data-form-errors></div>
+
+                    <div class="calc-summary-banner" id="initialCalcSummary">
+                        <div class="calc-summary-main">
+                            <span class="calc-summary-label">Nuevo saldo proyectado</span>
+                            <span class="calc-summary-total" id="summaryTotalDays">0,00 días</span>
+                            <small class="small" id="summaryCapNote"></small>
+                        </div>
+
+                        <div class="calc-summary-breakdown">
+                            <div class="calc-split-grid">
+                                <div class="calc-split-item is-liquidation">
+                                    <span class="calc-split-label">Para liquidación (hasta 2 periodos anteriores)</span>
+                                    <strong class="calc-split-value" id="summaryLiquidationDays">0,00 d</strong>
+                                </div>
+                                <div class="calc-split-item is-permit">
+                                    <span class="calc-split-label">Cargo a vacaciones (solo ciclo actual)</span>
+                                    <strong class="calc-split-value" id="summaryPermitDays">0,00 d</strong>
+                                </div>
+                                <div class="calc-split-item is-lost">
+                                    <span class="calc-split-label">Excedente / Perdido por tope</span>
+                                    <strong class="calc-split-value" id="summaryLostDays">0,00 d</strong>
+                                </div>
+                            </div>
+
+                            <div id="summaryReasonText">Calculando detalle por periodo...</div>
+                            <div class="calc-summary-chips" id="summaryPeriodChips"></div>
+
+                            <div class="calc-loss-alert hidden" id="summaryLossAlert">
+                                <i class="fa-solid fa-triangle-exclamation"></i>
+                                <span id="summaryLossAlertText"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-section-card">
+                        <h4 class="section-title">Detalle por Periodo (Elimine periodos ya liquidados para
+                            recalcular)</h4>
+                        <div class="audit-table-wrapper">
+                            <table class="table-audit-refined" id="initialPeriodsTable">
+                                <thead>
+                                <tr>
+                                    <th>Periodo</th>
+                                    <th>Desde</th>
+                                    <th>Hasta</th>
+                                    <th>Días</th>
+                                    <th>Cargo a Vac.</th>
+                                    <th>Saldo</th>
+                                    <th>Acumulado</th>
+                                    <th>Acciones</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                {% for row in preview.period_rows %}
+                                    <tr data-period-row
+                                        data-row-id="{{ row.row_id }}"
+                                        data-label="{{ row.period_label }}"
+                                        data-end-date="{{ row.end_date|date:'d/m/Y' }}"
+                                        data-earned="{{ row.earned_days }}"
+                                        data-permits="{{ row.permit_days }}"
+                                        data-balance="{{ row.period_balance }}"
+                                        data-is-current="{% if row.is_current %}1{% else %}0{% endif %}">
+                                        <td>
+                                            <strong>{{ row.period_label }}</strong>
+                                            {% if row.is_current %}
+                                                <span class="badge-status-available">Actual</span>
+                                            {% elif row.has_cut %}
+                                                <span class="badge-status-exhausted">Corte</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ row.start_date|date:"d/m/Y" }}</td>
+                                        <td>{{ row.end_date|date:"d/m/Y" }}</td>
+                                        <td>{{ row.earned_days|floatformat:2 }}</td>
+                                        <td>{{ row.permit_days|floatformat:2 }}</td>
+                                        <td data-cell-balance>{{ row.period_balance|floatformat:2 }}</td>
+                                        <td data-cell-running><strong>{{ row.running_balance|floatformat:2 }}</strong>
+                                        </td>
+                                        <td>
+                                            <div class="vacation-btn-group">
+                                                <a href="{% url 'vacation:permit_report_pdf' employee.id %}?start_date={{ row.start_date_iso }}&end_date={{ row.end_date_iso }}"
+                                                   target="_blank"
+                                                   class="btn-white-rectangle"
+                                                   title="Reporte de cargo a vacaciones del {{ row.start_date|date:'d/m/Y' }} al {{ row.end_date|date:'d/m/Y' }}">
+                                                    <i class="fa-solid fa-file-pdf"></i>
+                                                </a>
+                                                <button type="button"
+                                                        class="btn-white-rectangle"
+                                                        data-toggle-period-row
+                                                        title="Eliminar / Restaurar periodo (si ya fue liquidado)">
+                                                    <i class="fa-solid fa-trash"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="form-section-card">
+                        <h4 class="section-title">Tramos Continuos y Cortes</h4>
+                        <div class="audit-table-wrapper">
+                            <table class="table-audit-refined">
+                                <thead>
+                                <tr>
+                                    <th>Desde</th>
+                                    <th>Hasta</th>
+                                    <th>Contratos Agrupados</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                {% for block in preview.blocks %}
+                                    <tr>
+                                        <td>{{ block.start|date:"d/m/Y" }}</td>
+                                        <td>{{ block.end|date:"d/m/Y" }}</td>
+                                        <td>{{ block.contracts_count }}</td>
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="form-section-card">
+                        <h4 class="section-title">Saldos Sugeridos (Editable con Nota Final)</h4>
+                        <div class="grid-3-cols">
+                            <div class="form-group">
+                                <label class="form-label"
+                                       for="{{ form.carried_over_days.id_for_label }}">{{ form.carried_over_days.label }}</label>
+                                {{ form.carried_over_days }}
+                                <small class="form-hint">Sugerido: {{ preview.carried_over_days }} d (solo
+                                    liquidación)</small>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label"
+                                       for="{{ form.accrued_days.id_for_label }}">{{ form.accrued_days.label }}</label>
+                                {{ form.accrued_days }}
+                                <small class="form-hint">Sugerido: {{ preview.accrued_days }} d (ciclo actual)</small>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label"
+                                       for="{{ form.current_permit_days.id_for_label }}">{{ form.current_permit_days.label }}</label>
+                                {{ form.current_permit_days }}
+                                <small class="form-hint">{{ preview.existing_permits_count }} permiso(s) aprobados en el
+                                    ciclo</small>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label"
+                                   for="{{ form.adjustment_note.id_for_label }}">{{ form.adjustment_note.label }}</label>
+                            {{ form.adjustment_note }}
+                            <small class="form-hint">
+                                Obligatoria si modifica cualquier saldo sugerido.
+                                Factor proporcional vigente para permisos con cargo a vacaciones:
+                                1 día = 1.40 d | 1 hora = 0.175 d | 1 minuto = 0.00291663 d.
+                            </small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer-fixed">
+                    <button type="button" data-close-modal class="btn-white-rectangle">
+                        <i class="fa-solid fa-xmark"></i>
+                        <span>Corregir Historial / Cancelar</span>
+                    </button>
+                    <button type="submit" class="btn-success">
+                        <i class="fa-solid fa-check"></i>
+                        <span>Confirmar y Guardar Saldo</span>
+                    </button>
+                </div>
+            </form>
+        {% endif %}
+    </div>
+</div>

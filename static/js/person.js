@@ -58,10 +58,9 @@ window.applyPersonFilters = async function (page = 1) {
 
         const contentType = res.headers.get("content-type") || "";
         let htmlToInject = "";
-        let statsToInject = "";
-
+        let statsData = null;
         if (contentType.includes("application/json")) {
-            /** @type {{session_expired?: boolean, message?: string, login_url?: string, html?: string, stats_html?: string}} */
+            /** @type {{session_expired?: boolean, message?: string, login_url?: string, html?: string, stats?: Record<string, number>}} */
             const data = await res.json();
 
             if (data.session_expired) {
@@ -77,7 +76,7 @@ window.applyPersonFilters = async function (page = 1) {
             }
 
             htmlToInject = data.html || '';
-            statsToInject = data.stats_html || '';
+            statsData = data.stats || null;
         } else {
             htmlToInject = await res.text();
             if (htmlToInject.includes('name="username"') || htmlToInject.includes('id="login-form"')) {
@@ -90,9 +89,11 @@ window.applyPersonFilters = async function (page = 1) {
             tableContainer.innerHTML = htmlToInject;
         }
 
-        if (statsToInject) {
-            const statsRow = document.getElementById('statsRow');
-            if (statsRow) statsRow.innerHTML = statsToInject;
+        if (statsData) {
+            Object.entries(statsData).forEach(([key, count]) => {
+                const el = document.getElementById(`stat-${key}`);
+                if (el) el.textContent = String(count);
+            });
         }
 
         const newTable = document.querySelector('.managed-table');
@@ -121,15 +122,18 @@ window.applyPersonFilters = async function (page = 1) {
     }
 };
 
+window.updateActiveStatCard = function (statusValue) {
+    const targetVal = statusValue ? String(statusValue) : '';
+    document.querySelectorAll('#statsRow .stat-card').forEach((card) => {
+        const cardVal = card.dataset.filterVal || '';
+        card.classList.toggle('opacity-low', cardVal !== targetVal);
+    });
+};
+
 window.quickFilterStatus = function (statusValue) {
-    const statusSelect = document.querySelector('select[name="is_active"]');
-    if (statusSelect) {
-        statusSelect.value = statusValue;
-        if ($(statusSelect).hasClass('select2-hidden-accessible')) {
-            $(statusSelect).trigger('change.select2');
-        }
-    }
-    window.currentStatFilter = statusValue;
+    const normalized = statusValue ? String(statusValue) : '';
+    window.currentStatFilter = normalized || null;
+    window.updateActiveStatCard(normalized);
     void window.applyPersonFilters(1);
 };
 
@@ -318,6 +322,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (initialTable && typeof TableManager === 'function') {
         new TableManager(initialTable);
     }
+    document.getElementById('statsRow')?.addEventListener('click', (e) => {
+        const card = e.target.closest('.stat-card');
+        if (!card) return;
+        window.quickFilterStatus(card.dataset.filterVal || '');
+    });
 
     // Delegación de eventos para ordenar desde el backend (persiste tras recargas AJAX)
     document.addEventListener('click', (e) => {
@@ -352,6 +361,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (form) form.reset();
         window.currentStatFilter = null;
         window._currentTableSort = null;
+        window.updateActiveStatCard('');
         const $areaSelect = $('#filter_area');
         if ($areaSelect.length) $areaSelect.val(null).trigger('change');
         void window.applyPersonFilters(1);

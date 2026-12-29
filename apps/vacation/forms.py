@@ -7,6 +7,7 @@ from .services import calculate_available_days_for_month
 from core.models import User
 from .models import *
 from .models import VacationScheduleItem
+from core.forms import BaseFormMixin
 
 
 class PeriodForm(forms.ModelForm):
@@ -348,28 +349,26 @@ class VacationSchedulePlanForm(forms.ModelForm):
             self.fields['end_submission_date'].initial = datetime.date(next_year, 12, 31).strftime('%Y-%m-%d')
             self.fields['status'].initial = VacationSchedulePlan.PlanStatus.DRAFT
 
-    def clean_year(self):
-        year = self.cleaned_data.get('year')
-        status = self.cleaned_data.get('status')
+    def clean(self):
+        cleaned_data = super().clean()
+        year = cleaned_data.get('year')
+        status = cleaned_data.get('status')
 
-        # Si el plan que se está guardando no es cerrado, verificamos si ya existe otro activo
-        if status != VacationSchedulePlan.PlanStatus.CLOSED:
+        if year and status != VacationSchedulePlan.PlanStatus.CLOSED:
             qs = VacationSchedulePlan.objects.filter(
                 year=year
             ).exclude(
                 status=VacationSchedulePlan.PlanStatus.CLOSED
             )
-
-            # Si estamos editando, excluimos la instancia actual
             if self.instance.pk:
                 qs = qs.exclude(pk=self.instance.pk)
-
             if qs.exists():
-                raise forms.ValidationError(
+                self.add_error(
+                    'year',
                     f'Ya existe un cronograma activo para el año {year}. Para crear uno nuevo con este año, debe dar de baja o cerrar el anterior.'
                 )
 
-        return year
+        return cleaned_data
 
 
 class VacationScheduleItemForm(forms.ModelForm):
@@ -438,3 +437,63 @@ class ConsolidatedReportForm(forms.Form):
         super().__init__(*args, **kwargs)
         if current_user:
             self.fields['elaborated_by'].initial = current_user
+
+
+class InitialCalculationConfirmForm(BaseFormMixin, forms.Form):
+    carried_over_days = forms.DecimalField(
+        label='Saldo Anterior Acumulado (días)',
+        max_digits=5,
+        decimal_places=2,
+        min_value=Decimal('0.00'),
+        widget=forms.NumberInput(attrs={'class': 'input-field', 'step': '0.01'}),
+    )
+    accrued_days = forms.DecimalField(
+        label='Devengado Ciclo Actual (días)',
+        max_digits=5,
+        decimal_places=2,
+        min_value=Decimal('0.00'),
+        widget=forms.NumberInput(attrs={'class': 'input-field', 'step': '0.01'}),
+    )
+    current_permit_days = forms.DecimalField(
+        label='Permisos Descontados en el Ciclo (días)',
+        max_digits=5,
+        decimal_places=2,
+        min_value=Decimal('0.00'),
+        widget=forms.NumberInput(attrs={'class': 'input-field', 'step': '0.01'}),
+    )
+    adjustment_note = forms.CharField(
+        label='Nota final / Justificación de ajuste',
+        required=False,
+        widget=forms.Textarea(attrs={
+            'class': 'input-field',
+            'rows': 3,
+            'placeholder': 'Registre una nota final si modificó los valores sugeridos o desea dejar una observación...',
+        }),
+    )
+
+    def __init__(self, *args, suggested=None, **kwargs):
+        self.suggested = suggested or {}
+        super().__init__(*args, **kwargs)
+        if not self.is_bound and self.suggested:
+            self.fields['carried_over_days'].initial = self.suggested.get('carried_over_days', Decimal('0.00'))
+            self.fields['accrued_days'].initial = self.suggested.get('accrued_days', Decimal('0.00'))
+            self.fields['current_permit_days'].initial = self.suggested.get('current_permit_days', Decimal('0.00'))
+
+    def clean(self):
+        cleaned_data = super().clean()
+        if not self.suggested:
+            return cleaned_data
+
+        modified = (
+                cleaned_data.get('carried_over_days') != self.suggested.get('carried_over_days')
+                or cleaned_data.get('accrued_days') != self.suggested.get('accrued_days')
+                or cleaned_data.get('current_permit_days') != self.suggested.get('current_permit_days')
+        )
+        note = (cleaned_data.get('adjustment_note') or '').strip()
+        if modified and not note:
+            self.add_error(
+                'adjustment_note',
+                'Debe ingresar una nota final justificando el cambio sobre el saldo sugerido.',
+            )
+        cleaned_data['is_manual_override'] = modified
+        return cleaned_data

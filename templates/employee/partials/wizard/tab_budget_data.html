@@ -1,8 +1,8 @@
 <!-- 1. PARTIDA PRESUPUESTARIA ACTUAL -->
 <div class="info-box-styled budget-border">
     <div class="card-header-flex">
-        <h6 class="section-title mb-0">
-            <i class="fa-solid fa-file-contract text-emerald me-2"></i> PARTIDA PRESUPUESTARIA ACTUAL
+        <h6 class="section-title section-title-flush">
+            <i class="fa-solid fa-file-contract text-emerald icon-gap-md"></i> PARTIDA PRESUPUESTARIA ACTUAL
         </h6>
         {% if current_partida %}
             <span class="badge badge-green">VIGENTE</span>
@@ -12,24 +12,24 @@
     </div>
 
     {% if current_partida %}
-        <div class="budget-current-layout mt-3">
+        <div class="budget-current-layout budget-block-spaced">
             <div class="budget-main-data">
                 <span class="budget-job-title">{{ current_partida.name }}</span>
                 <div class="budget-tags-group">
-                    <span class="badge badge-gray font-monospace">
-                        <i class="fa-solid fa-hashtag me-1"></i> Pl: {{ current_partida.code|default:"S/N" }}
+                    <span class="badge badge-gray badge-mono">
+                        <i class="fa-solid fa-hashtag icon-gap-sm"></i> PI: {{ current_partida.code|default:"S/N" }}
                     </span>
-                    <span class="badge badge-blue font-monospace">
-                        <i class="fa-solid fa-barcode me-1"></i> Partida: {{ current_partida.budget }}
+                    <span class="badge badge-blue badge-mono">
+                        <i class="fa-solid fa-barcode icon-gap-sm"></i> Partida: {{ current_partida.budget }}
                     </span>
                     {% if current_partida.category %}
                         <span class="badge badge-gray">
-                            <i class="fa-solid fa-layer-group me-1"></i> {{ current_partida.category }}
+                            <i class="fa-solid fa-layer-group icon-gap-sm"></i> {{ current_partida.category }}
                         </span>
                     {% endif %}
                     {% if current_partida.start_date %}
-                        <span class="badge badge-green font-monospace">
-                            <i class="fa-regular fa-calendar-check me-1"></i> Desde: {{ current_partida.start_date|date:"d/m/Y" }}
+                        <span class="badge badge-green badge-mono">
+                            <i class="fa-regular fa-calendar-check icon-gap-sm"></i> Desde: {{ current_partida.start_date|date:"d/m/Y" }}
                         </span>
                     {% endif %}
                 </div>
@@ -37,91 +37,89 @@
 
             <div class="budget-salary-box">
                 <span class="salary-label">Remuneración Mensual Unificada (RMU)</span>
-                <div class="salary-amount font-monospace">
-                    $ {{ current_partida.remuneration|default:"0.00" }}
+                <div class="salary-amount badge-mono">
+                    $ {{ current_partida.remuneration|default:"0.00"|floatformat:2 }}
                 </div>
             </div>
         </div>
     {% else %}
-        <div class="empty-state-notice py-4">
-            <i class="fa-solid fa-hand-holding-dollar fa-2x mb-2 text-secondary opacity-50"></i>
-            <p class="mb-0 text-muted">El servidor no cuenta con una partida presupuestaria asignada actualmente.</p>
+        <div class="empty-state-notice budget-empty-state">
+            <i class="fa-solid fa-hand-holding-dollar fa-2x budget-empty-icon"></i>
+            <p class="budget-empty-text">El servidor no cuenta con una partida presupuestaria asignada actualmente.</p>
         </div>
     {% endif %}
 </div>
 
 <!-- 2. HISTORIAL DE PARTIDAS ASIGNADAS -->
-<div class="info-box-styled budget-border mt-3">
+<div class="info-box-styled budget-border budget-section-spaced">
     <h6 class="section-title">
-        <i class="fa-solid fa-clock-rotate-left text-emerald me-2"></i> HISTORIAL DE PARTIDAS PRESUPUESTARIAS
+        <i class="fa-solid fa-clock-rotate-left text-emerald icon-gap-md"></i> HISTORIAL DE PARTIDAS PRESUPUESTARIAS
     </h6>
 
     <div class="budget-history-container">
-        {% if partida_history and partida_history|length > 0 %}
-            <div class="budget-timeline-list">
-                {% for p in partida_history %}
-                    <div class="budget-history-card">
-                        <div class="history-card-left">
-                            <div class="d-flex align-items-center gap-2 flex-wrap">
-                                <span class="history-job-title">{{ p.position_name|default:p.partida_name|default:'Partida' }}</span>
+        <div class="budget-timeline-list">
+            {% for p in partida_history %}
+                <div class="budget-history-card">
+                    <div class="history-card-left">
+                        <div class="history-header-row">
+                            <span class="history-job-title">{{ p.position_name|default:p.partida_name|default:'Partida' }}</span>
 
-                                {% if p.is_acting %}
-                                    <span class="badge badge-amber font-monospace history-status-badge">
-                                        <i class="fa-solid fa-user-clock me-1"></i> ENCARGO / SUBROGACIÓN
-                                    </span>
-                                {% else %}
-                                    <span class="badge badge-green font-monospace history-status-badge">
-                                        <i class="fa-solid fa-circle-check me-1"></i> TITULAR
-                                    </span>
-                                {% endif %}
-
-                                <div class="budget-dates-pill">
-                                    <i class="fa-regular fa-calendar-days text-muted me-1"></i>
-                                    <span><strong>Desde:</strong>
-                                        {% if p.start_date %}
-                                            {{ p.start_date|date:"d/m/Y" }}
-                                        {% else %}
-                                            —
-                                        {% endif %}
-                                    </span>
-                                    <span class="dates-separator">→</span>
-                                    <span><strong>Hasta:</strong>
-                                        {% if p.end_date %}
-                                            {{ p.end_date|date:"d/m/Y" }}
-                                        {% else %}
-                                            <span class="text-emerald fw-bold">Actualidad</span>
-                                        {% endif %}
-                                    </span>
-                                </div>
-                            </div>
-
-                            <div class="history-meta-row mt-1">
-                                <span class="badge badge-gray font-monospace">
-                                    Pl: {{ p.partida_code|default:'Sin partida individual' }}
+                            {% if p.is_acting %}
+                                <span class="badge badge-amber badge-mono history-status-badge">
+                                    <i class="fa-solid fa-user-clock icon-gap-sm"></i> ENCARGO / SUBROGACIÓN
                                 </span>
-                                <span class="badge badge-blue font-monospace">
-                                    Partida: {{ p.code }}
+                            {% else %}
+                                <span class="badge badge-green badge-mono history-status-badge">
+                                    <i class="fa-solid fa-circle-check icon-gap-sm"></i> TITULAR
                                 </span>
-                                {% if p.category %}
-                                    <span class="badge badge-gray">{{ p.category }}</span>
-                                {% endif %}
+                            {% endif %}
+
+                            <div class="budget-dates-pill">
+                                <i class="fa-regular fa-calendar-days budget-muted-icon icon-gap-sm"></i>
+                                <span><strong>Desde:</strong>
+                                    {% if p.start_date %}
+                                        {{ p.start_date|date:"d/m/Y" }}
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </span>
+                                <span class="dates-separator">→</span>
+                                <span><strong>Hasta:</strong>
+                                    {% if p.end_date %}
+                                        {{ p.end_date|date:"d/m/Y" }}
+                                    {% else %}
+                                        <span class="budget-status-current">Actualidad</span>
+                                    {% endif %}
+                                </span>
                             </div>
                         </div>
 
-                        <div class="history-card-right">
-                            <span class="history-rem-label">Remuneración</span>
-                            <span class="history-rem-value font-monospace bold text-green">
-                                $ {{ p.remuneration|default:'0.00' }}
+                        <div class="history-meta-row">
+                            <span class="badge badge-gray badge-mono">
+                                PI: {{ p.partida_code|default:'Sin partida individual' }}
                             </span>
+                            <span class="badge badge-blue badge-mono">
+                                Partida: {{ p.code }}
+                            </span>
+                            {% if p.category %}
+                                <span class="badge badge-gray">{{ p.category }}</span>
+                            {% endif %}
                         </div>
                     </div>
-                {% endfor %}
-            </div>
-        {% else %}
-            <div class="empty-state-notice py-4">
-                <i class="fa-solid fa-box-open fa-2x mb-2 text-secondary opacity-50"></i>
-                <p class="mb-0 text-muted">No existen registros en el historial de partidas presupuestarias.</p>
-            </div>
-        {% endif %}
+
+                    <div class="history-card-right">
+                        <span class="history-rem-label">Remuneración</span>
+                        <span class="history-rem-value badge-mono budget-rem-highlight">
+                            $ {{ p.remuneration|default:'0.00'|floatformat:2 }}
+                        </span>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="empty-state-notice budget-empty-state">
+                    <i class="fa-solid fa-box-open fa-2x budget-empty-icon"></i>
+                    <p class="budget-empty-text">No existen registros en el historial de partidas presupuestarias.</p>
+                </div>
+            {% endfor %}
+        </div>
     </div>
 </div>

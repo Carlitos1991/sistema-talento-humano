@@ -556,3 +556,162 @@ document.addEventListener('change', (e) => {
         }
     }
 });
+/* =========================================================================
+   BUSCADOR DE LA PESTAÑA: ACCIONES DE PERSONAL
+   ========================================================================= */
+const actionSearchInput = document.getElementById('action-search-input');
+const actionClearBtn = document.getElementById('action-clear-btn');
+const actionTbody = document.querySelector('[data-action-tbody]');
+
+if (actionSearchInput && actionTbody) {
+    const filterActionRows = () => {
+        const query = actionSearchInput.value.trim().toLowerCase();
+        const rows = actionTbody.querySelectorAll('[data-action-row]');
+
+        rows.forEach((row) => {
+            const text = row.textContent.toLowerCase();
+            row.style.display = text.includes(query) ? '' : 'none';
+        });
+    };
+
+    actionSearchInput.addEventListener('input', filterActionRows);
+
+    if (actionClearBtn) {
+        actionClearBtn.addEventListener('click', () => {
+            actionSearchInput.value = '';
+            filterActionRows();
+            actionSearchInput.focus();
+        });
+    }
+}
+/* =========================================================================
+   PESTAÑA VACACIONES: DELEGACIÓN AL NÚCLEO GLOBAL (openAjaxModal)
+   ========================================================================= */
+(function () {
+    if (window.__employeeVacationActionsBound) return;
+
+    document.addEventListener('click', function (event) {
+        const hourBtn = event.target.closest('[data-open-hour-permit]');
+        if (hourBtn) {
+            event.preventDefault();
+            window.openAjaxModal(`/vacation/requests/create-hour-permit/${hourBtn.dataset.employeeId}/`);
+            return;
+        }
+
+        const dayBtn = event.target.closest('[data-open-day-permit]');
+        if (dayBtn) {
+            event.preventDefault();
+            window.openAjaxModal(`/vacation/requests/create-day-permit/${dayBtn.dataset.employeeId}/`);
+            return;
+        }
+
+        const liqBtn = event.target.closest('[data-open-liquidation]');
+        if (liqBtn) {
+            event.preventDefault();
+            window.openAjaxModal(`/vacation/requests/create-liquidation/${liqBtn.dataset.employeeId}/`);
+            return;
+        }
+
+        const vacHistBtn = event.target.closest('[data-open-vacation-history]');
+        if (vacHistBtn) {
+            event.preventDefault();
+            window.openAjaxModal(`/vacation/requests/vacation-history/${vacHistBtn.dataset.balanceId}/`);
+            return;
+        }
+
+        const permitHistBtn = event.target.closest('[data-open-permit-history]');
+        if (permitHistBtn) {
+            event.preventDefault();
+            window.openAjaxModal(`/vacation/requests/permit-history/${permitHistBtn.dataset.balanceId}/`);
+        }
+    });
+
+    window.__employeeVacationActionsBound = true;
+})();
+/* =========================================================================
+   MODAL DETALLE DE ACCIÓN DE PERSONAL: CIERRE Y FALLBACK DE AVATAR
+   ========================================================================= */
+document.addEventListener('click', function (event) {
+    const closeBtn = event.target.closest('.js-close-detail-modal');
+    if (!closeBtn) return;
+
+    if (window.App?.Modal && typeof window.App.Modal.closeModal === 'function') {
+        window.App.Modal.closeModal();
+    }
+});
+
+document.addEventListener(
+    'error',
+    function (event) {
+        const img = event.target;
+        if (!img.matches || !img.matches('.js-avatar-fallback')) return;
+
+        img.classList.add('is-hidden');
+        const placeholder = img.nextElementSibling;
+        if (placeholder) {
+            placeholder.classList.remove('is-hidden');
+        }
+    },
+    true
+);
+/* =========================================================================
+   MODAL DE AUDITORÍA DEL EXPEDIENTE
+   ========================================================================= */
+(function () {
+    if (window.__personAuditModalBound) return;
+
+    document.addEventListener('click', function (event) {
+        const filterBtn = event.target.closest('[data-audit-filter]');
+        if (!filterBtn) return;
+
+        event.preventDefault();
+        const overlay = filterBtn.closest('#personAuditOverlay');
+        const baseUrl = overlay?.dataset.auditUrl;
+        if (!baseUrl) return;
+
+        const mode = filterBtn.dataset.auditFilter;
+        let url = baseUrl;
+
+        if (mode === 'all') {
+            url += `${baseUrl.includes('?') ? '&' : '?'}show_all=1`;
+        } else {
+            const start = overlay.querySelector('#auditStartDate')?.value;
+            const end = overlay.querySelector('#auditEndDate')?.value;
+            if (!start || !end) {
+                if (typeof window.showToast === 'function') {
+                    window.showToast('Seleccione ambas fechas para filtrar.', 'warning');
+                }
+                return;
+            }
+            const params = new URLSearchParams({start_date: start, end_date: end});
+            url += `${baseUrl.includes('?') ? '&' : '?'}${params.toString()}`;
+        }
+
+        window.openAjaxModal(url);
+    });
+
+    document.addEventListener('input', function (event) {
+        const input = event.target.closest('[data-audit-search]');
+        if (!input) return;
+
+        const overlay = input.closest('#personAuditOverlay');
+        if (!overlay) return;
+
+        const query = input.value.trim().toLowerCase();
+        const rows = overlay.querySelectorAll('#personAuditTable tbody tr:not(#emptyAuditRow)');
+        let visibleCount = 0;
+
+        rows.forEach((row) => {
+            const match = row.textContent.toLowerCase().includes(query);
+            row.classList.toggle('hidden', !match);
+            if (match) visibleCount++;
+        });
+
+        const badge = overlay.querySelector('#auditRowCountBadge');
+        if (badge) {
+            badge.textContent = `${visibleCount} registros`;
+        }
+    });
+
+    window.__personAuditModalBound = true;
+})();

@@ -623,26 +623,31 @@ class PersonListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
 
             # Modo exportación: devolver TODOS los registros sin paginación
             if request.GET.get('page_size') == '99999':
-                from django.core.paginator import Paginator
                 qs = self.object_list
                 total = qs.count()
-                # Un único "página" con todos los registros
                 paginator = Paginator(qs, max(total, 1))
                 page_obj = paginator.page(1)
-                # Construir contexto mínimo sin pasar por paginate_queryset
                 context = {
-                    'people': qs,  # todos los registros
+                    'people': qs,
                     'page_obj': page_obj,
                     'paginator': paginator,
                     'is_paginated': False,
                     'request': request,
                 }
-            else:
-                context = self.get_context_data()
+                html = render_to_string('person/partials/partial_person_table.html', context, request=request)
+                return JsonResponse({'success': True, 'html': html})
 
+            context = self.get_context_data()
             html = render_to_string('person/partials/partial_person_table.html', context, request=request)
-            stats_html = render_to_string('person/partials/partial_person_stats.html', context, request=request)
-            return JsonResponse({'success': True, 'html': html, 'stats_html': stats_html})
+            stats_cards = context.get('stats_cards', [])
+            return JsonResponse({
+                'success': True,
+                'html': html,
+                'stats': {
+                    str(s['filter_val'] or 'all'): s['count']
+                    for s in stats_cards
+                },
+            })
 
         return super().get(request, *args, **kwargs)
 
@@ -695,7 +700,7 @@ class PersonCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
 class PersonUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
     model = Person
     form_class = PersonForm
-    template_name = 'employee/modals/modal_person_edit_wizard.html'
+    template_name = 'employee/modals/modal_person_edit.html'
     permission_required = 'person.change_person'
 
     def get(self, request, *args, **kwargs):
@@ -718,8 +723,11 @@ class PersonUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
 
     def form_invalid(self, form):
         if self.request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-            context = self.get_context_data(form=form)
-            return render(self.request, self.template_name, context, status=400)
+            return JsonResponse({
+                'ok': False,
+                'success': False,
+                'errors': form.errors.get_json_data()
+            }, status=400)
         return super().form_invalid(form)
 
     def form_valid(self, form):

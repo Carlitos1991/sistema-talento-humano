@@ -25,12 +25,14 @@ class BaseFormMixin:
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        if not self.is_bound:
-            current_effective = getattr(self.instance, 'effective_date', None)
-            if current_effective:
-                self.initial['effective_date'] = current_effective.strftime('%Y-%m-%d')
-            else:
-                self.initial['effective_date'] = date.today().strftime('%Y-%m-%d')
+        if not self.is_bound and 'effective_date' in self.fields:
+            instance = getattr(self, 'instance', None)
+            current_effective = getattr(instance, 'effective_date', None) if instance else None
+            self.initial['effective_date'] = (
+                current_effective.strftime('%Y-%m-%d')
+                if current_effective
+                else date.today().strftime('%Y-%m-%d')
+            )
         self.use_required_attribute = False
         for field in self.fields.values():
             field.widget.attrs.pop('required', None)

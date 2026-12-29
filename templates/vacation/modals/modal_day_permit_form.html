@@ -6,7 +6,7 @@
                 <div class="header-icon-circle"><i class="fas fa-calendar-day"></i></div>
                 <h3 class="header-title">{{ titulo }}</h3>
             </div>
-            <button type="button" class="btn-close-circle" onclick="closeModal()" title="Cerrar">
+            <button type="button" class="btn-close-circle" data-close-modal title="Cerrar">
                 <i class="fas fa-times"></i>
             </button>
         </div>
@@ -19,26 +19,28 @@
                 </div>
             </div>
 
-            <form id="dayPermitForm" action="{{ action_url }}" method="post" autocomplete="off">
+            <form id="dayPermitForm" action="{{ action_url }}" method="post" autocomplete="off" data-ajax-form="true"
+                  novalidate>
                 {% csrf_token %}
                 <div class="form-section-card">
                     <div class="grid-2-cols">
                         <div class="form-group">
                             <label class="form-label" for="id_start_date">Fecha Inicio *</label>
                             {{ form.start_date }}
-                            <div class="invalid-feedback" id="error-start_date"></div>
+                            <div class="invalid-feedback hidden" id="error-start_date"></div>
                         </div>
                         <div class="form-group">
                             <label class="form-label" for="id_days">Número de Días *</label>
                             {{ form.days }}
-                            <div class="invalid-feedback" id="error-days"></div>
+                            <div class="invalid-feedback hidden" id="error-days"></div>
                         </div>
                     </div>
                 </div>
 
                 <div class="modal-footer-fixed">
-                    <button type="button" class="btn-dark-blue-rectangle-outline" onclick="closeModal()">Cancelar</button>
-                    <button type="submit" class="btn-success"><i class="fas fa-save me-1"></i> Solicitar Permiso
+                    <button type="button" class="btn-dark-blue-rectangle-outline" data-close-modal>Cancelar</button>
+                    <button type="submit" class="btn-success">
+                        <i class="fas fa-save"></i> Solicitar Permiso
                     </button>
                 </div>
             </form>

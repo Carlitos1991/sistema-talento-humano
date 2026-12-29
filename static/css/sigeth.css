@@ -2579,15 +2579,15 @@ textarea.is-valid:focus,
 }
 
 .modal-container-medium form,
-#scheduleForm {
+.modal-container-large form,
+#scheduleForm,
+#initialCalcForm {
     display: flex;
     flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
     overflow: hidden;
-    height: 100%;
-    flex: 1;
-    max-height: 90vh;
 }
-
 .card-footer {
     margin-top: 2rem;
     padding-top: 1.5rem;
@@ -3232,7 +3232,14 @@ html {
 .modal-container-medium .modal-body-custom {
     overscroll-behavior: contain !important;
 }
-
+.modal-container-large .modal-body-custom,
+.modal-container-medium .modal-body-custom {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    max-height: none;
+}
 .modal-container-xl {
     background: #ffffff;
     border-radius: 14px;

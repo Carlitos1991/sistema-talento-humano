@@ -1,9 +1,8 @@
 /**
  * SIGETH - MÓDULO DE VACACIONES (CONSOLIDADO)
- * Totalmente integrado con main.js (openAjaxModal, submitAjaxForm, refreshCurrentTable, Swal)
+ * Integrado con sigeth.js (openAjaxModal, submitAjaxForm, refreshCurrentTable, Swal)
  */
 document.addEventListener('DOMContentLoaded', () => {
-
     /* =========================================================================
        1. BUSCADOR EN TIEMPO REAL - LISTADO PRINCIPAL (vacation_request_list)
        ========================================================================= */
@@ -21,7 +20,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else {
                     currentUrl.searchParams.delete('q');
                 }
-                currentUrl.searchParams.set('page', 1);
+                currentUrl.searchParams.set('page', '1');
 
                 window.history.pushState({}, '', currentUrl.toString());
 
@@ -47,30 +46,30 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else {
                     url.searchParams.delete('search');
                 }
-                url.searchParams.set('page', 1);
+                url.searchParams.set('page', '1');
                 window.location.href = url.toString();
             }
         });
     }
 
     /* =========================================================================
-           3. NAVEGACIÓN MANUAL POR INPUT NUMÉRICO DE PÁGINA (SERVER-SIDE)
-           ========================================================================= */
+       3. NAVEGACIÓN MANUAL POR INPUT NUMÉRICO DE PÁGINA (SERVER-SIDE)
+       ========================================================================= */
     const handlePageInput = (inputEl) => {
         const wrapper = inputEl.closest('.content-table');
         const table = wrapper?.querySelector('.managed-table');
         if (!table || table.dataset.externalPagination !== 'true') return;
 
         let pageVal = parseInt(inputEl.value, 10);
-        const maxPage = parseInt(inputEl.dataset.maxPage || inputEl.max || 1, 10);
+        const maxPage = parseInt(inputEl.dataset.maxPage || inputEl.max || '1', 10);
 
-        if (isNaN(pageVal) || pageVal < 1) pageVal = 1;
+        if (Number.isNaN(pageVal) || pageVal < 1) pageVal = 1;
         if (pageVal > maxPage) pageVal = maxPage;
 
-        inputEl.value = pageVal;
+        inputEl.value = String(pageVal);
 
         const currentUrl = new URL(window.location.href);
-        currentUrl.searchParams.set('page', pageVal);
+        currentUrl.searchParams.set('page', String(pageVal));
         window.history.pushState({}, '', currentUrl.toString());
 
         if (typeof window.refreshCurrentTable === 'function') {
@@ -92,25 +91,35 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     /* =========================================================================
-       4. GESTOR UNIVERSAL DE MODALES (LISTADO Y DETALLE)
+       4. RECÁLCULO EN VIVO DEL RESUMEN (MODAL PRIMER CÁLCULO)
+       ========================================================================= */
+    document.addEventListener('input', (e) => {
+        const form = e.target.closest('#initialCalcForm');
+        if (!form) return;
+        if (e.target.matches('[name="carried_over_days"], [name="accrued_days"], [name="current_permit_days"]')) {
+            updateInitialCalcSummary(form);
+        }
+    });
+
+    /* =========================================================================
+       5. GESTOR DE CLICS (LISTADO, DETALLE Y PRIMER CÁLCULO)
        ========================================================================= */
     document.addEventListener('click', (e) => {
-        // A) Botones o enlaces de apertura de modal
-        const btnModal = e.target.closest('.btn-vacation-action, .btn-vacation-modal, [data-modal-url]');
-        if (btnModal) {
+        // A) Botones legacy con data-url (los que usan data-modal-url los gestiona sigeth.js)
+        const btnLegacyModal = e.target.closest('[data-url]:not([data-modal-url])');
+        if (btnLegacyModal) {
             e.preventDefault();
-            const targetUrl = btnModal.dataset.url || btnModal.dataset.modalUrl;
-
+            const targetUrl = btnLegacyModal.dataset.url;
             if (targetUrl && typeof window.openAjaxModal === 'function') {
                 window.openAjaxModal(targetUrl, () => {
-                    // Inicializar calculador de días si el modal contiene fechas
                     initModalDateCalculator();
+                    window.initInitialCalcModal();
                 });
             }
             return;
         }
 
-        // B) Botón Imprimir PDF Acción de Personal (Liquidación)
+        // B) Imprimir PDF Acción de Personal (Liquidación)
         const btnPrint = e.target.closest('.js-print-action');
         if (btnPrint) {
             e.preventDefault();
@@ -121,7 +130,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        // C) Botones de Aprobar, Rechazar o Anular Permisos
+        // C) Aprobar, Rechazar o Anular Permisos
         const btnApprove = e.target.closest('.btn-approve-permit');
         if (btnApprove) {
             e.preventDefault();
@@ -143,65 +152,270 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        // D) Botón Registrar Liquidación
+        // D) Registrar Liquidación
         const btnRegisterLiq = e.target.closest('.btn-register-liquidation');
         if (btnRegisterLiq) {
             e.preventDefault();
             handleRegisterLiquidation(btnRegisterLiq.dataset.id);
+            return;
+        }
+
+        // E) Eliminar / Restaurar fila en modal de Primer Cálculo
+        const btnTogglePeriod = e.target.closest('[data-toggle-period-row]');
+        if (btnTogglePeriod) {
+            e.preventDefault();
+            const row = btnTogglePeriod.closest('[data-period-row]');
+            const form = document.getElementById('initialCalcForm');
+            if (!row || !form) return;
+
+            const isExcluded = row.classList.toggle('period-row-excluded');
+            const icon = btnTogglePeriod.querySelector('i');
+            if (icon) {
+                icon.classList.toggle('fa-trash', !isExcluded);
+                icon.classList.toggle('fa-rotate-left', isExcluded);
+            }
+
+            recalculateInitialPeriods(form);
         }
     });
 
     /* =========================================================================
-       5. ENVÍO AJAX DE FORMULARIOS DENTRO DE MODALES
+       6. ENVÍO AJAX DE FORMULARIOS DENTRO DE MODALES
        ========================================================================= */
     document.addEventListener('submit', (e) => {
         const form = e.target;
-        if (form.matches('#firstVacationForm, #newVacationForm, #periodForm, #hourPermitForm, #dayPermitForm, #liquidationForm, #liquidationEditForm, .ajax-vacation-form')) {
+        if (form.matches('#firstVacationForm, #newVacationForm, #periodForm, #hourPermitForm, #dayPermitForm, #liquidationForm, #liquidationEditForm, #initialCalcForm, .ajax-vacation-form')) {
             if (typeof window.submitAjaxForm === 'function') {
                 window.submitAjaxForm(e, (data) => {
-                    // Si el servidor envía URL de redirección, redirigir
                     if (data && data.redirect_url) {
                         window.location.href = data.redirect_url;
                         return;
                     }
-                    // Si estamos en el listado principal, refrescar tabla
                     if (typeof window.refreshCurrentTable === 'function' && document.getElementById('table-content-wrapper')) {
                         window.refreshCurrentTable();
                     } else {
-                        // En la vista de detalle recargamos para actualizar balances
                         window.location.reload();
                     }
                 });
             }
         }
     });
-
 });
 
 /* =============================================================================
-   6. FUNCIONES AUXILIARES (APROBACIONES, REGISTROS Y CÁLCULOS DE MODAL)
+   7. FUNCIONES AUXILIARES (APROBACIONES, REGISTROS Y PRIMER CÁLCULO)
    ============================================================================= */
 
-// Aprobación, rechazo y anulación con SweetAlert2 de main.js
+const toNumber = (val, fallback = 0) => {
+    const parsed = parseFloat(String(val ?? fallback).replace(',', '.'));
+    return Number.isNaN(parsed) ? fallback : parsed;
+};
+
+function setStrongText(cell, value) {
+    if (!cell) return;
+    const strong = document.createElement('strong');
+    strong.textContent = value;
+    cell.replaceChildren(strong);
+}
+
+window.initInitialCalcModal = function () {
+    const form = document.getElementById('initialCalcForm');
+    if (!form) return;
+    updateInitialCalcSummary(form);
+};
+
+function updateInitialCalcSummary(form) {
+    const totalEl = document.getElementById('summaryTotalDays');
+    const capNoteEl = document.getElementById('summaryCapNote');
+    const liquidationEl = document.getElementById('summaryLiquidationDays');
+    const permitEl = document.getElementById('summaryPermitDays');
+    const lostEl = document.getElementById('summaryLostDays');
+    const reasonEl = document.getElementById('summaryReasonText');
+    const chipsEl = document.getElementById('summaryPeriodChips');
+    const alertEl = document.getElementById('summaryLossAlert');
+    const alertTextEl = document.getElementById('summaryLossAlertText');
+    if (!form || !totalEl || !reasonEl || !chipsEl) return;
+
+    const fmt = (num) => num.toFixed(2).replace('.', ',');
+    const isCt = form.dataset.isCt === '1';
+    const annualCap = isCt ? 15 : 30;
+    const maxCap = toNumber(form.dataset.maxCap, isCt ? 30 : 60);
+
+    const carriedVal = toNumber(form.querySelector('[name="carried_over_days"]')?.value, 0);
+    const accruedVal = toNumber(form.querySelector('[name="accrued_days"]')?.value, 0);
+    const permitsVal = toNumber(form.querySelector('[name="current_permit_days"]')?.value, 0);
+
+    // 1. Saldo exclusivo para permisos con cargo a vacaciones (solo ciclo actual)
+    const permitBalance = Math.max(Math.min(accruedVal, annualCap) - permitsVal, 0);
+
+    // 2. Saldo acumulado en periodos cerrados (hasta 2 periodos / tope legal)
+    const cappedCarried = Math.min(carriedVal, maxCap);
+    const rawTotal = cappedCarried + permitBalance;
+    const finalTotal = Math.min(rawTotal, maxCap);
+
+    // 3. Saldo disponible para liquidación sin pasar el tope legal
+    const liquidationBalance = Math.max(finalTotal - permitBalance, 0);
+    const lostDays = Math.max(rawTotal - maxCap, 0);
+
+    totalEl.textContent = `${fmt(finalTotal)} días`;
+    if (liquidationEl) liquidationEl.textContent = `${fmt(liquidationBalance)} d`;
+    if (permitEl) permitEl.textContent = `${fmt(permitBalance)} d`;
+    if (lostEl) lostEl.textContent = `${fmt(lostDays)} d`;
+
+    if (capNoteEl) {
+        capNoteEl.textContent = lostDays > 0
+            ? `Tope legal: ${fmt(maxCap)} d (bruto: ${fmt(rawTotal)} d)`
+            : `Tope máximo aplicable: ${fmt(maxCap)} d`;
+    }
+
+    const activeClosedRows = [];
+    let currentRow = null;
+    form.querySelectorAll('[data-period-row]').forEach((row) => {
+        if (row.classList.contains('period-row-excluded')) return;
+        const item = {
+            label: row.dataset.label || 'Periodo',
+            endDate: row.dataset.endDate || '',
+            balance: Math.max(toNumber(row.dataset.earned, 0) - toNumber(row.dataset.permits, 0), 0),
+            isCurrent: row.dataset.isCurrent === '1'
+        };
+        if (item.isCurrent) {
+            currentRow = item;
+        } else {
+            activeClosedRows.push(item);
+        }
+    });
+
+    // Distribuir el saldo retenido de liquidación desde el periodo cerrado más reciente hacia atrás
+    let remainingLiq = liquidationBalance;
+    const retainedClosed = [];
+    for (let i = activeClosedRows.length - 1; i >= 0; i -= 1) {
+        if (remainingLiq <= 0.001) break;
+        const row = activeClosedRows[i];
+        const kept = Math.min(row.balance, remainingLiq);
+        const lostFromRow = Math.max(row.balance - kept, 0);
+        retainedClosed.unshift({...row, kept, lostFromRow});
+        remainingLiq -= kept;
+    }
+
+    const oldestRetained = retainedClosed.find((r) => r.lostFromRow > 0) || retainedClosed[0];
+    const reasonParts = retainedClosed.map((r) => `${r.label}: ${fmt(r.kept)} d`);
+    if (currentRow) {
+        reasonParts.push(`${currentRow.label} (permisos): ${fmt(currentNet)} d`);
+    }
+
+    reasonEl.textContent =
+        `Saldo de permisos (solo ciclo actual): ${fmt(permitBalance)} d. ` +
+        `Saldo para liquidación (periodos cerrados, máx. 2 periodos): ${fmt(liquidationBalance)} d. ` +
+        `Total proyectado: ${fmt(finalTotal)} d.`;
+
+    const chips = retainedClosed.map((r) => {
+        const badge = document.createElement('span');
+        badge.className = 'badge badge-gray';
+        badge.textContent = r.lostFromRow > 0
+            ? `${r.label}: ${fmt(r.kept)} d (pierde ${fmt(r.lostFromRow)} d)`
+            : `${r.label}: ${fmt(r.kept)} d`;
+        return badge;
+    });
+
+    if (currentRow) {
+        const currentBadge = document.createElement('span');
+        currentBadge.className = 'badge badge-blue';
+        currentBadge.textContent = `${currentRow.label} (actual): ${fmt(currentNet)} d`;
+        chips.push(currentBadge);
+    }
+    chipsEl.replaceChildren(...chips);
+
+    if (alertEl && alertTextEl) {
+        const isCt = form.dataset.isCt === '1';
+        const annualCap = isCt ? 15 : 30;
+        const pendingToAccrue = Math.max(annualCap - accruedVal, 0);
+        const nextLoss = finalTotal >= maxCap - 0.001 ? pendingToAccrue : Math.max(finalTotal + pendingToAccrue - maxCap, 0);
+
+        const messages = [];
+        if (lostDays > 0 && oldestRetained) {
+            messages.push(`Por tope legal (${fmt(maxCap)} d) se pierden ${fmt(lostDays)} d del periodo ${oldestRetained.label}.`);
+        }
+        if (nextLoss > 0 && currentRow && currentRow.endDate) {
+            messages.push(`Próximo a perder ${fmt(nextLoss)} d adicionales al ${currentRow.endDate} (fin del ciclo actual) si no hace uso de sus vacaciones.`);
+        }
+
+        if (messages.length > 0) {
+            alertTextEl.textContent = messages.join(' ');
+            alertEl.classList.remove('hidden');
+        } else {
+            alertEl.classList.add('hidden');
+        }
+    }
+}
+
+function recalculateInitialPeriods(form) {
+    const maxCap = toNumber(form.dataset.maxCap, 60);
+    const rows = form.querySelectorAll('[data-period-row]');
+    const excludedIds = [];
+
+    let runningCarried = 0;
+    let currentAccrued = 0;
+    let currentPermits = 0;
+
+    rows.forEach((row) => {
+        const excluded = row.classList.contains('period-row-excluded');
+        const runningCell = row.querySelector('[data-cell-running]');
+        const isCurrent = row.dataset.isCurrent === '1';
+
+        if (excluded) {
+            excludedIds.push(row.dataset.rowId);
+            setStrongText(runningCell, '0.00');
+            return;
+        }
+
+        const earned = toNumber(row.dataset.earned, 0);
+        const permits = toNumber(row.dataset.permits, 0);
+        const balance = Math.max(earned - permits, 0);
+
+        if (isCurrent) {
+            currentAccrued = earned;
+            currentPermits = permits;
+            const totalWithCurrent = Math.min(runningCarried + balance, maxCap);
+            setStrongText(runningCell, totalWithCurrent.toFixed(2));
+        } else {
+            runningCarried = Math.min(runningCarried + balance, maxCap);
+            setStrongText(runningCell, runningCarried.toFixed(2));
+        }
+    });
+
+    const excludedInput = document.getElementById('excludedPeriodsInput');
+    if (excludedInput) excludedInput.value = excludedIds.join(',');
+
+    const carriedField = form.querySelector('[name="carried_over_days"]');
+    const accruedField = form.querySelector('[name="accrued_days"]');
+    const permitsField = form.querySelector('[name="current_permit_days"]');
+
+    if (carriedField) carriedField.value = runningCarried.toFixed(2);
+    if (accruedField) accruedField.value = currentAccrued.toFixed(2);
+    if (permitsField) permitsField.value = currentPermits.toFixed(2);
+
+    updateInitialCalcSummary(form);
+}
+
 function handlePermitAction(permitId, action) {
     if (!permitId) return;
 
     const configs = {
-        'approve': {
+        approve: {
             title: '¿Aprobar permiso?',
             text: 'Se descontará del balance de vacaciones del empleado.',
             icon: 'question',
             confirmText: 'Sí, aprobar',
             url: `/vacation/requests/approve-permit/${permitId}/`
         },
-        'reject': {
+        reject: {
             title: '¿Rechazar permiso?',
             text: 'El permiso pasará a estado Rechazado.',
             icon: 'warning',
             confirmText: 'Sí, rechazar',
             url: `/vacation/requests/reject-permit/${permitId}/`
         },
-        'cancel': {
+        cancel: {
             title: '¿Anular permiso?',
             text: 'Si ya estaba aprobado, se revertirá el descuento en el saldo.',
             icon: 'warning',
@@ -231,8 +445,8 @@ function handlePermitAction(permitId, action) {
                     'X-CSRFToken': csrfToken
                 }
             })
-                .then(res => res.json())
-                .then(data => {
+                .then((res) => res.json())
+                .then((data) => {
                     if (data.success) {
                         if (typeof window.showToast === 'function') {
                             window.showToast(data.message || 'Operación completada', 'success');
@@ -246,7 +460,7 @@ function handlePermitAction(permitId, action) {
                         });
                     }
                 })
-                .catch(err => {
+                .catch((err) => {
                     console.error(err);
                     Swal.fire({icon: 'error', title: 'Error', text: 'Error de comunicación con el servidor.'});
                 });
@@ -254,7 +468,6 @@ function handlePermitAction(permitId, action) {
     });
 }
 
-// Registrar Liquidación de Vacaciones
 function handleRegisterLiquidation(actionId) {
     if (!actionId) return;
 
@@ -276,8 +489,8 @@ function handleRegisterLiquidation(actionId) {
                     'X-CSRFToken': csrfToken
                 }
             })
-                .then(res => res.json())
-                .then(data => {
+                .then((res) => res.json())
+                .then((data) => {
                     if (data.success) {
                         if (typeof window.showToast === 'function') {
                             window.showToast(data.message || 'Liquidación registrada con éxito', 'success');
@@ -291,7 +504,7 @@ function handleRegisterLiquidation(actionId) {
                         });
                     }
                 })
-                .catch(err => {
+                .catch((err) => {
                     console.error(err);
                     Swal.fire({icon: 'error', title: 'Error', text: 'Error de comunicación con el servidor.'});
                 });
@@ -299,7 +512,6 @@ function handleRegisterLiquidation(actionId) {
     });
 }
 
-// Calculador dinámico de días en formularios de modal (start_date y end_date)
 function initModalDateCalculator() {
     const startInput = document.getElementById('id_start_date');
     const endInput = document.getElementById('id_end_date');
@@ -314,14 +526,13 @@ function initModalDateCalculator() {
             const end = new Date(endInput.value);
             if (end >= start) {
                 const diffTime = Math.abs(end - start);
-                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
-                calculatedDaysSpan.textContent = diffDays;
-                daysCounter.style.display = 'flex';
+                calculatedDaysSpan.textContent = String(Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1);
+                daysCounter.classList.remove('hidden');
             } else {
-                daysCounter.style.display = 'none';
+                daysCounter.classList.add('hidden');
             }
         } else {
-            daysCounter.style.display = 'none';
+            daysCounter.classList.add('hidden');
         }
     };
 
@@ -330,7 +541,7 @@ function initModalDateCalculator() {
 }
 
 /* =============================================================================
-   7. BANDEJA DE NOVEDADES Y SOLICITUDES DE PERSONAL (schedule_discrepancies_list)
+   8. BANDEJA DE NOVEDADES Y SOLICITUDES DE PERSONAL (schedule_discrepancies_list)
    ============================================================================= */
 document.addEventListener('DOMContentLoaded', () => {
     const discrepanciesContainer = document.getElementById('discrepanciesPageContainer');
@@ -360,7 +571,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const url = new URL(listUrl, window.location.origin);
         if (currentStatus) url.searchParams.set('status', currentStatus);
         if (query) url.searchParams.set('q', query);
-        if (page > 1) url.searchParams.set('page', page);
+        if (page > 1) url.searchParams.set('page', String(page));
 
         window.history.pushState({}, '', url.toString());
 
@@ -406,10 +617,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const handleDiscrepancyPageInput = (inputEl) => {
             let pageVal = parseInt(inputEl.value, 10);
-            const maxPage = parseInt(inputEl.dataset.maxPage || inputEl.max || 1, 10);
-            if (isNaN(pageVal) || pageVal < 1) pageVal = 1;
+            const maxPage = parseInt(inputEl.dataset.maxPage || inputEl.max || '1', 10);
+            if (Number.isNaN(pageVal) || pageVal < 1) pageVal = 1;
             if (pageVal > maxPage) pageVal = maxPage;
-            inputEl.value = pageVal;
+            inputEl.value = String(pageVal);
 
             const query = searchDiscrepanciesInput ? searchDiscrepanciesInput.value.trim() : '';
             fetchFilteredDiscrepancies(query, pageVal);
@@ -432,15 +643,23 @@ document.addEventListener('DOMContentLoaded', () => {
     const loadUnitLevel = (parentId, wrapper) => {
         const formGroup = document.createElement('div');
         formGroup.className = 'form-group mb-2';
-        formGroup.innerHTML = `
-            <label class="form-label">${parentId ? 'Seleccione la unidad dependiente' : 'Unidad administrativa de destino *'}</label>
-            <select class="input-field" ${parentId ? '' : 'required'} disabled>
-                <option value="">Cargando unidades...</option>
-            </select>
-        `;
+
+        const label = document.createElement('label');
+        label.className = 'form-label';
+        label.textContent = parentId ? 'Seleccione la unidad dependiente' : 'Unidad administrativa de destino *';
+
+        const select = document.createElement('select');
+        select.className = 'input-field';
+        select.disabled = true;
+
+        const loadingOpt = document.createElement('option');
+        loadingOpt.value = '';
+        loadingOpt.textContent = 'Cargando unidades...';
+        select.appendChild(loadingOpt);
+
+        formGroup.append(label, select);
         wrapper.appendChild(formGroup);
 
-        const select = formGroup.querySelector('select');
         const url = parentId
             ? `/vacation/units/sub-units/${encodeURIComponent(parentId)}/`
             : '/vacation/units/sub-units/';
@@ -456,17 +675,23 @@ document.addEventListener('DOMContentLoaded', () => {
                     formGroup.remove();
                     return;
                 }
-                select.innerHTML = '<option value="">-- Seleccione --</option>';
-                units.forEach((unit) => {
-                    const option = document.createElement('option');
-                    option.value = unit.id;
-                    option.textContent = unit.name;
-                    select.appendChild(option);
-                });
+                const defaultOpt = document.createElement('option');
+                defaultOpt.value = '';
+                defaultOpt.textContent = '-- Seleccione --';
+                const options = [defaultOpt, ...units.map((unit) => {
+                    const opt = document.createElement('option');
+                    opt.value = unit.id;
+                    opt.textContent = unit.name;
+                    return opt;
+                })];
+                select.replaceChildren(...options);
                 select.disabled = false;
             })
             .catch(() => {
-                select.innerHTML = '<option value="">Error al cargar unidades</option>';
+                const errOpt = document.createElement('option');
+                errOpt.value = '';
+                errOpt.textContent = 'Error al cargar unidades';
+                select.replaceChildren(errOpt);
             });
 
         select.addEventListener('change', () => {
@@ -493,7 +718,7 @@ document.addEventListener('DOMContentLoaded', () => {
             : `Reportado que NO pertenece a: ${unitName}. Seleccione la dependencia de destino real.`;
 
         const wrapper = document.getElementById('reassign-unit-combos-wrapper');
-        wrapper.innerHTML = '';
+        wrapper.replaceChildren();
         loadUnitLevel(null, wrapper);
 
         if (modalReassign) modalReassign.classList.remove('hidden');

@@ -1,24 +1,26 @@
 <!-- PESTAÑA: PERMISOS INSTITUCIONALES -->
-<div class="content-table permissions-border mt-3" data-permission-history-table>
+<div class="content-table permissions-border permissions-tab-container" data-permission-history-table>
     <!-- BARRA DE FILTROS Y CONTROLES -->
     <div class="wizard-filter-toolbar">
         <div class="filter-field-group">
-            <label class="filter-label">Fecha Desde</label>
+            <label class="filter-label" for="perm-filter-date-from">Fecha Desde</label>
             <input type="date"
-                   class="form-control filter-input-control"
+                   id="perm-filter-date-from"
+                   class="input-field filter-input-control"
                    data-permission-date-from
                    value="{{ filter_date_from }}">
         </div>
         <div class="filter-field-group">
-            <label class="filter-label">Fecha Hasta</label>
+            <label class="filter-label" for="perm-filter-date-to">Fecha Hasta</label>
             <input type="date"
-                   class="form-control filter-input-control"
+                   id="perm-filter-date-to"
+                   class="input-field filter-input-control"
                    data-permission-date-to
                    value="{{ filter_date_to }}">
         </div>
-        <div class="filter-field-group flex-grow-1">
-            <label class="filter-label">Tipo de Permiso</label>
-            <select class="input-field filter-input-control" data-permission-type>
+        <div class="filter-field-group filter-field-grow">
+            <label class="filter-label" for="perm-filter-type">Tipo de Permiso</label>
+            <select id="perm-filter-type" class="input-field filter-input-control" data-permission-type>
                 <option value="">Todos los tipos</option>
                 {% for type_id, type_name in permission_filter_types %}
                     <option value="{{ type_id }}">{{ type_name }}</option>
@@ -28,24 +30,24 @@
         <div class="filter-btn-group">
             <button type="button" class="btn-dark-blue-rectangle-outline" data-permission-clear-btn
                     title="Restablecer filtros">
-                <i class="fa-solid fa-eraser me-1"></i> LIMPIAR
+                <i class="fa-solid fa-eraser icon-gap-sm"></i> LIMPIAR
             </button>
         </div>
     </div>
 
     <!-- ENCABEZADO DE LISTADO Y BOTÓN GENERAR -->
-    <div class="mt-3 mb-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
-        <div class="text-muted small" data-permission-list-label
+    <div class="permissions-subheader">
+        <div class="permissions-period-label" data-permission-list-label
              data-default-label="{{ permissions_month_label }}">
-            <i class="fa-regular fa-calendar me-1"></i>
-            {{ permissions_month_label }}
+            <i class="fa-regular fa-calendar"></i>
+            <span>{{ permissions_month_label }}</span>
         </div>
         <div class="header-actions">
             {% if can_generate_self_permit %}
                 <button type="button" class="btn-green-rectangle js-generate-permit-self"
                         data-employee-id="{{ employee_profile.id|default:'' }}"
                         data-employee-name="{{ person.full_name }}">
-                    <i class="fa-solid fa-plus me-1"></i> Generar Permiso
+                    <i class="fa-solid fa-plus icon-gap-sm"></i> Generar Permiso
                 </button>
             {% endif %}
         </div>
@@ -60,12 +62,12 @@
             <thead>
             <tr>
                 <th class="width-10">Fecha</th>
-                <th class="width-8 text-center">Hora Inicio</th>
+                <th class="width-8 permission-col-center">Hora Inicio</th>
                 <th class="width-20">Tipo</th>
-                <th class="width-15 text-center">Duración</th>
-                <th class="width-10 text-center">Estado</th>
+                <th class="width-15 permission-col-center">Duración</th>
+                <th class="width-10 permission-col-center">Estado</th>
                 <th class="width-25">Observaciones</th>
-                <th class="actions no-sort text-center">Acciones</th>
+                <th class="actions no-sort permission-col-center">Acciones</th>
             </tr>
             </thead>
             <tbody data-permission-tbody>
@@ -74,21 +76,22 @@
                     data-start-date="{{ p.start_date|date:'Y-m-d' }}"
                     data-permit-type="{{ p.permit_type_id|default:'' }}">
                     <td>
-                        <a href="#" class="open-permission contract-title-link font-monospace" data-id="{{ p.id }}"
-                           data-url="{% url 'permissions:permit_detail' p.id %}">
+                        <button type="button"
+                                class="contract-title-link badge-mono"
+                                data-modal-url="{% url 'permissions:permit_detail' p.id %}">
                             {{ p.start_date|date:"d/m/Y" }}
-                        </a>
+                        </button>
                     </td>
-                    <td class="text-center font-monospace">
+                    <td class="permission-col-center badge-mono">
                         {{ p.start_time|time:"H:i"|default:"—" }}
                     </td>
                     <td>{{ p.permit_type|default:'—' }}</td>
-                    <td class="text-center">
-                        <span class="badge badge-gray font-monospace">
+                    <td class="permission-col-center">
+                        <span class="badge badge-gray badge-mono">
                             {{ p.duration_text|default:'Días: 0 | Horas: 0' }}
                         </span>
                     </td>
-                    <td class="text-center">
+                    <td class="permission-col-center">
                         <span class="status-badge {% if p.status_code == 'APPROVED' %}active{% elif p.status_code == 'REJECTED' %}inactive{% else %}neutral{% endif %}">
                             {{ p.status|default:'—' }}
                         </span>
@@ -98,8 +101,8 @@
                             {{ p.response_note|default:'—'|safe }}
                         </span>
                     </td>
-                    <td class="actions text-center">
-                        <div class="actions-wrapper justify-content-center">
+                    <td class="actions permission-col-center">
+                        <div class="actions-wrapper permission-actions-center">
                             {% if p.status_code == 'APPROVED' %}
                                 <a href="{% url 'permissions:permit_report' p.id %}" target="_blank"
                                    class="btn-red-circle" title="Imprimir reporte en PDF">
@@ -119,9 +122,9 @@
                 </tr>
             {% empty %}
                 <tr data-permission-empty-row>
-                    <td colspan="7" class="text-center py-5">
-                        <i class="fas fa-inbox fa-2x mb-2 text-secondary opacity-50"></i>
-                        <p class="text-muted mb-0">No hay permisos registrados en este período.</p>
+                    <td colspan="7" class="permission-empty-state">
+                        <i class="fas fa-inbox fa-2x permission-empty-icon"></i>
+                        <p class="permission-empty-text">No hay permisos registrados en este período.</p>
                     </td>
                 </tr>
             {% endfor %}
