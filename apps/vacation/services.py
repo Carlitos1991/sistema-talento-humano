@@ -257,6 +257,10 @@ def confirm_initial_vacation_calculation(
         raise DomainError('Debe registrar una nota final al modificar los valores sugeridos.', field='adjustment_note')
 
     available_current = max(final_accrued - final_permits, Decimal('0.00'))
+    max_total_cap = Decimal('45.00') if data['is_ct'] else LOSEP_MAX_CARRIED_DAYS
+    raw_total = final_carried + available_current
+    capped_total = min(raw_total, max_total_cap)
+
     note_suffix = f' Nota final: {adjustment_note.strip()}' if adjustment_note.strip() else ''
     origin_tag = 'AJUSTADO MANUALMENTE' if is_manual else 'AUTOMÁTICO'
 
@@ -270,14 +274,15 @@ def confirm_initial_vacation_calculation(
         accrued_days=final_accrued,
         current_permit_days=final_permits,
         permit_days=final_permits,
-        balance_days=final_carried + available_current,
+        balance_days=capped_total,
         last_accrual_month=dt.date(today.year, today.month, 1),
         is_liquidation_eligible=data['is_liquidation_eligible'],
         observation=(
             f"PRIMER CÁLCULO ({origin_tag} - {data['regime_label']}). "
             f"Aniversario: {data['anchor_date'].strftime('%d/%m/%Y')}. "
             f"Sugerido anterior: {data['carried_over_days']:.2f}d | Guardado: {final_carried:.2f}d. "
-            f"Devengado: {final_accrued:.2f}d. Permisos ciclo: {final_permits:.2f}d.{note_suffix}"
+            f"Devengado: {final_accrued:.2f}d. Permisos ciclo: {final_permits:.2f}d. "
+            f"Total con tope: {capped_total:.2f}d.{note_suffix}"
         ),
         created_by=actor,
     )

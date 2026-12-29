@@ -42,7 +42,9 @@ from institution.models import AdministrativeUnit
 from .forms import *
 from .models import *
 from .services import (
-    calculate_available_days_for_month, get_vacation_regime_info, resolve_schedule_discrepancy
+    build_continuous_service_blocks,
+    get_anniversary_cycle_bounds,
+    calculate_permit_discount,
 )
 from .services import resolve_scheduling_hierarchy
 
@@ -560,11 +562,40 @@ class EmployeeVacationDetailView(LoginRequiredMixin, TemplateView):
         except (PageNotAnInteger, EmptyPage):
             vacation_balances_page = paginator.page(1)
 
+        today = dt.date.today()
+        blocks, _ = build_continuous_service_blocks(employee, today)
+        is_ct, _, _ = get_vacation_regime_info(employee)
+        max_cap = Decimal('45.00') if is_ct else Decimal('60.00')
+
+        cycle_start = cycle_end = None
+        if blocks:
+            anchor_date = blocks[-1]['start']
+            cycle_start, cycle_end, _, _ = get_anniversary_cycle_bounds(anchor_date, today)
+
+        liquidation_balance = Decimal('0.00')
+        permit_balance = Decimal('0.00')
+        total_balance = Decimal('0.00')
+
+        if active_balance:
+            accrued = Decimal(str(active_balance.accrued_days or 0))
+            permits = Decimal(str(active_balance.current_permit_days or active_balance.permit_days or 0))
+            carried = Decimal(str(active_balance.carried_over_days or active_balance.additional_days or 0))
+
+            permit_balance = max(accrued - permits, Decimal('0.00'))
+            total_balance = min(carried + permit_balance, max_cap)
+            liquidation_balance = max(total_balance - permit_balance, Decimal('0.00'))
+
         context['employee'] = employee
         context['active_balance'] = active_balance
         context['vacation_balances'] = vacation_balances_page
         context['search_query'] = search_query
         context['per_page'] = per_page
+        context['cycle_start'] = cycle_start
+        context['cycle_end'] = cycle_end
+        context['liquidation_balance'] = liquidation_balance
+        context['permit_balance'] = permit_balance
+        context['total_balance'] = total_balance
+        context['max_cap'] = max_cap
         return context
 
 
@@ -1317,15 +1348,79 @@ class PermitHistoryDetailView(LoginRequiredMixin, TemplateView):
             EmployeeVacationBalance.objects.select_related('employee__person', 'period'),
             pk=self.kwargs.get('balance_id')
         )
-        history_records = VacationHistory.objects.filter(
+        employee = balance.employee
+        today = dt.date.today()
+
+        # Resolver fechas de corte exactas del ciclo
+        blocks, _ = build_continuous_service_blocks(employee, today)
+        cycle_start = None
+        cycle_end = None
+        if blocks:
+            cycle_start, cycle_end_raw, _, _ = get_anniversary_cycle_bounds(blocks[-1]['start'], today)
+            cycle_end = cycle_end_raw - dt.timedelta(days=1)
+
+        # 1. Intentar desde VacationHistory
+        history_qs = VacationHistory.objects.filter(
             vacation_balance=balance,
             permit_request__isnull=False
-        ).select_related('permit_request').order_by('-created_at')
+        ).select_related('permit_request').order_by('permit_request__start_date', 'id')
 
-        context['employee'] = balance.employee
+        records = []
+        grand_total = Decimal('0.000')
+
+        if history_qs.exists():
+            for rec in history_qs:
+                val_disc = Decimal(str(rec.value_discount or 0))
+                prop_disc = Decimal(str(rec.proportional_discount or 0))
+                tot_disc = val_disc + prop_disc
+                grand_total += tot_disc
+                records.append({
+                    'start_date': rec.permit_request.start_date,
+                    'start_time': rec.permit_request.start_time,
+                    'days': rec.days_discount or 0,
+                    'hours': rec.hours_discount or 0,
+                    'minutes': rec.minutes_discount or 0,
+                    'value_discount': val_disc,
+                    'proportional_discount': prop_disc,
+                    'total_discount': tot_disc,
+                })
+        elif cycle_start and cycle_end:
+            # 2. Respaldo para permisos aprobados contabilizados en el Primer Cálculo
+            personal_permit_type = PermitType.objects.filter(name='Personales', is_active=True).first()
+            permits_qs = PermitRequest.objects.filter(
+                employee=employee,
+                status='APPROVED',
+                start_date__gte=cycle_start,
+                start_date__lte=cycle_end,
+            )
+            if personal_permit_type:
+                permits_qs = permits_qs.filter(permit_type=personal_permit_type)
+
+            for p in permits_qs.order_by('start_date', 'id'):
+                val_disc, prop_disc, tot_disc = calculate_permit_discount(
+                    days=p.days or 0,
+                    hours=p.hours or 0,
+                    minutes=p.minutes or 0,
+                )
+                grand_total += tot_disc
+                records.append({
+                    'start_date': p.start_date,
+                    'start_time': p.start_time,
+                    'days': p.days or 0,
+                    'hours': p.hours or 0,
+                    'minutes': p.minutes or 0,
+                    'value_discount': val_disc,
+                    'proportional_discount': prop_disc,
+                    'total_discount': tot_disc,
+                })
+
+        context['employee'] = employee
         context['period'] = balance.period
         context['balance'] = balance
-        context['history_records'] = history_records
+        context['cycle_start'] = cycle_start
+        context['cycle_end'] = cycle_end
+        context['history_records'] = records
+        context['grand_total'] = grand_total
         return context
 
 
@@ -1335,7 +1430,19 @@ class PermitReportModalView(LoginRequiredMixin, TemplateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         employee = get_object_or_404(Employee.objects.select_related('person'), pk=self.kwargs.get('employee_id'))
+        today = dt.date.today()
+        blocks, _ = build_continuous_service_blocks(employee, today)
+
+        default_start = today
+        default_end = today
+        if blocks:
+            cycle_start, cycle_end, _, _ = get_anniversary_cycle_bounds(blocks[-1]['start'], today)
+            default_start = cycle_start
+            default_end = cycle_end - dt.timedelta(days=1)
+
         context['employee'] = employee
+        context['default_start_date'] = default_start.strftime('%Y-%m-%d')
+        context['default_end_date'] = default_end.strftime('%Y-%m-%d')
         return context
 
 
@@ -1351,20 +1458,20 @@ class PermitReportPDFView(LoginRequiredMixin, View):
         end_date = dt.datetime.strptime(end_date_str, '%Y-%m-%d').date()
         employee = get_object_or_404(Employee.objects.select_related('person', 'area'), pk=employee_id)
 
-        permits = VacationHistory.objects.filter(
-            vacation_balance__employee=employee,
-            permit_request__isnull=False,
-            permit_request__start_date__gte=start_date,
-            permit_request__start_date__lte=end_date,
-            permit_request__status='APPROVED'
-        ).select_related(
-            'permit_request',
-            'permit_request__permit_type',
-            'vacation_balance__period'
-        ).order_by('permit_request__start_date')
+        personal_permit_type = PermitType.objects.filter(name='Personales', is_active=True).first()
+        permits = PermitRequest.objects.filter(
+            employee=employee,
+            status='APPROVED',
+            start_date__gte=start_date,
+            start_date__lte=end_date,
+        )
+        if personal_permit_type:
+            permits = permits.filter(permit_type=personal_permit_type)
+        permits = permits.select_related('permit_type').order_by('start_date', 'id')
 
+        from reportlab.lib import colors
         from reportlab.lib.pagesizes import letter
-        from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
+        from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
         from reportlab.lib.styles import getSampleStyleSheet
 
         buffer = BytesIO()
@@ -1374,8 +1481,51 @@ class PermitReportPDFView(LoginRequiredMixin, View):
 
         elements.append(Paragraph('REPORTE DE PERMISOS CON CARGO A VACACIONES', styles['Heading1']))
         elements.append(Paragraph(f'Empleado: {employee.person.full_name}', styles['Normal']))
-        elements.append(Paragraph(f'Período: {start_date} al {end_date}', styles['Normal']))
-        elements.append(Spacer(1, 20))
+        elements.append(Paragraph(
+            f'Periodo de corte: {start_date.strftime("%d/%m/%Y")} al {end_date.strftime("%d/%m/%Y")}',
+            styles['Normal'],
+        ))
+        elements.append(Spacer(1, 16))
+
+        data = [['Fecha Inicio', 'Fecha Fin', 'Días', 'Horas', 'Min.', 'Descuento', 'Adic.', 'Total']]
+        grand_total = Decimal('0.000')
+
+        for p in permits:
+            val_disc, prop_disc, tot_disc = calculate_permit_discount(
+                days=p.days or 0,
+                hours=p.hours or 0,
+                minutes=p.minutes or 0,
+            )
+            grand_total += tot_disc
+            data.append([
+                p.start_date.strftime('%d/%m/%Y') if p.start_date else '-',
+                p.end_date.strftime('%d/%m/%Y') if p.end_date else '-',
+                str(p.days or 0),
+                str(p.hours or 0),
+                str(p.minutes or 0),
+                f'{val_disc:.3f}',
+                f'{prop_disc:.3f}',
+                f'{tot_disc:.3f}',
+            ])
+
+        if len(data) == 1:
+            elements.append(
+                Paragraph('No se encontraron permisos aprobados en el rango seleccionado.', styles['Normal']))
+        else:
+            data.append(['', '', '', '', '', '', 'TOTAL:', f'{grand_total:.3f}'])
+            table = Table(data, repeatRows=1)
+            table.setStyle(TableStyle([
+                ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#1e3a8a')),
+                ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+                ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+                ('FONTSIZE', (0, 0), (-1, -1), 9),
+                ('ALIGN', (2, 0), (-1, -1), 'CENTER'),
+                ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#cbd5e1')),
+                ('ROWBACKGROUNDS', (0, 1), (-1, -2), [colors.white, colors.HexColor('#f8fafc')]),
+                ('FONTNAME', (-2, -1), (-1, -1), 'Helvetica-Bold'),
+                ('BACKGROUND', (0, -1), (-1, -1), colors.HexColor('#e2e8f0')),
+            ]))
+            elements.append(table)
 
         doc.build(elements)
         buffer.seek(0)

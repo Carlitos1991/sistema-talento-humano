@@ -8,6 +8,7 @@ from core.models import User
 from .models import *
 from .models import VacationScheduleItem
 from core.forms import BaseFormMixin
+from decimal import Decimal, ROUND_HALF_UP
 
 
 class PeriodForm(forms.ModelForm):
@@ -442,24 +443,24 @@ class ConsolidatedReportForm(forms.Form):
 class InitialCalculationConfirmForm(BaseFormMixin, forms.Form):
     carried_over_days = forms.DecimalField(
         label='Saldo Anterior Acumulado (días)',
-        max_digits=5,
-        decimal_places=2,
-        min_value=Decimal('0.00'),
-        widget=forms.NumberInput(attrs={'class': 'input-field', 'step': '0.01'}),
+        max_digits=6,
+        decimal_places=3,
+        min_value=Decimal('0.000'),
+        widget=forms.NumberInput(attrs={'class': 'input-field', 'step': '0.001'}),
     )
     accrued_days = forms.DecimalField(
         label='Devengado Ciclo Actual (días)',
-        max_digits=5,
-        decimal_places=2,
-        min_value=Decimal('0.00'),
-        widget=forms.NumberInput(attrs={'class': 'input-field', 'step': '0.01'}),
+        max_digits=6,
+        decimal_places=3,
+        min_value=Decimal('0.000'),
+        widget=forms.NumberInput(attrs={'class': 'input-field', 'step': '0.001'}),
     )
     current_permit_days = forms.DecimalField(
         label='Permisos Descontados en el Ciclo (días)',
-        max_digits=5,
-        decimal_places=2,
-        min_value=Decimal('0.00'),
-        widget=forms.NumberInput(attrs={'class': 'input-field', 'step': '0.01'}),
+        max_digits=6,
+        decimal_places=3,
+        min_value=Decimal('0.000'),
+        widget=forms.NumberInput(attrs={'class': 'input-field', 'step': '0.001'}),
     )
     adjustment_note = forms.CharField(
         label='Nota final / Justificación de ajuste',
@@ -471,24 +472,34 @@ class InitialCalculationConfirmForm(BaseFormMixin, forms.Form):
         }),
     )
 
+    @staticmethod
+    def _quantize_3(value):
+        return Decimal(str(value)).quantize(Decimal('0.001'), rounding=ROUND_HALF_UP)
+
     def __init__(self, *args, suggested=None, **kwargs):
         self.suggested = suggested or {}
         super().__init__(*args, **kwargs)
         if not self.is_bound and self.suggested:
-            self.fields['carried_over_days'].initial = self.suggested.get('carried_over_days', Decimal('0.00'))
-            self.fields['accrued_days'].initial = self.suggested.get('accrued_days', Decimal('0.00'))
-            self.fields['current_permit_days'].initial = self.suggested.get('current_permit_days', Decimal('0.00'))
+            for field_name in ('carried_over_days', 'accrued_days', 'current_permit_days'):
+                raw_val = self.suggested.get(field_name, Decimal('0.000'))
+                self.fields[field_name].initial = self._quantize_3(raw_val)
 
     def clean(self):
         cleaned_data = super().clean()
         if not self.suggested:
             return cleaned_data
 
-        modified = (
-                cleaned_data.get('carried_over_days') != self.suggested.get('carried_over_days')
-                or cleaned_data.get('accrued_days') != self.suggested.get('accrued_days')
-                or cleaned_data.get('current_permit_days') != self.suggested.get('current_permit_days')
-        )
+        modified = False
+        for field_name in ('carried_over_days', 'accrued_days', 'current_permit_days'):
+            if field_name not in cleaned_data:
+                continue
+            suggested_val = self.suggested.get(field_name)
+            if suggested_val is None:
+                continue
+            if self._quantize_3(cleaned_data[field_name]) != self._quantize_3(suggested_val):
+                modified = True
+                break
+
         note = (cleaned_data.get('adjustment_note') or '').strip()
         if modified and not note:
             self.add_error(

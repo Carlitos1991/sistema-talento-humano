@@ -44,12 +44,20 @@
                 <span class="vac-card-title">SALDO VACACIONES</span>
                 <i class="fas fa-chart-pie vac-card-watermark"></i>
             </div>
-            <div class="vac-card-value">
-                {% if active_balance %}
-                    {{ active_balance.balance_days|floatformat:2 }}
-                {% else %}
-                    0,00
-                {% endif %}
+            <div class="d-grid gap-1 my-2" style="grid-template-columns: repeat(3, 1fr); text-align: center;">
+                <div>
+                    <small class="d-block" style="font-size: 0.65rem; font-weight: 700; color: #64748b;">LIQUID.</small>
+                    <strong style="font-size: 1.05rem; color: #1e3a8a;">{{ liquidation_balance|floatformat:2 }}</strong>
+                </div>
+                <div>
+                    <small class="d-block"
+                           style="font-size: 0.65rem; font-weight: 700; color: #64748b;">PERMISOS</small>
+                    <strong style="font-size: 1.05rem; color: #0284c7;">{{ permit_balance|floatformat:2 }}</strong>
+                </div>
+                <div>
+                    <small class="d-block" style="font-size: 0.65rem; font-weight: 700; color: #64748b;">TOTAL</small>
+                    <strong style="font-size: 1.05rem; color: #0f172a;">{{ total_balance|floatformat:2 }}</strong>
+                </div>
             </div>
             <div class="d-flex justify-content-center align-items-center">
                 <button type="button"
@@ -156,7 +164,14 @@
                     <tbody>
                     {% for balance in vacation_balances %}
                         <tr>
-                            <td class="col-periodo-value">{{ balance.period.name }}</td>
+                            <td class="col-periodo-value">
+                                {{ balance.period.name }}
+                                {% if cycle_start and cycle_end %}
+                                    <div style="font-size: 0.72rem; font-weight: 400; color: #64748b;">
+                                        {{ cycle_start|date:"d/m/Y" }} - {{ cycle_end|date:"d/m/Y" }}
+                                    </div>
+                                {% endif %}
+                            </td>
                             <td class="col-center">{{ balance.total_days|floatformat:1 }}</td>
                             <td class="col-center">{{ balance.additional_days|floatformat:2 }}</td>
                             <td class="col-center">
@@ -207,6 +222,8 @@
 
 
 
+
+
                                     {{ vacation_balances.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}"
                                class="page-btn" title="Anterior">
                                 <i class="fas fa-angle-left"></i>
@@ -227,11 +244,15 @@
 
 
 
+
+
                                     {{ vacation_balances.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}"
                                class="page-btn" title="Siguiente">
                                 <i class="fas fa-angle-right"></i>
                             </a>
                             <a href="?page=
+
+
 
 
 

@@ -390,9 +390,9 @@ function recalculateInitialPeriods(form) {
     const accruedField = form.querySelector('[name="accrued_days"]');
     const permitsField = form.querySelector('[name="current_permit_days"]');
 
-    if (carriedField) carriedField.value = runningCarried.toFixed(2);
-    if (accruedField) accruedField.value = currentAccrued.toFixed(2);
-    if (permitsField) permitsField.value = currentPermits.toFixed(2);
+    if (carriedField) carriedField.value = runningCarried.toFixed(3);
+    if (accruedField) accruedField.value = currentAccrued.toFixed(3);
+    if (permitsField) permitsField.value = currentPermits.toFixed(3);
 
     updateInitialCalcSummary(form);
 }

@@ -10,7 +10,7 @@
                 </div>
                 <h3 class="header-title">Historial de Permisos — {{ period.name }}</h3>
             </div>
-            <button type="button" class="btn-close-circle" onclick="closeModal()" title="Cerrar">
+            <button type="button" class="btn-close-circle" data-action="close-modal" title="Cerrar">
                 <i class="fas fa-times"></i>
             </button>
         </div>
@@ -20,7 +20,13 @@
             <div class="alert alert-info">
                 <i class="fas fa-circle-info"></i>
                 <div>
-                    Permisos con cargo a vacaciones descontados del periodo <strong>{{ period.name }}</strong>.
+                    Permisos con cargo a vacaciones descontados del periodo <strong>{{ period.name }}</strong>
+                    {% if cycle_start and cycle_end %}
+                        (del <strong>{{ cycle_start|date:"d/m/Y" }}</strong> al
+                        <strong>{{ cycle_end|date:"d/m/Y" }}</strong>).
+                    {% else %}
+                        .
+                    {% endif %}
                 </div>
             </div>
 
@@ -43,23 +49,29 @@
                         <tbody>
                         {% for record in history_records %}
                             <tr>
-                                <td>{{ record.permit_request.start_date|date:"d/m/Y" }}</td>
+                                <td>{{ record.start_date|date:"d/m/Y" }}</td>
                                 <td>
-                                    {% if record.permit_request.start_time %}
-                                        {{ record.permit_request.start_time|time:"H:i" }}
+                                    {% if record.start_time %}
+                                        {{ record.start_time|time:"H:i" }}
                                     {% else %}
                                         --:--
                                     {% endif %}
                                 </td>
-                                <td class="text-center">{{ record.days_discount|default:"0"|floatformat:0 }}</td>
-                                <td class="text-center">{{ record.hours_discount|default:"0"|floatformat:0 }}</td>
-                                <td class="text-center">{{ record.minutes_discount|default:"0"|floatformat:0 }}</td>
-                                <td class="text-center">{{ record.value_discount|default:"0"|floatformat:2 }}</td>
-                                <td class="text-center">{{ record.proportional_discount|default:"0"|floatformat:2 }}</td>
-                                <td class="text-center bold text-primary">{{ record.total_with_additional|floatformat:2 }}</td>
+                                <td class="text-center">{{ record.days|default:"0"|floatformat:0 }}</td>
+                                <td class="text-center">{{ record.hours|default:"0"|floatformat:0 }}</td>
+                                <td class="text-center">{{ record.minutes|default:"0"|floatformat:0 }}</td>
+                                <td class="text-center">{{ record.value_discount|floatformat:3 }}</td>
+                                <td class="text-center">{{ record.proportional_discount|floatformat:3 }}</td>
+                                <td class="text-center bold text-primary">{{ record.total_discount|floatformat:3 }}</td>
                             </tr>
                         {% endfor %}
                         </tbody>
+                        <tfoot>
+                        <tr>
+                            <th colspan="7" class="text-end">Total descontado en el ciclo:</th>
+                            <th class="text-center bold text-primary">{{ grand_total|floatformat:3 }}</th>
+                        </tr>
+                        </tfoot>
                     </table>
                 </div>
             {% else %}
@@ -72,7 +84,7 @@
 
         <!-- FOOTER -->
         <div class="modal-footer-fixed">
-            <button type="button" class="btn-dark-blue-rectangle-outline" onclick="closeModal()">
+            <button type="button" class="btn-dark-blue-rectangle-outline" data-action="close-modal">
                 <i class="fas fa-times me-1"></i> Cerrar
             </button>
         </div>
