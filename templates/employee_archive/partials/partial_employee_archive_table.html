@@ -53,17 +53,16 @@
                                 </button>
                             {% endif %}
 
-                            <!-- 2. Prestar expediente (Modal con selector de funcionarios de Talento Humano) -->
+                            <!-- 2. Prestar expediente -->
                             {% if perms.employee_archive.can_create_archive_manual_loan or perms.employee_archive.change_employeearchivedocument or perms.employee_archive.add_employeearchivedocument %}
                                 {% if not employee.physical_holder_full_name or employee.request_status_label == 'Sin solicitar' or not employee.request_status_label %}
                                     <button type="button" class="btn-green-circle"
                                             title="Prestar expediente"
-                                            onclick="openAjaxModal('{% url 'employee_archive:loan_manual_modal' employee.id %}')">
+                                            data-modal-url="{% url 'employee_archive:loan_manual_modal' employee.id %}">
                                         <i class="fa-solid fa-person-chalkboard"></i>
                                     </button>
                                 {% endif %}
                             {% endif %}
-
                             <!-- 3. Entregar expediente -->
                             {% if perms.employee_archive.can_manage_archive_loans and employee.deliver_loan_id %}
                                 <button type="button" class="btn-yellow-circle"

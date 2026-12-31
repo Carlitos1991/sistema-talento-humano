@@ -49,8 +49,10 @@
             {% include 'employee_archive/partials/partial_employee_archive_table.html' %}
         </div>
     </div>
+    <!-- Contenedor único para modales AJAX -->
+    <div id="modal-root"></div>
 {% endblock %}
 
 {% block extra_js %}
-    <script src="{% static 'js/employee_archive.js' %}"></script>
+    <script type="module" src="{% static 'js/employee_archive.js' %}"></script>
 {% endblock %}

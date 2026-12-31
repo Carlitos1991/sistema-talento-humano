@@ -121,6 +121,28 @@ class AdministrativeUnit(BaseModel):
         help_text="Define si esta unidad administrativa corresponde a Talento Humano para asignación de préstamos de archivo."
     )
 
+    def get_descendant_ids(self, include_self=True):
+        """Devuelve los IDs de las unidades descendientes activas."""
+        ids = {self.pk} if include_self and self.pk else set()
+        frontier = [self.pk] if self.pk else []
+        visited = set(frontier)
+
+        while frontier:
+            child_ids = list(
+                type(self).objects.filter(
+                    parent_id__in=frontier,
+                    is_active=True,
+                ).values_list('id', flat=True)
+            )
+            new_ids = [cid for cid in child_ids if cid not in visited]
+            if not new_ids:
+                break
+            visited.update(new_ids)
+            ids.update(new_ids)
+            frontier = new_ids
+
+        return list(ids)
+
     def get_scheduling_root_unit(self):
         """
         Asciende en el árbol jerárquico hasta encontrar la unidad padre
