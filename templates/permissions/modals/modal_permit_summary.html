@@ -1,7 +1,7 @@
-<div class="modal-overlay">
+<div class="modal-overlay hidden">
     <div class="modal-container-large">
-        <div class="modal-header">
-            <div class="header-content-group">
+        <div class="modal-header-medium">
+            <div class="modal-header-group">
                 <div class="header-icon-circle">
                     <i class="fas fa-chart-pie"></i>
                 </div>
@@ -10,12 +10,12 @@
                     <span class="header-employee-subtitle">Cálculo basado en jornada de 8 horas = 1 día</span>
                 </div>
             </div>
-            <button type="button" class="btn-close-circle" data-close-modal>
+            <button type="button" class="btn-close-circle" data-modal-close title="Cerrar">
                 <i class="fas fa-times"></i>
             </button>
         </div>
 
-        <div class="modal-body-custom">
+        <div class="modal-body-content modal-body-custom">
             <div class="grid-2-cols permit-summary-stats-grid">
                 <div class="stat-card readonly color-two">
                     <h3>Total Permisos Aprobados</h3>
@@ -28,7 +28,7 @@
             </div>
 
             <div class="table-container modal-table-scroll-50">
-                <table class="table sticky-thead-table">
+                <table class="managed-table m-0 sticky-thead-table">
                     <thead>
                     <tr>
                         <th>Cédula</th>
@@ -49,8 +49,12 @@
                         </tr>
                     {% empty %}
                         <tr>
-                            <td colspan="5" class="text-center italic-muted">
-                                No existen permisos aprobados con los filtros actuales.
+                            <td colspan="5">
+                                <div class="empty-state-container">
+                                    <i class="fa-solid fa-inbox empty-state-icon"></i>
+                                    <p class="empty-state-text">No existen permisos aprobados con los filtros
+                                        actuales.</p>
+                                </div>
                             </td>
                         </tr>
                     {% endfor %}
@@ -59,9 +63,9 @@
             </div>
         </div>
 
-        <div class="modal-footer">
-            <button type="button" class="btn-secondary-outline" data-close-modal>
-                <i class="fas fa-times"></i> Cerrar
+        <div class="modal-footer-medium">
+            <button type="button" class="btn-dark-blue-rectangle-outline" data-modal-close>
+                <i class="fas fa-times me-1"></i> Cerrar
             </button>
         </div>
     </div>

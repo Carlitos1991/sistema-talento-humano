@@ -1,8 +1,11 @@
 {% load static %}
 <div class="modal-overlay hidden">
     <div class="modal-container-large">
-        <form method="POST" action="{% url 'permissions:bitacora_register' employee_id %}" enctype="multipart/form-data"
-              data-ajax-form>
+        <form method="POST"
+              action="{% url 'permissions:bitacora_register' employee_id %}"
+              enctype="multipart/form-data"
+              data-ajax-form="true"
+              novalidate>
             {% csrf_token %}
 
             <div class="modal-header-medium">

@@ -11,17 +11,19 @@
         </div>
 
         <div class="modal-body-content modal-body-custom">
-            <div class="employee-card-badge mb-3">
-                <div class="employee-avatar-wrapper">
-                    {% if permit.employee.person.photo %}
-                        <img src="{{ permit.employee.person.photo.url }}" class="employee-avatar-img" alt="Foto">
-                    {% else %}
-                        <div class="employee-avatar-placeholder">{{ permit.employee.person.first_name|first }}</div>
-                    {% endif %}
-                </div>
-                <div class="employee-card-details">
-                    <span class="employee-card-name">{{ permit.employee.person.name_and_last_name }}</span>
-                    <span class="employee-card-doc">CI: {{ permit.employee.person.document_number|default:'-' }}</span>
+            <div class="section-card-standard">
+                <div class="person-cell">
+                    <div class="person-photo-link is-static">
+                        {% if permit.employee.person.photo %}
+                            <img src="{{ permit.employee.person.photo.url }}" class="person-photo" alt="Foto">
+                        {% else %}
+                            <span class="person-photo-initials">{{ permit.employee.person.first_name|first }}{{ permit.employee.person.last_name|first }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="person-cell-info">
+                        <span class="person-cell-name">{{ permit.employee.person.name_and_last_name }}</span>
+                        <span class="person-cell-meta">CI: {{ permit.employee.person.document_number|default:'-' }}</span>
+                    </div>
                 </div>
             </div>
 

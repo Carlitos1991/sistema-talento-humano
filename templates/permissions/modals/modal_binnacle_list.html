@@ -18,8 +18,8 @@
 
         <div class="modal-body-content modal-body-custom modal-body-compact">
             <div class="content-table binnacle-filter-wrapper">
-                <form id="binnacleFiltersForm" data-prevent-submit>
-                    <div class="search-panel mb-2">
+                <form id="binnacleFiltersForm" data-prevent-submit novalidate>
+                    <div class="search-panel">
                         <div class="search-grid binnacle-search-grid">
                             <input type="text" id="binnacleSearchInput" class="input-field"
                                    placeholder="Buscar por justificación o creador..." autocomplete="off">
@@ -28,42 +28,39 @@
                         </div>
                     </div>
                 </form>
-
-                <div class="search-toolbar binnacle-toolbar mb-3">
+                <div class="search-filter-actions">
+                    <button type="button" class="btn-blue-rectangle btn-toolbar-sm" data-action="filter-binnacles">
+                        <i class="fas fa-search me-1"></i> Filtrar
+                    </button>
+                    <button type="button" class="btn-blue-rectangle-outline btn-toolbar-sm"
+                            data-action="clear-binnacle-dates">
+                        <i class="fas fa-eraser me-1"></i> Limpiar
+                    </button>
+                </div>
+                <div class="search-toolbar binnacle-toolbar">
                     <div class="binnacle-bulk-group" id="binnacle-bulk-actions">
-                        <span class="badge badge-gray binnacle-counter-badge" id="binnacle-total-counter">
-                            Total: <strong>{{ bitacoras|length }}</strong>
-                        </span>
-
                         {% if perms.permitrequest.change_permitrequest %}
                             <button type="button" id="btn-approve-selected-binnacles"
                                     class="binnacle-bulk-btn binnacle-bulk-btn-approve hidden"
-                                    data-action="approve-selected-binnacles">
+                                    data-action="approve-selected-binnacles"
+                                    data-url="{% url 'permissions:bitacora_approve' %}">
                                 <i class="fas fa-check me-1"></i> Aprobar (<span class="selected-count">0</span>)
                             </button>
                             <button type="button" id="btn-reject-selected-binnacles"
                                     class="binnacle-bulk-btn binnacle-bulk-btn-reject hidden"
-                                    data-action="reject-selected-binnacles">
+                                    data-action="reject-selected-binnacles"
+                                    data-url="{% url 'permissions:bitacora_reject' %}">
                                 <i class="fas fa-ban me-1"></i> Rechazar
                             </button>
                         {% endif %}
                         {% if perms.permitrequest.delete_permitrequest %}
                             <button type="button" id="btn-delete-selected-binnacles"
                                     class="binnacle-bulk-btn binnacle-bulk-btn-delete hidden"
-                                    data-action="delete-selected-binnacles">
+                                    data-action="delete-selected-binnacles"
+                                    data-url="{% url 'permissions:bitacora_delete' %}">
                                 <i class="fas fa-trash me-1"></i> Eliminar
                             </button>
                         {% endif %}
-                    </div>
-
-                    <div class="search-filter-actions">
-                        <button type="button" class="btn-blue-rectangle btn-toolbar-sm" data-action="filter-binnacles">
-                            <i class="fas fa-search me-1"></i> Filtrar
-                        </button>
-                        <button type="button" class="btn-blue-rectangle-outline btn-toolbar-sm"
-                                data-action="clear-binnacle-dates">
-                            <i class="fas fa-eraser me-1"></i> Limpiar
-                        </button>
                     </div>
                 </div>
             </div>
@@ -130,7 +127,7 @@
 
                             <td class="text-center">
                                 {% if b.justification_file %}
-                                    <a href="{{ b.justification_file.url }}" target="_blank"
+                                    <a href="{{ b.justification_file.url }}" target="_blank" rel="noopener noreferrer"
                                        class="btn-red-circle btn-circle-xs" title="Ver PDF adjunto">
                                         <i class="fa-solid fa-file-pdf"></i>
                                     </a>
@@ -168,7 +165,8 @@
                         </tr>
                     {% empty %}
                         <tr id="binnacle-empty-tr">
-                            <td colspan="9" class="text-center">
+                            <td colspan="{% if perms.permitrequest.change_permitrequest %}9{% else %}8{% endif %}"
+                                class="text-center">
                                 <div class="empty-state-container">
                                     <i class="fa-solid fa-calendar-xmark empty-state-icon"></i>
                                     <p class="empty-state-text">No existen bitácoras pendientes registradas.</p>

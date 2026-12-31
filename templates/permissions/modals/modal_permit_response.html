@@ -1,9 +1,8 @@
 {% load static %}
 <div class="modal-overlay hidden">
     <div class="modal-container-small">
-        <form method="POST" action="{{ request.path }}" data-ajax-form>
+        <form method="POST" action="{{ request.path }}" data-ajax-form="true" novalidate>
             {% csrf_token %}
-
             <div class="modal-header-medium">
                 <h3 class="header-title">
                     {% if action == 'approve' %}
@@ -18,17 +17,19 @@
             </div>
 
             <div class="modal-body-content modal-body-custom">
-                <div class="employee-card-badge mb-3">
-                    <div class="employee-avatar-wrapper avatar-sm">
-                        {% if permit.employee.person.photo %}
-                            <img src="{{ permit.employee.person.photo.url }}" class="employee-avatar-img" alt="Foto">
-                        {% else %}
-                            <div class="employee-avatar-placeholder">{{ permit.employee.person.first_name|first }}</div>
-                        {% endif %}
-                    </div>
-                    <div class="employee-card-details">
-                        <span class="employee-card-name text-md">{{ permit.employee.person.name_and_last_name }}</span>
-                        <span class="employee-card-doc small">{{ permit.permit_type.name }}</span>
+                <div class="section-card-standard">
+                    <div class="person-cell">
+                        <div class="person-photo-link is-static">
+                            {% if permit.employee.person.photo %}
+                                <img src="{{ permit.employee.person.photo.url }}" class="person-photo" alt="Foto">
+                            {% else %}
+                                <span class="person-photo-initials">{{ permit.employee.person.first_name|first }}{{ permit.employee.person.last_name|first }}</span>
+                            {% endif %}
+                        </div>
+                        <div class="person-cell-info">
+                            <span class="person-cell-name">{{ permit.employee.person.name_and_last_name }}</span>
+                            <span class="person-cell-meta">CI: {{ permit.employee.person.document_number|default:'-' }}</span>
+                        </div>
                     </div>
                 </div>
 
@@ -38,10 +39,9 @@
                             {% if action == 'approve' %}Observación de Aprobación{% else %}Motivo del Rechazo
                                 <span class="text-red">*</span>{% endif %}
                         </label>
-                        <textarea name="response_note" id="id_response_note" class="form-control" rows="3"
-                                  placeholder="{% if action == 'approve' %}Se acepta el permiso...{% else %}Especifique la razón del rechazo...{% endif %}"
-                                  {% if action == 'reject' %}required{% endif %}>{{ default_message }}</textarea>
-                        <div class="invalid-feedback"></div>
+                        <textarea id="id_response_note" name="response_note" class="input-field"
+                                  rows="3">{% if action == 'approve' %}Se acepta el permiso{% endif %}</textarea>
+                        <div class="invalid-feedback hidden" data-error-for="response_note"></div>
                     </div>
                 </div>
             </div>

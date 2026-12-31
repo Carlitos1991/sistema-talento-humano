@@ -5,161 +5,195 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Comprobante de Permiso - {{ permit.employee.person.full_name }}</title>
-    <link rel="stylesheet" href="{% static 'css/permissions.css' %}">
+    <link rel="stylesheet" href="{% static 'css/permissions/permit_report.css' %}">
 </head>
 <body class="report-body">
 
 <div class="document-container">
+    <!-- Encabezado compacto -->
     <header class="institution-header">
-        <div class="institution-branding">
+        <div class="header-col header-brand-col">
             <img src="{% static 'img/logo.png' %}" alt="Logo Institucional" class="institution-logo">
             <div class="institution-titles">
                 <h1>Municipio de Loja</h1>
                 <h2>Dirección de Talento Humano</h2>
-                <p>Sistema Integrado de Gestión de Talento Humano (SIGETH)</p>
+                <p>SIGETH · Comprobante de Permiso</p>
             </div>
         </div>
-        <div class="document-id-box">
-            <div class="doc-type">Solicitud Aprobada</div>
+        <div class="header-col document-id-box">
+            <span class="badge-status">Aprobado</span>
             <div class="doc-number"># {{ permit.id|stringformat:"06d" }}</div>
             <div class="doc-date">Emisión: {% now "d/m/Y H:i" %}</div>
         </div>
     </header>
 
+    <!-- 1. Servidor Público -->
     <section class="section-block">
-        <div class="section-header">1. Información del Servidor Público</div>
+        <div class="section-header">1. Servidor Público</div>
         <table class="data-table">
             <tr>
-                <td class="label">Nombres y Apellidos:</td>
-                <td class="value" colspan="3">{{ permit.employee.person.full_name }}</td>
+                <td colspan="2" class="cell">
+                    <span class="field-label">Apellidos y Nombres</span>
+                    <span class="field-value">{{ permit.employee.person.full_name }}</span>
+                </td>
             </tr>
             <tr>
-                <td class="label">Cédula de Identidad:</td>
-                <td class="value font-monospace">{{ permit.employee.person.document_number|default:'N/A' }}</td>
-                <td class="label">Dependencia / Área:</td>
-                <td class="value">{{ permit.employee.area.name|default:'No asignada' }}</td>
+                <td class="cell col-40">
+                    <span class="field-label">Cédula de Identidad</span>
+                    <span class="field-value font-monospace">{{ permit.employee.person.document_number|default:'N/A' }}</span>
+                </td>
+                <td class="cell col-60">
+                    <span class="field-label">Dependencia / Área</span>
+                    <span class="field-value">{{ permit.employee.area.name|default:'No asignada' }}</span>
+                </td>
             </tr>
         </table>
     </section>
 
+    <!-- 2. Condiciones del Permiso -->
     <section class="section-block">
-        <div class="section-header">2. Condiciones del Permiso Concedido</div>
+        <div class="section-header">2. Condiciones del Permiso</div>
         <table class="data-table">
             <tr>
-                <td class="label">Tipo de Permiso:</td>
-                <td class="value">{{ permit.permit_type.name }}</td>
-                <td class="label">Estado Actual:</td>
-                <td class="value">
-                    <span class="badge-status">Aprobado</span>
+                <td class="cell col-50">
+                    <span class="field-label">Tipo de Permiso</span>
+                    <span class="field-value">{{ permit.permit_type.name }}</span>
+                </td>
+                <td class="cell col-50">
+                    <span class="field-label">Descuento Vacaciones</span>
+                    <span class="field-value">
+                        {% if permit.permit_type.affects_vacation %}
+                            Sí aplica cargo a vacaciones
+                        {% else %}
+                            No imputable a vacaciones
+                        {% endif %}
+                    </span>
                 </td>
             </tr>
             <tr>
-                <td class="label">Fecha y Hora Desde:</td>
-                <td class="value">
-                    {{ permit.start_date|date:"d/m/Y" }}
-                    {% if permit.start_time %} a las {{ permit.start_time|time:"H:i" }}{% endif %}
+                <td class="cell col-50 date-highlight">
+                    <span class="field-label">Desde</span>
+                    <span class="field-value date-value">
+                        {{ permit.start_date|date:"d/m/Y" }}{% if permit.start_time %} ·
+                            {{ permit.start_time|time:"H:i" }}{% endif %}
+                    </span>
                 </td>
-                <td class="label">Fecha y Hora Hasta:</td>
-                <td class="value">
-                    {% if permit.end_date %}
-                        {{ permit.end_date|date:"d/m/Y" }}
-                        {% if permit.end_time %} a las {{ permit.end_time|time:"H:i" }}{% endif %}
-                    {% else %}
-                        {{ permit.start_date|date:"d/m/Y" }}
-                        {% if permit.end_time %} a las {{ permit.end_time|time:"H:i" }}{% endif %}
-                    {% endif %}
+                <td class="cell col-50 date-highlight">
+                    <span class="field-label">Hasta</span>
+                    <span class="field-value date-value">
+                        {% if permit.end_date %}
+                            {{ permit.end_date|date:"d/m/Y" }}{% if permit.end_time %} ·
+                                {{ permit.end_time|time:"H:i" }}{% endif %}
+                        {% else %}
+                            {{ permit.start_date|date:"d/m/Y" }}{% if permit.end_time %} ·
+                                {{ permit.end_time|time:"H:i" }}{% endif %}
+                        {% endif %}
+                    </span>
                 </td>
             </tr>
             <tr>
-                <td class="label">Tiempo Concedido:</td>
-                <td class="value">
-                    {% if permit.days > 0 and permit.hours == 0 and permit.minutes == 0 %}
-                        <strong>{{ permit.days }} día(s) completo(s)</strong>
-                    {% elif permit.hours > 0 or permit.minutes > 0 %}
-                        <strong>
+                <td colspan="2" class="cell duration-highlight">
+                    <span class="duration-label">Tiempo Concedido:</span>
+                    <span class="duration-value">
+                        {% if permit.days > 0 and permit.hours == 0 and permit.minutes == 0 %}
+                            {{ permit.days }} día(s) completo(s)
+                        {% elif permit.hours > 0 or permit.minutes > 0 %}
                             {% if permit.days > 0 %}{{ permit.days }} d {% endif %}
                             {% if permit.hours > 0 %}{{ permit.hours }} hora(s) {% endif %}
                             {% if permit.minutes > 0 %}{{ permit.minutes }} min{% endif %}
-                        </strong>
-                        <span class="report-muted-note">(Permiso por horas)</span>
-                    {% else %}
-                        <strong>Desde {{ permit.start_date|date:"d/m/Y" }}
-                            hasta {{ permit.end_date|default:permit.start_date|date:"d/m/Y" }}</strong>
-                    {% endif %}
+                            <span class="report-muted-note">(Permiso por horas)</span>
+                        {% else %}
+                            Desde {{ permit.start_date|date:"d/m/Y" }} hasta
+                            {{ permit.end_date|default:permit.start_date|date:"d/m/Y" }}
+                        {% endif %}
+                    </span>
                 </td>
-                <td class="label">Descuento Vacaciones:</td>
-                <td class="value">{% if permit.permit_type.affects_vacation %}Sí aplica cargo a vacaciones{% else %}No
-                    imputable a vacaciones{% endif %}</td>
             </tr>
         </table>
     </section>
 
-    <div class="bottom-distribution-grid">
-        <div class="section-block no-margin-bottom">
-            <div class="section-header">3. Resolución Administrativa</div>
-            <table class="data-table full-section-table">
-                <tr>
-                    <td class="label label-wide">Autorizado Por:</td>
-                    <td class="value">
-                        {% if permit.response_by %}
-                            {{ permit.response_by.get_full_name|default:permit.response_by.username }}
-                        {% else %}
-                            Autorización del Sistema
-                        {% endif %}
-                    </td>
-                </tr>
-                <tr>
-                    <td class="label">Fecha Aprobación:</td>
-                    <td class="value">{{ permit.response_date|date:"d/m/Y H:i"|default:"N/A" }}</td>
-                </tr>
-                <tr>
-                    <td class="label">Observación / Base:</td>
-                    <td class="value">
-                        {{ permit.response_note|safe|default:"Permiso concedido de conformidad con la normativa institucional vigente." }}
-                    </td>
-                </tr>
-            </table>
+    <!-- 3. Resolución + QR -->
+    <div class="bottom-table">
+        <div class="bottom-col-main">
+            <section class="section-block no-margin-bottom">
+                <div class="section-header">3. Resolución Administrativa</div>
+                <table class="data-table">
+                    <tr>
+                        <td class="cell">
+                            <span class="field-label">Autorizado Por</span>
+                            <span class="field-value">
+                                {% if permit.response_by %}
+                                    {{ permit.response_by.get_full_name|default:permit.response_by.username }}
+                                {% else %}
+                                    Autorización del Sistema
+                                {% endif %}
+                            </span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="cell">
+                            <span class="field-label">Fecha de Aprobación</span>
+                            <span class="field-value">{{ permit.response_date|date:"d/m/Y H:i"|default:"N/A" }}</span>
+                        </td>
+                    </tr>
+                    {% if permit.response_note and permit.response_note != "None" %}
+                        <tr>
+                            <td class="cell">
+                                <span class="field-label">Observación</span>
+                                <span class="field-value">{{ permit.response_note|striptags }}</span>
+                            </td>
+                        </tr>
+                    {% endif %}
+                </table>
+            </section>
         </div>
 
-        <div class="verification-panel">
-            <div class="verification-label">Validación Electrónica</div>
-            <div class="qr-frame">
-                <img src="data:image/png;base64,{{ qr_code }}" alt="Código QR Oficial">
+        <div class="bottom-col-qr">
+            <div class="verification-panel">
+                <div class="verification-label">Validación Digital</div>
+                <div class="qr-frame">
+                    <img src="data:image/png;base64,{{ qr_code }}" alt="Código QR Oficial" class="qr-img">
+                </div>
+                <div class="verification-desc">Escanee para verificar vigencia</div>
             </div>
-            <div class="verification-desc">Escanee para certificar la vigencia y originalidad del permiso.</div>
         </div>
     </div>
 
-    <div class="signatures-section">
-        <div class="signature-box">
-            <div class="signature-space"></div>
-            <div class="signature-line"></div>
-            <div class="signature-name">{{ permit.employee.person.full_name }}</div>
-            <div class="signature-role">Servidor Público Solicitante</div>
-        </div>
-        <div class="signature-box">
-            <div class="signature-space"></div>
-            <div class="signature-line"></div>
-            <div class="signature-name">
-                {% if permit.response_by %}
-                    {{ permit.response_by.get_full_name }}
-                {% else %}
-                    Jefatura / Dirección
-                {% endif %}
-            </div>
-            <div class="signature-role">Jefatura Inmediata / Talento Humano</div>
-        </div>
-    </div>
+    <!-- Firmas -->
+    <table class="signatures-table">
+        <tr>
+            <td class="signature-box">
+                <div class="signature-space"></div>
+                <div class="signature-line"></div>
+                <div class="signature-name">{{ permit.employee.person.full_name }}</div>
+                <div class="signature-role">Servidor Público Solicitante</div>
+            </td>
+            <td class="signature-gap"></td>
+            <td class="signature-box">
+                <div class="signature-space"></div>
+                <div class="signature-line"></div>
+                <div class="signature-name">
+                    {% if permit.response_by %}
+                        {{ permit.response_by.get_full_name|default:permit.response_by.username }}
+                    {% else %}
+                        Jefatura / Dirección
+                    {% endif %}
+                </div>
+                <div class="signature-role">Jefatura Inmediata / Talento Humano</div>
+            </td>
+        </tr>
+    </table>
 
+    <!-- Footer -->
     <footer class="document-footer">
-        <div>SIGETH - Sistema Integrado de Talento Humano</div>
-        <div>Código de Verificación: <span class="validation-hash">{{ validation_code }}</span></div>
-        <div>Página 1 de 1</div>
+        <div class="footer-left">SIGETH · Municipio de Loja</div>
+        <div class="footer-center">Código: <span class="validation-hash">{{ validation_code }}</span></div>
+        <div class="footer-right">Página 1 de 1</div>
     </footer>
 </div>
 
 <button type="button" class="floating-print-btn" data-action="window-print">
-    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
          stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <polyline points="6 9 6 2 18 2 18 9"></polyline>
         <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>

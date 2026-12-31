@@ -6,7 +6,6 @@
     'use strict';
 
     document.addEventListener('DOMContentLoaded', () => {
-        initSelect2Filters();
         initModalSelect2Delegates();
         initSearchDebounce();
         initIdentificationExcelUpload();
@@ -26,13 +25,6 @@
     // 1. DELEGACIÓN GLOBAL DE EVENTOS (FORMULARIOS, CLICKS, INPUTS, CHANGES)
     // =========================================================================
 
-    document.addEventListener('submit', (event) => {
-        const form = event.target.closest('form[data-ajax-form]');
-        if (!form) return;
-        if (typeof window.submitAjaxForm === 'function') {
-            window.submitAjaxForm(event);
-        }
-    });
     document.addEventListener('click', (event) => {
         const actionEl = event.target.closest('[data-action]');
         if (actionEl) {
@@ -189,14 +181,8 @@
             filterBinnacleHistoryRows();
         }
 
-        // Modal Generar Permiso: cambio de tipo principal o fechas/horas
-        if (target.id === 'id_permit_type_parent' || target.name === 'permit_type_parent') {
-            handlePermitParentTypeChange(target);
-        } else if (target.id === 'id_permit_type' || target.name === 'permit_type' || target.name === 'permit_subtype') {
-            handlePermitSubtypeChange(target);
-        } else if (target.id === 'id_permit_type') {
-            handlePermitSubtypeChange(target);
-        } else if (target.matches('#generatePermitForm #id_start_date, #generatePermitForm #id_start_time, #generatePermitForm #id_days, #generatePermitForm #id_hours, #generatePermitForm #id_minutes')) {
+        // Modal Generar Permiso: recálculo de fechas/horas
+        if (target.matches('#generatePermitForm #id_start_date, #generatePermitForm #id_start_time, #generatePermitForm #id_days, #generatePermitForm #id_hours, #generatePermitForm #id_minutes')) {
             calculatePermitEndDateTime();
         }
     });
@@ -214,21 +200,6 @@
 // =========================================================================
 // 2. SELECT2 Y BÚSQUEDAS DINÁMICAS
 // =========================================================================
-
-    function initSelect2Filters() {
-        if (!window.jQuery || !window.jQuery.fn.select2) return;
-
-        document.querySelectorAll('#filtersForm select.select2').forEach((sel) => {
-            const $sel = $(sel);
-            const placeholder = sel.dataset.placeholder || 'Seleccionar...';
-            $sel.select2({
-                placeholder: placeholder,
-                allowClear: true,
-                width: '100%'
-            });
-        });
-    }
-
     function initSearchDebounce() {
         const searchInput = document.getElementById('table-search-permits') || document.getElementById('table-search');
         if (!searchInput) return;
@@ -286,15 +257,13 @@
 
     function fetchPermitTable(params) {
         const query = new URLSearchParams(params);
-        const wrapper = document.getElementById('table-content-wrapper');
-        if (wrapper) {
-            wrapper.style.opacity = '0.5';
-            wrapper.style.pointerEvents = 'none';
-        }
+        const nextUrl = `${window.location.pathname}?${query.toString()}`;
+        window.history.replaceState(null, '', nextUrl);
 
-        fetch(`${window.location.pathname}?${query.toString()}`, {
-            headers: {'X-Requested-With': 'XMLHttpRequest'}
-        })
+        const wrapper = document.getElementById('table-content-wrapper');
+        wrapper?.classList.add('table-loading');
+
+        fetch(nextUrl, {headers: {'X-Requested-With': 'XMLHttpRequest'}})
             .then(async (response) => {
                 if (!response.ok) throw new Error('No se pudo cargar la tabla de permisos.');
                 return response.json();
@@ -302,20 +271,17 @@
             .then((data) => {
                 if (wrapper && data.html) {
                     wrapper.innerHTML = data.html;
-                    const table = wrapper.querySelector('.managed-table');
+                    if (typeof window.initWidgets === 'function') window.initWidgets(wrapper);
+                    const table = wrapper.querySelector('table[id="permitAdminTable"]');
                     if (table && window.TableManager) new window.TableManager(table);
                 }
                 if (data.pagination) updatePermitPagination(data.pagination);
             })
             .catch((error) => {
-                console.error('Error al filtrar permisos:', error);
                 if (window.showToast) window.showToast(error.message, 'error');
             })
             .finally(() => {
-                if (wrapper) {
-                    wrapper.style.opacity = '1';
-                    wrapper.style.pointerEvents = 'auto';
-                }
+                wrapper?.classList.remove('table-loading');
             });
     }
 
@@ -357,7 +323,7 @@
         if (form) {
             form.reset();
             if (window.jQuery && window.jQuery.fn.select2) {
-                window.jQuery('#filtersForm select.select2').val(null).trigger('change');
+                window.jQuery('#filtersForm select[data-select2], #filtersForm select.select2').val(null).trigger('change');
             }
         }
         clearLoadedIdentifications();
@@ -394,11 +360,9 @@
             .then((data) => {
                 const subtypes = data.subtypes || data.results || [];
                 if (subtypes.length > 0 && subtypeContainer && subtypeSelect) {
-                    subtypeSelect.innerHTML = '<option value="">-- Seleccione subtipo --</option>';
+                    subtypeSelect.replaceChildren(new Option('-- Seleccione subtipo --', ''));
                     subtypes.forEach((sub) => {
-                        const opt = document.createElement('option');
-                        opt.value = sub.id;
-                        opt.textContent = sub.name;
+                        const opt = new Option(sub.name, sub.id);
                         opt.dataset.needsJustification = sub.needs_justification ? 'true' : 'false';
                         opt.dataset.requiresAttachment = sub.requires_attachment ? 'true' : 'false';
                         subtypeSelect.appendChild(opt);

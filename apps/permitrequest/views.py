@@ -1,7 +1,7 @@
 import json
 import logging
 import re
-
+from django.db.models import Count, Q
 from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core import signing
@@ -53,7 +53,7 @@ class PermitTypeListView(LoginRequiredMixin, PermissionRequiredMixin, AjaxPartia
         queryset = super().get_queryset().filter(parent__isnull=True)
         query = self.request.GET.get('q', '').strip()
         if query:
-            queryset = queryset.filter(name__icontains=query) | queryset.filter(description__icontains=query)
+            queryset = queryset.filter(name__icontains=query)
         return queryset.order_by('name')
 
 
@@ -190,13 +190,11 @@ class EmployeePermitListView(LoginRequiredMixin, PermissionRequiredMixin, ListVi
         queryset = Employee.objects.filter(is_active=True).select_related('person', 'area', 'employment_status')
         query = self.request.GET.get('q', '').strip()
         if query:
-            for token in [t for t in query.split() if t]:
+            for token in query.split():
                 queryset = queryset.filter(
-                    person__first_name__icontains=token
-                ) | queryset.filter(
-                    person__last_name__icontains=token
-                ) | queryset.filter(
-                    person__document_number__icontains=token
+                    Q(person__first_name__icontains=token)
+                    | Q(person__last_name__icontains=token)
+                    | Q(person__document_number__icontains=token)
                 )
         return queryset.order_by('person__last_name', 'person__first_name')
 
@@ -343,12 +341,19 @@ class PermitAdminListView(LoginRequiredMixin, PermissionRequiredMixin, ListView)
             'sort_field': self.request.GET.get('sort_field', 'start_date'),
             'sort_dir': self.request.GET.get('sort_dir', 'desc'),
         }
+        stats = PermitRequest.objects.aggregate(
+            total=Count('id'),
+            pendientes=Count('id', filter=Q(status='REQUESTED')),
+            aprobados=Count('id', filter=Q(status='APPROVED')),
+            rechazados=Count('id', filter=Q(status='REJECTED')),
+        )
 
         all_permits = PermitRequest.objects.all()
         context['total'] = all_permits.count()
         context['pendientes'] = all_permits.filter(status='REQUESTED').count()
         context['aprobados'] = all_permits.filter(status='APPROVED').count()
         context['rechazados'] = all_permits.filter(status='REJECTED').count()
+        context.update(stats)
         return context
 
 
@@ -423,9 +428,20 @@ class PermitResponseView(LoginRequiredMixin, PermissionRequiredMixin, View):
     def post(self, request, pk, action):
         permit = get_object_or_404(PermitRequest, pk=pk)
         try:
+            response_note = request.POST.get('response_note', '').strip()
+
+            if action == 'reject' and not response_note:
+                return JsonResponse({
+                    'status': 'error',
+                    'errors': {
+                        'response_note': ['Debe ingresar un motivo u observación para rechazar el permiso.']
+                    }
+                }, status=400)
+
             PermitWorkflowService.process_permit_response(
-                request.user, permit, action, request.POST.get('response_note', '')
+                request.user, permit.pk, action, response_note
             )
+
             msg = 'Permiso aprobado correctamente.' if action == 'approve' else 'Permiso rechazado correctamente.'
             return JsonResponse({
                 'success': True,
@@ -536,7 +552,15 @@ class BinnacleRegisterView(LoginRequiredMixin, PermissionRequiredMixin, View):
                 'message': f'Se crearon {created_count} bitácora(s) correctamente.'
             })
         except ValidationError as exc:
-            return JsonResponse({'success': False, 'message': exc.message}, status=400)
+            if hasattr(exc, 'message_dict'):
+                return JsonResponse(
+                    {'success': False, 'errors': exc.message_dict},
+                    status=400
+                )
+            return JsonResponse(
+                {'success': False, 'message': exc.messages[0] if exc.messages else str(exc)},
+                status=400
+            )
 
 
 class BinnacleListView(LoginRequiredMixin, PermissionRequiredMixin, View):

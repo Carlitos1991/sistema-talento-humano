@@ -11,17 +11,19 @@
         </div>
 
         <div class="modal-body-content modal-body-custom">
-            <div class="employee-card-badge mb-3">
-                <div class="employee-avatar-wrapper avatar-md">
-                    {% if employee.person.photo %}
-                        <img src="{{ employee.person.photo.url }}" class="employee-avatar-img" alt="Foto">
-                    {% else %}
-                        <div class="employee-avatar-placeholder">{{ employee.person.first_name|first }}</div>
-                    {% endif %}
-                </div>
-                <div class="employee-card-details">
-                    <span class="employee-card-name">{{ employee.person.full_name }}</span>
-                    <span class="employee-card-doc">Cédula: {{ employee.person.document_number|default:'--' }} | Dependencia: {{ employee.area.name|default:'No asignada' }}</span>
+            <div class="section-card-standard">
+                <div class="person-cell">
+                    <div class="person-photo-link is-static">
+                        {% if employee.person.photo %}
+                            <img src="{{ employee.person.photo.url }}" class="person-photo" alt="Foto">
+                        {% else %}
+                            <span class="person-photo-initials">{{ employee.person.first_name|first }}{{ employee.person.last_name|first }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="person-cell-info">
+                        <span class="person-cell-name">{{ employee.person.name_and_last_name }}</span>
+                        <span class="person-cell-meta">CI: {{ employee.person.document_number|default:'-' }}</span>
+                    </div>
                 </div>
             </div>
 

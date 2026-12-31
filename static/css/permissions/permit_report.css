@@ -1,0 +1,403 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+@page {
+    size: A4 portrait;
+    margin: 10mm 12mm;
+}
+
+body.report-body {
+    font-family: 'Inter', 'DejaVu Sans', Arial, sans-serif;
+    background-color: #e2e8f0;
+    color: #1e293b;
+    font-size: 10.5px;
+    line-height: 1.35;
+    padding: 18px;
+}
+
+.document-container {
+    width: 100%;
+    max-width: 210mm;
+    margin: 0 auto;
+    background-color: #ffffff;
+    padding: 12mm 13mm 10mm;
+    border-radius: 6px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+}
+
+/* Encabezado */
+.institution-header {
+    display: table;
+    width: 100%;
+    border-bottom: 2px solid #162e63;
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+}
+
+.header-col {
+    display: table-cell;
+    vertical-align: middle;
+}
+
+.header-brand-col {
+    width: 72%;
+}
+
+.institution-logo {
+    width: 50px;
+    height: 50px;
+    object-fit: contain;
+    vertical-align: middle;
+    margin-right: 10px;
+}
+
+.institution-titles {
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.institution-titles h1 {
+    font-size: 14px;
+    font-weight: 800;
+    color: #162e63;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+}
+
+.institution-titles h2 {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #334155;
+    margin-top: 1px;
+}
+
+.institution-titles p {
+    font-size: 9px;
+    color: #64748b;
+    margin-top: 1px;
+}
+
+.document-id-box {
+    width: 28%;
+    text-align: right;
+}
+
+.badge-status {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background-color: #dcfce7;
+    color: #166534;
+    border: 1px solid #86efac;
+    font-size: 8.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.doc-number {
+    font-size: 15px;
+    font-weight: 800;
+    color: #162e63;
+    margin-top: 4px;
+}
+
+.doc-date {
+    font-size: 8.5px;
+    color: #64748b;
+}
+
+/* Secciones */
+.section-block {
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    overflow: hidden;
+    margin-bottom: 11px;
+    page-break-inside: avoid;
+}
+
+.no-margin-bottom {
+    margin-bottom: 0;
+}
+
+.section-header {
+    background-color: #f1f5f9;
+    color: #162e63;
+    font-size: 9px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 5px 10px;
+    border-bottom: 1px solid #cbd5e1;
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.cell {
+    padding: 6px 10px;
+    border-bottom: 1px solid #e2e8f0;
+    border-right: 1px solid #e2e8f0;
+    vertical-align: top;
+}
+
+.data-table tr:last-child .cell {
+    border-bottom: none;
+}
+
+.data-table tr .cell:last-child {
+    border-right: none;
+}
+
+.col-40 {
+    width: 40%;
+}
+
+.col-50 {
+    width: 50%;
+}
+
+.col-60 {
+    width: 60%;
+}
+
+.field-label {
+    display: block;
+    font-size: 8px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #64748b;
+    letter-spacing: 0.03em;
+    margin-bottom: 2px;
+}
+
+.field-value {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #0f172a;
+}
+
+.font-monospace {
+    font-family: 'DejaVu Sans Mono', ui-monospace, monospace;
+}
+
+/* Destacados: Desde, Hasta y Tiempo Concedido */
+.date-highlight {
+    background-color: #f8fafc;
+    border-left: 3px solid #1d4ed8;
+    padding: 8px 10px;
+}
+
+.date-value {
+    font-size: 12px;
+    font-weight: 800;
+    color: #162e63;
+}
+
+.duration-highlight {
+    background-color: #eff6ff;
+    padding: 8px 12px;
+    vertical-align: middle;
+}
+
+.duration-label {
+    font-size: 9px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #162e63;
+    letter-spacing: 0.04em;
+    margin-right: 8px;
+}
+
+.duration-value {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #1d4ed8;
+}
+
+.report-muted-note {
+    font-size: 9.5px;
+    font-weight: 500;
+    color: #475569;
+    margin-left: 4px;
+}
+
+/* Bloque inferior: Resolución + QR */
+.bottom-table {
+    display: table;
+    width: 100%;
+    table-layout: fixed;
+    margin-bottom: 10px;
+    page-break-inside: avoid;
+}
+
+.bottom-col-main {
+    display: table-cell;
+    width: 74%;
+    vertical-align: top;
+    padding-right: 10px;
+}
+
+.bottom-col-qr {
+    display: table-cell;
+    width: 26%;
+    vertical-align: top;
+}
+
+.verification-panel {
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    padding: 8px 6px;
+    text-align: center;
+    background-color: #ffffff;
+}
+
+.verification-label {
+    font-size: 8px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #162e63;
+    letter-spacing: 0.04em;
+    margin-bottom: 5px;
+}
+
+.qr-frame {
+    text-align: center;
+    margin-bottom: 4px;
+}
+
+.qr-img {
+    width: 88px;
+    height: 88px;
+    object-fit: contain;
+}
+
+.verification-desc {
+    font-size: 7.5px;
+    color: #64748b;
+    line-height: 1.2;
+}
+
+/* Firmas (con más espacio real para firmar) */
+.signatures-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 24px;
+    margin-bottom: 16px;
+    page-break-inside: avoid;
+}
+
+.signature-box {
+    width: 44%;
+    text-align: center;
+    vertical-align: bottom;
+}
+
+.signature-gap {
+    width: 12%;
+}
+
+.signature-space {
+    height: 58px;
+}
+
+.signature-line {
+    border-top: 1px solid #0f172a;
+    margin-bottom: 5px;
+}
+
+.signature-name {
+    font-size: 9px;
+    font-weight: 700;
+    color: #0f172a;
+    text-transform: uppercase;
+}
+
+.signature-role {
+    font-size: 8px;
+    color: #64748b;
+    text-transform: uppercase;
+    margin-top: 1px;
+}
+
+/* Pie de página */
+.document-footer {
+    display: table;
+    width: 100%;
+    border-top: 1px solid #cbd5e1;
+    padding-top: 6px;
+    font-size: 8px;
+    color: #64748b;
+}
+
+.footer-left {
+    display: table-cell;
+    width: 32%;
+    text-align: left;
+}
+
+.footer-center {
+    display: table-cell;
+    width: 48%;
+    text-align: center;
+}
+
+.footer-right {
+    display: table-cell;
+    width: 20%;
+    text-align: right;
+}
+
+.validation-hash {
+    font-family: 'DejaVu Sans Mono', ui-monospace, monospace;
+    color: #334155;
+    word-break: break-all;
+}
+
+/* Botón imprimir solo en pantalla */
+.floating-print-btn {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border: none;
+    border-radius: 999px;
+    background-color: #162e63;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(22, 46, 99, 0.3);
+}
+
+.floating-print-btn:hover {
+    background-color: #1e3a8a;
+}
+
+@media print {
+    body.report-body {
+        background-color: #ffffff;
+        padding: 0;
+    }
+
+    .document-container {
+        max-width: 100%;
+        padding: 0;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    .floating-print-btn {
+        display: none !important;
+    }
+}

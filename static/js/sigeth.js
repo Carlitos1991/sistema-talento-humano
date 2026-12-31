@@ -143,9 +143,10 @@ export function initWidgets(container = document) {
     initAvatarFallbacks(container);
     if (!window.$ || !window.$.fn?.select2) return;
 
-    const modalParent = container.closest?.('.modal-overlay')
-        || container.querySelector?.('.modal-overlay')
-        || null;
+    const modalParent = container !== document
+        ? (container.closest?.('.modal-overlay')
+            || (container.id === 'modal-root' ? container.querySelector?.('.modal-overlay') : null))
+        : null;
 
     const selector = modalParent ? 'select' : 'select[data-select2]';
 
@@ -172,8 +173,9 @@ export function initWidgets(container = document) {
             }
         };
 
-        if (modalParent) {
-            options.dropdownParent = window.$(modalParent);
+        const selectModalParent = selectEl.closest('.modal-overlay');
+        if (selectModalParent) {
+            options.dropdownParent = window.$(selectModalParent);
         }
 
         if (ajaxUrl) {

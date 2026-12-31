@@ -293,7 +293,9 @@ class PermitWorkflowService:
         return permit
 
     @classmethod
-    def process_permit_response(cls, user, permit: PermitRequest, action: str, note: str) -> PermitRequest:
+    @transaction.atomic
+    def process_permit_response(cls, user, permit_id: int, action: str, note: str) -> PermitRequest:
+        permit = PermitRequest.objects.select_for_update().order_by('id').get(pk=permit_id)
         if permit.status != 'REQUESTED':
             raise ValidationError('Este permiso ya fue procesado.')
 
@@ -450,19 +452,35 @@ class BinnacleService:
     @classmethod
     @transaction.atomic
     def register_binnacles(cls, user, employee: Employee, post_data: dict, attachment=None) -> int:
+        errors = {}
+
         if attachment:
-            validate_justification_file(attachment)
+            try:
+                validate_justification_file(attachment)
+            except ValidationError as exc:
+                errors['attachment'] = exc.messages[0] if exc.messages else str(exc)
 
-        start_date_str = post_data.get('start_date')
+        start_date_str = (post_data.get('start_date') or '').strip()
+        start_date = None
         if not start_date_str:
-            raise ValidationError('Debe ingresar la fecha de inicio.')
+            errors['start_date'] = 'Debe ingresar la fecha de inicio.'
+        else:
+            try:
+                start_date = datetime.strptime(start_date_str, '%Y-%m-%d').date()
+            except ValueError:
+                errors['start_date'] = 'Formato de fecha inválido.'
 
-        start_date = datetime.strptime(start_date_str, '%Y-%m-%d').date()
-        num_days = int(post_data.get('num_days', 1))
+        try:
+            num_days = int(post_data.get('num_days', 1))
+            if num_days < 1:
+                errors['num_days'] = 'El número de días debe ser al menos 1.'
+        except (TypeError, ValueError):
+            num_days = 1
+            errors['num_days'] = 'Ingrese un número de días válido.'
+
         justification = (post_data.get('justification') or '').strip()
-
         if not justification:
-            raise ValidationError('Debe ingresar la justificación.')
+            errors['justification'] = 'Debe ingresar la justificación.'
 
         shifts = [
             (
@@ -479,7 +497,10 @@ class BinnacleService:
 
         valid_shifts = [(s, e, cross) for s, e, cross in shifts if s and e]
         if not valid_shifts:
-            raise ValidationError('Debe ingresar al menos una jornada completa.')
+            errors['first_start'] = 'Debe ingresar al menos una jornada completa.'
+
+        if errors:
+            raise ValidationError(errors)
 
         binnacle_type = cls.get_or_create_binnacle_type()
         saved_path = None

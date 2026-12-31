@@ -17,7 +17,7 @@
 
     <div id="table-app">
         <div class="content-table">
-            <form id="filtersForm" class="mb-3" data-permit-filter-form>
+            <form id="filtersForm" novalidate data-permit-filter-form>
                 <input type="hidden" id="filter_document_numbers" name="document_numbers"
                        value="{{ current_filters.document_numbers|default:'' }}">
 
@@ -73,8 +73,9 @@
 
                         <!-- Fila 2 -->
                         <div class="permit-filter-input-cell">
-                            <select id="filter_area" name="area" class="input-field select2">
-                                <option value="">Dependencia</option>
+                            <select id="filter_area" name="area" class="input-field"
+                                    data-select2="true" data-placeholder="Dependencia" data-allow-clear="true">
+                                <option value=""></option>
                                 {% for area in areas %}
                                     <option value="{{ area.id }}"
                                             {% if current_filters.area == area.id|stringformat:"s" %}selected{% endif %}>
@@ -84,8 +85,9 @@
                             </select>
                         </div>
                         <div class="permit-filter-input-cell">
-                            <select id="filter_permit_type" name="permit_type" class="input-field select2">
-                                <option value="">Tipo de Permiso</option>
+                            <select id="filter_permit_type" name="permit_type" class="input-field"
+                                    data-select2="true" data-placeholder="Tipo de Permiso" data-allow-clear="true">
+                                <option value=""></option>
                                 {% for t in permit_types %}
                                     <option value="{{ t.id }}"
                                             {% if current_filters.permit_type == t.id|stringformat:"s" %}selected{% endif %}>
@@ -95,8 +97,9 @@
                             </select>
                         </div>
                         <div class="permit-filter-input-cell">
-                            <select id="filter_status" name="status" class="input-field select2">
-                                <option value="">Estado</option>
+                            <select id="filter_status" name="status" class="input-field"
+                                    data-select2="true" data-placeholder="Estado" data-allow-clear="true">
+                                <option value=""></option>
                                 {% for value, label in status_choices %}
                                     <option value="{{ value }}"
                                             {% if current_filters.status == value %}selected{% endif %}>
@@ -143,6 +146,7 @@
 
 
 
+
                                     {% if page_obj.has_previous %}{{ page_obj.previous_page_number }}{% else %}1{% endif %}">
                         <i class="fas fa-angle-left"></i>
                     </button>
@@ -155,6 +159,7 @@
                     <button type="button" class="page-btn page-next" title="Siguiente"
                             {% if not page_obj.has_next %}disabled{% endif %}
                             data-page="
+
 
 
 

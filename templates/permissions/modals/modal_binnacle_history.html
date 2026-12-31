@@ -1,6 +1,6 @@
 {% load static %}
 <div class="modal-overlay hidden">
-    <div class="modal-container-large">
+    <div class="modal-container-large modal-binnacle-container">
         <div class="modal-header-medium">
             <h3 class="header-title">
                 <i class="fa-solid fa-clipboard-check me-2"></i> Historial de Bitácoras Aprobadas: {{ employee_name }}
@@ -27,17 +27,17 @@
                 <table class="managed-table m-0 sticky-thead-table" id="binnacle-history-table">
                     <thead>
                     <tr>
-                        <th class="width-5 text-center">N°</th>
-                        <th class="width-12">Fecha Bitácora</th>
-                        <th class="width-8 text-center">Inicio</th>
-                        <th class="width-8 text-center">Fin</th>
-                        <th class="width-10 text-center">Estado</th>
-                        <th class="width-18">Registrado por</th>
-                        <th class="width-12 text-center">Fecha Registro</th>
-                        <th class="width-18">Aprobado por</th>
-                        <th class="width-12 text-center">Fecha Aprobación</th>
+                        <th class="text-center">N°</th>
+                        <th class="text-center">Fecha Bitácora</th>
+                        <th class="text-center">Inicio</th>
+                        <th class="text-center">Fin</th>
+                        <th class="text-center">Estado</th>
+                        <th>Registrado por</th>
+                        <th class="text-center">Fecha Registro</th>
+                        <th>Aprobado por</th>
+                        <th class="text-center">Fecha Aprobación</th>
                         {% if can_edit %}
-                            <th class="width-10 text-center no-sort actions"><i class="fas fa-cogs"></i> Acciones</th>
+                            <th class="text-center no-sort actions"><i class="fas fa-cogs"></i> Acciones</th>
                         {% endif %}
                     </tr>
                     </thead>
@@ -45,7 +45,7 @@
                     {% for b in bitacoras %}
                         <tr data-date="{{ b.start_date|date:'Y-m-d' }}" data-id="{{ b.id }}">
                             <td class="text-center">{{ forloop.counter }}</td>
-                            <td class="font-monospace value-bold">{{ b.start_date|date:"d/m/Y" }}</td>
+                            <td class="text-center font-monospace">{{ b.start_date|date:"d/m/Y" }}</td>
                             <td class="text-center font-monospace">{{ b.start_time|time:"H:i"|default:"--:--" }}</td>
                             <td class="text-center font-monospace">
                                 <div>{{ b.end_time|time:"H:i"|default:"--:--" }}</div>
